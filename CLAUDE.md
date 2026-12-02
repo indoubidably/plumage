@@ -4,6 +4,15 @@ A personal perimenopause symptom tracker, built as an installable Progressive We
 One person logs how they feel each day (symptoms rated 0–10, sleep, mood, notes) and looks back over a
 calendar and trend charts, for example to bring to a doctor.
 
+## Working agreement: terminal commands
+
+- Before running any terminal command, explain in one plain-English sentence what it does and why.
+- Clearly flag any command that:
+  - touches files outside this project folder,
+  - deletes files,
+  - needs admin access (e.g. `sudo`), or
+  - uses the internet.
+
 ## Hard constraints
 
 - **Plain HTML, CSS and JavaScript.** No framework, no build step, no bundler, no npm. ES modules
