@@ -164,6 +164,14 @@
     ok(custom.id.startsWith('u-') && !custom.library, 'custom symptoms still added as before');
     ok(names(await cfg.getList('body')).includes('Jaw clenching'), 'custom symptom listed');
 
+    // ---- Entry emptiness (unknown vs recorded) ----
+    const { isEmptyEntry, IS_BLEEDING } = await import('../js/entry.js');
+    ok(isEmptyEntry(null) && isEmptyEntry({ date: 'x', supportCard: 'dismissed', createdAt: 'y' }), 'entry: nothing recorded = empty (unknown)');
+    ok(!isEmptyEntry({ ratings: { a: 0 } }), 'entry: a 0 rating is data, not empty');
+    ok(isEmptyEntry({ ratings: {} , impacts: [], note: '   ' }), 'entry: empty objects, arrays, blank note = empty');
+    ok(!isEmptyEntry({ bleeding: 'none' }), "entry: bleeding 'none' is data");
+    ok(!IS_BLEEDING('none') && IS_BLEEDING('spotting') && !IS_BLEEDING(undefined), 'entry: which flows count as bleeding');
+
     // ---- Support card rules ----
     const { supportState } = await import('../js/support.js');
     const ids = ['sh'];

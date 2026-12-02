@@ -54,14 +54,28 @@
 
     <main>
       <section class="screen" data-screen="today" aria-labelledby="h-today" hidden>
-        <header class="screen-header">
+        <header class="screen-header today-header">
           <span class="eyebrow" id="today-date"></span>
-          <h1 id="h-today" tabindex="-1">Today</h1>
+          <div class="today-title-row">
+            <h1 id="h-today" tabindex="-1">Today</h1>
+            <a class="btn btn-quiet" id="today-jump" href="#today" hidden>Back to today</a>
+          </div>
         </header>
-        <div id="today-support"></div>
-        <div class="placeholder">
-          <p>Your daily check-in will live here: symptoms rated 0–10, sleep, mood and a few notes.</p>
+
+        <div class="date-bar" role="group" aria-label="Choose a day">
+          <button class="btn btn-secondary icon-btn" id="day-prev" type="button" aria-label="Previous day">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+          <label class="visually-hidden" for="day-input">Date</label>
+          <input class="input date-input" id="day-input" type="date">
+          <button class="btn btn-secondary icon-btn" id="day-next" type="button" aria-label="Next day">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
         </div>
+        <p class="day-status small muted" id="day-status"></p>
+
+        <form class="entry-form" id="entry-form" novalidate></form>
+        <p class="save-toast" id="save-toast" role="status" aria-live="polite"></p>
       </section>
 
       <section class="screen" data-screen="calendar" aria-labelledby="h-calendar" hidden>

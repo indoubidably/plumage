@@ -22,6 +22,7 @@
   --line: #E8DAD5;
   --line-strong: #CDB8B3;
   --line-input: #8C7680;         /* form field outlines, 4.1:1 — meets 3:1 for UI components */
+  --control-accent: var(--brand-plum); /* native checkboxes */
 
   --plum: var(--brand-plum);     /* fills: buttons, selected chips, chart lines */
   --plum-hover: #4A1839;
@@ -82,6 +83,7 @@
     --line: #3A2B35;
     --line-strong: #574452;
     --line-input: #806B79;
+    --control-accent: #EBC3DD;
     --plum-hover: #6E2A5B;
     --heading: #EBC3DD;
     --coral-text: #EC948F;
@@ -100,6 +102,7 @@
   --line: #3A2B35;
   --line-strong: #574452;
   --line-input: #806B79;
+  --control-accent: #EBC3DD;
   --plum-hover: #6E2A5B;
   --heading: #EBC3DD;
   --coral-text: #EC948F;
@@ -648,6 +651,129 @@ hr, .rule {
 @media (min-width: 768px) {
   .prose h1 { font-size: 2.75rem; }
   .prose .prose-logo { max-width: 17rem; }
+}
+
+/* ---------- Daily entry (Today) ---------- */
+.today-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.today-header { margin-bottom: var(--space-3); }
+
+/* Date bar stays in reach while scrolling a long form. */
+.date-bar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  background: var(--bg);
+}
+.icon-btn { padding: 0; min-width: 48px; }
+.date-input { text-align: center; font-weight: 600; min-height: 48px; }
+.day-status { margin: var(--space-1) 0 var(--space-3); }
+
+.entry-section { border-top: 1px solid var(--line); }
+.entry-section > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 60px;
+  padding-block: var(--space-3);
+  cursor: pointer;
+  list-style: none;
+}
+.entry-section > summary::-webkit-details-marker { display: none; }
+.entry-section > summary::after {
+  content: "";
+  flex: none;
+  width: 9px; height: 9px;
+  margin-right: 4px;
+  border-right: 2px solid var(--heading);
+  border-bottom: 2px solid var(--heading);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 150ms ease;
+}
+.entry-section[open] > summary::after { transform: rotate(-135deg) translate(-2px, 0); }
+.entry-section > summary:focus-visible { outline-offset: 2px; }
+.entry-section-title { flex: 1; margin: 0; font-size: var(--text-h3); }
+.entry-section-meta { flex: none; font-size: var(--text-sm); color: var(--ink-muted); }
+.entry-section-body { padding-bottom: var(--space-5); }
+.entry-scale { margin-bottom: var(--space-4); }
+
+/* A rating (or choice) row: legend on the left, Clear on the right, chips below. */
+.entry-choice { position: relative; margin-bottom: var(--space-4); }
+/* No card around the Today form, so 6 chips per row fit at >= 44px even at 320px (288px wide). */
+.entry-form .chips { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+@media (min-width: 400px) { .entry-form .chips { gap: 6px; } }
+@media (min-width: 620px) { .entry-form .chips { grid-template-columns: repeat(11, 1fr); } }
+.entry-choice legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--tap);
+  margin-bottom: var(--space-1);
+  padding: 0;
+  line-height: 1.35;
+}
+.entry-archived { font-weight: 400; }
+.choice-clear { flex: none; font-size: var(--text-sm); font-weight: 600; }
+.choice-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice-chips .chip span { padding-inline: 1rem; }
+.entry-rest { margin-top: var(--space-1); }
+.bleeding-details { margin-top: var(--space-2); }
+
+.check-list { border-top: 1px solid var(--line); }
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.check-row input {
+  flex: none;
+  width: 24px; height: 24px;
+  margin: 0;
+  accent-color: var(--control-accent);
+  cursor: pointer;
+}
+.entry-note { min-height: 96px; line-height: 1.5; resize: vertical; }
+.entry-support:empty { display: none; }
+.entry-support { margin: 0 0 var(--space-4); }
+
+/* "Saved": a small pill above the tab bar. Visual only after the first announcement. */
+.save-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 12px);
+  z-index: 15;
+  margin: 0;
+  padding: 0.4rem 1rem;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  box-shadow: var(--shadow-raised);
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+.save-toast:not(.is-error)::before { content: "\2713\00a0"; }
+.save-toast.is-visible { opacity: 1; }
+@media (min-width: 1024px) {
+  .save-toast { bottom: 24px; left: calc(50% + var(--rail-w) / 2); }
 }
 
 /* Settings screen grouping */

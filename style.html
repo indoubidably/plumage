@@ -260,6 +260,39 @@
     </article>
   </section>
 
+  <section>
+    <span class="eyebrow">11 · Daily entry</span>
+    <h2>Entry sections</h2>
+    <p class="muted">Collapsible sections with a summary on the right. Unrated is different from 0; Clear (or tapping the selected number again) goes back to unrated.</p>
+    <div style="max-width:36rem">
+      <details class="entry-section" open>
+        <summary><h2 class="entry-section-title">Body</h2><span class="entry-section-meta">1 of 15 rated</span></summary>
+        <div class="entry-section-body">
+          <fieldset class="rating entry-choice"><legend><span class="choice-name"><span>Hot flashes</span></span><button class="btn btn-quiet choice-clear" type="button">Clear</button></legend><div class="chips"><label class="chip"><input type="radio" name="demo-e" value="0"><span>0</span></label><label class="chip"><input type="radio" name="demo-e" value="1"><span>1</span></label><label class="chip"><input type="radio" name="demo-e" value="2"><span>2</span></label><label class="chip"><input type="radio" name="demo-e" value="3" checked><span>3</span></label><label class="chip"><input type="radio" name="demo-e" value="4"><span>4</span></label><label class="chip"><input type="radio" name="demo-e" value="5"><span>5</span></label><label class="chip"><input type="radio" name="demo-e" value="6"><span>6</span></label><label class="chip"><input type="radio" name="demo-e" value="7"><span>7</span></label><label class="chip"><input type="radio" name="demo-e" value="8"><span>8</span></label><label class="chip"><input type="radio" name="demo-e" value="9"><span>9</span></label><label class="chip"><input type="radio" name="demo-e" value="10"><span>10</span></label></div></fieldset>
+        </div>
+      </details>
+      <details class="entry-section" open>
+        <summary><h2 class="entry-section-title">Bleeding</h2><span class="entry-section-meta">Light</span></summary>
+        <div class="entry-section-body">
+          <fieldset class="rating entry-choice is-words"><legend><span class="choice-name"><span>Flow</span></span><button class="btn btn-quiet choice-clear" type="button">Clear</button></legend><div class="choice-chips"><label class="chip"><input type="radio" name="demo-f" value="None"><span>None</span></label><label class="chip"><input type="radio" name="demo-f" value="Spotting"><span>Spotting</span></label><label class="chip"><input type="radio" name="demo-f" value="Light" checked><span>Light</span></label><label class="chip"><input type="radio" name="demo-f" value="Medium"><span>Medium</span></label><label class="chip"><input type="radio" name="demo-f" value="Heavy"><span>Heavy</span></label></div></fieldset>
+        </div>
+      </details>
+      <details class="entry-section" open>
+        <summary><h2 class="entry-section-title">Impacts</h2><span class="entry-section-meta">1 checked</span></summary>
+        <div class="entry-section-body"><div class="check-list">
+          <label class="check-row"><input type="checkbox" checked><span>Reduced productivity</span></label>
+          <label class="check-row"><input type="checkbox"><span>Avoided hobbies</span></label>
+        </div></div>
+      </details>
+      <details class="entry-section">
+        <summary><h2 class="entry-section-title">Note</h2><span class="entry-section-meta"></span></summary>
+        <div class="entry-section-body"><textarea class="input entry-note" aria-label="Note"></textarea></div>
+      </details>
+    </div>
+    <p class="note">The "Saved" confirmation is a small ink pill above the tab bar that fades after a moment.</p>
+    <p><span class="save-toast is-visible" style="position:static;transform:none;display:inline-block;box-shadow:none">Saved</span></p>
+  </section>
+
 </main>
 <script>
   document.querySelectorAll('.toggle-chip').forEach(function (b) { b.addEventListener('click', function () { var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.querySelector('.toggle-chip-icon').innerHTML = on ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'; }); });

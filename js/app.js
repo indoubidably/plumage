@@ -1,7 +1,8 @@
 /* PlumAge — app shell: first-run splash, hash router, service worker. */
-import { getSetting, setSetting, countEntries, requestPersistence, toDateKey } from './db.js';
+import { getSetting, setSetting, countEntries, requestPersistence } from './db.js';
 import { showSettings } from './settings-screen.js';
-import { syncSupportCard, crisisResources } from './support.js';
+import { crisisResources } from './support.js';
+import { showToday, leaveToday } from './today-screen.js';
 
 const SCREENS = ['today', 'calendar', 'trends', 'settings', 'help', 'about'];
 const DEFAULT_SCREEN = 'today';
@@ -11,18 +12,15 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 /* ---------- Router ---------- */
 
+/** "#today/2026-11-30" → { name: 'today', param: '2026-11-30' }. Unknown names fall back to Today. */
 function currentRoute() {
-  const name = location.hash.replace(/^#/, '');
-  return SCREENS.includes(name) ? name : DEFAULT_SCREEN;
+  const [name, param] = location.hash.replace(/^#/, '').split('/');
+  return SCREENS.includes(name) ? { name, param } : { name: DEFAULT_SCREEN, param: undefined };
 }
 
 const onEnter = {
-  today() {
-    $('#today-date').textContent = new Date().toLocaleDateString(undefined, {
-      weekday: 'long', day: 'numeric', month: 'long',
-    });
-    syncSupportCard($('#today-support'), toDateKey())
-      .catch((err) => console.error('PlumAge: could not check support card', err));
+  today(from, param) {
+    showToday(param).catch((err) => console.error('PlumAge: could not load the day', err));
   },
   help() {
     const slot = $('#help-resources');
@@ -49,9 +47,10 @@ const onEnter = {
 
 let previousRoute = null;
 
-function show(route, { focus = true } = {}) {
+function show(route, { focus = true, param } = {}) {
   const from = previousRoute;
   previousRoute = route;
+  if (from === 'today' && route !== 'today') leaveToday();
   for (const section of $$('[data-screen]')) {
     section.hidden = section.dataset.screen !== route;
   }
@@ -64,7 +63,7 @@ function show(route, { focus = true } = {}) {
   }
   const pageTitle = $(`[data-screen="${route}"]`)?.dataset.title || capitalize(route);
   document.title = route === DEFAULT_SCREEN ? 'PlumAge' : `${pageTitle} · PlumAge`;
-  onEnter[route]?.(from);
+  onEnter[route]?.(from, param);
   window.scrollTo(0, 0);
   // Move focus to the new screen's heading so screen readers announce the change.
   if (focus) $(`#h-${route}`)?.focus({ preventScroll: true });
@@ -134,8 +133,9 @@ function registerServiceWorker() {
 /* ---------- Boot ---------- */
 
 function start() {
-  window.addEventListener('hashchange', () => show(currentRoute()));
-  show(currentRoute(), { focus: false });
+  const go = (opts) => { const r = currentRoute(); show(r.name, { ...opts, param: r.param }); };
+  window.addEventListener('hashchange', () => go());
+  go({ focus: false });
   maybeShowSplash();
   registerServiceWorker();
 }

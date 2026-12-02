@@ -42,6 +42,8 @@ js/db.js                IndexedDB data layer (the only code that touches storage
 js/config.js            Tracked lists (symptoms, feelings, impacts, meds, tags) and bleeding toggles
 js/settings-screen.js   Settings screen UI
 js/support.js           Support card (self-harm rating) + crisis resources shared with Help
+js/entry.js             Daily entry shape, bleeding levels, isEmptyEntry (unknown vs recorded)
+js/today-screen.js      Today: daily entry form for any date (#today or #today/YYYY-MM-DD), autosave
 sw.js                   Service worker (cache-first app shell)
 manifest.webmanifest    PWA manifest, name "PlumAge"
 icons/                  App icons generated from icon.png (any + maskable), favicon, apple-touch-icon
@@ -57,7 +59,12 @@ Database `plumage`, version 1:
 
 - `entries`, keyPath `date`: **one record per calendar day**, key `"YYYY-MM-DD"` in *local* time.
   `{ date, createdAt, updatedAt, ...fields }`. Use `toDateKey()`, never `toISOString()` (that is UTC and shifts days).
-  - `ratings`: `{ [itemId]: 0–10 }` for body symptoms, feelings and impacts, keyed by list item **id**.
+  - Fields (see `js/entry.js`): `ratings` `{ [itemId]: 0–10 }` (body + feelings), `bleeding`
+    (`none|spotting|light|medium|heavy`), `bleedingDetails` `{ clots?, flooding?, crampPain? }`, `impacts`, `meds`,
+    `tags` (arrays of item ids, in list order), `note` (string).
+  - **Unknown is not none.** A day with no entry, or a missing field/key, means "not recorded". Rating 0 and
+    bleeding `'none'` are real answers. Viewing a day never creates an entry; an entry whose data is all cleared is
+    deleted (`isEmptyEntry`). Calendar and Trends must show unknown days as gaps, never as zero.
   - `supportCard`: `'shown' | 'dismissed'`, the support-card state for that day (see below).
 - `settings`, keyPath `key`: `{ key, value }`. Current keys:
   - `onboardedAt`: ISO time the first-run splash was dismissed.
@@ -97,10 +104,23 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
   never blocks entry.**
 - **Once per day:** first trigger sets `entry.supportCard = 'shown'`; it then stays for that date until dismissed;
   `'dismissed'` means it never returns for that date, however often the entry is edited.
-- When building the check-in, call `syncSupportCard(container, date)` after loading and after each save. It won't
-  re-render a card that's already showing.
+- Today calls `syncSupportCard(container, date)` on load and after each Feelings save; the card sits just after the
+  Feelings section. It won't re-render a card that's already showing.
 - The same resources are permanently on the Help page (`#help`, "If you're struggling"), via `crisisResources()`.
   Keep the two in sync by always using that function.
+
+## Today screen (daily entry)
+
+- Order: Body, Feelings (each active list item, including Symptom-library items, rated 0–10 with number chips),
+  support card slot, Bleeding (flow + the optional detail questions enabled in Settings, shown only when bleeding
+  is recorded), Impacts and Medications & supplements (checkboxes), Note (free text), Tags (toggle chips).
+- Archived items are hidden unless that day already has data for them (shown with "(archived)").
+- A selected chip can be tapped again, or "Clear"ed, to go back to unrated. "Set unrated to 0" fills the rest of a
+  rating section in one tap.
+- Every change autosaves (patches via `saveEntry`, queued in order); the note saves after a short pause, on blur,
+  on day change and when the app is hidden. A small "Saved" pill confirms.
+- Sections are collapsible `<details>`; open/closed state persists in setting `todaySections`.
+- Dates: ‹ / › buttons and a native date picker (max = today); past days live at `#today/YYYY-MM-DD`.
 
 ## Running locally
 
