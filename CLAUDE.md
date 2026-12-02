@@ -1,0 +1,93 @@
+# PlumAge
+
+A personal perimenopause symptom tracker, built as an installable Progressive Web App (PWA).
+One person logs how they feel each day (symptoms rated 0–10, sleep, mood, notes) and looks back over a
+calendar and trend charts, for example to bring to a doctor.
+
+## Hard constraints
+
+- **Plain HTML, CSS and JavaScript.** No framework, no build step, no bundler, no npm. ES modules
+  (`<script type="module">`) loaded straight by the browser.
+- **No backend. All data stays on the device**, in IndexedDB. No analytics, no third-party
+  requests, no CDNs, no web fonts. The app must make zero network requests beyond its own files.
+- **Fully offline.** The service worker precaches the app shell. Every new file the app needs must be
+  added to `SHELL` in `sw.js`, and **`VERSION` in `sw.js` must be bumped on every change to a
+  cached file**, or installed copies keep serving the old one.
+- Use relative paths everywhere (`./`, `css/…`) so the app works from any sub-path (e.g. GitHub Pages).
+- Mobile-first CSS. Base styles target 320px+; breakpoints at `min-width: 768px` and `1024px`
+  (plus small chip-layout steps at 360px and 620px, see below).
+
+## Layout
+
+```
+index.html              App shell: splash, four screens (<section data-screen>), tab bar
+style.html              Living style guide: colours, type, buttons, chips, cards. Review looks here first.
+css/style.css           The only stylesheet: tokens, components, app shell, breakpoints
+js/app.js               Boot: first-run splash, hash router (#today #calendar #trends #settings), SW registration
+js/db.js                IndexedDB data layer (the only code that touches storage)
+sw.js                   Service worker (cache-first app shell)
+manifest.webmanifest    PWA manifest, name "PlumAge"
+icons/                  App icons generated from icon.png (any + maskable), favicon, apple-touch-icon
+img/logo-800.png        Web-sized wordmark generated from logo.png
+logo.png, icon.png      Original brand artwork (sources; not loaded by the app)
+tests/db.html           Data-layer tests; open in a browser (uses a throwaway "plumage-test" DB)
+```
+
+## Data model (`js/db.js`)
+
+Database `plumage`, version 1:
+
+- `entries`, keyPath `date`: **one record per calendar day**, key `"YYYY-MM-DD"` in *local* time.
+  `{ date, createdAt, updatedAt, ...fields }`. Use `toDateKey()`, never `toISOString()` (that is UTC and shifts days).
+- `settings`, keyPath `key`: `{ key, value }`. Current keys: `onboardedAt`.
+
+API: `getEntry`, `saveEntry(date, fields)` (merge; `undefined` deletes a field), `deleteEntry`,
+`getEntries(from, to)`, `countEntries`, `getSetting(key, fallback)`, `setSetting`, `deleteSetting`,
+`getAllSettings`, `exportData`, `importData(data, {replace})`, `clearAllData`, `requestPersistence`.
+Schema changes: bump `DB_VERSION` and add a new `case` to the `onupgradeneeded` switch; never edit an old case.
+
+## Running locally
+
+Service workers need `http://localhost` (not `file://`):
+
+```sh
+python3 -m http.server 8000
+# app:         http://localhost:8000/
+# style guide: http://localhost:8000/style.html
+# db tests:    http://localhost:8000/tests/db.html
+```
+
+In DevTools > Application you can clear site data to see the first-run splash again, and
+toggle "Offline" to check offline behaviour.
+
+## Design direction (applies to every screen)
+
+**Calm, grown-up and warm. Never cutesy, never clinical. The feel is a well-made field notebook.**
+
+- **Brand:** `logo.png` is the wordmark. It appears on the first-run splash and, from 1024px, at the top of the side rail.
+  It has a white ground: in light mode it uses `mix-blend-mode: multiply`; in dark mode it sits on a warm-white "plate".
+- **Type:** headings use a system serif to echo the wordmark:
+  `"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif`, regular weight.
+  Body text uses the system sans stack. No web fonts (they would break offline use).
+  Scale: 15 / 17 (body) / 19 / 20 / 24 / 30 / 38px. **Nothing smaller than 15px.**
+- **Colour:** only use the CSS variables in `css/style.css`, never raw hex values in rules.
+  - background warm white `#FFFBF8` (`--bg`), text deep ink `#2A1E24` (`--ink`)
+  - primary plum `#5B1F4A` (`--plum`): buttons, headers, main chart lines
+  - accent coral `#D96F6A` (`--coral`): marks, indicators, focus ring. It is only 3.2:1 on the
+    background, so **never use it for text**; use `--coral-text` when coral words are needed.
+  - feather pink `#F2C9C4` (`--feather`, `--feather-soft`): **backgrounds and highlights only, never text**.
+  - Mostly white and ink; plum and coral are accents.
+- **Dark mode** via `prefers-color-scheme`: deep plum-black backgrounds (`#1A1218` / `#241A21`), same accents.
+  Plum text lightens to `--heading` (#EBC3DD); plum-filled buttons and chips get a lighter edge so they read as shapes.
+  Dark tokens are declared both in the media query and under `:root[data-theme="dark"]`, so a forced theme wins either way.
+- **Shape and space:** generous white space; corners 10–12px (`--radius-sm`, `--radius`);
+  hairline borders by default, soft shadows only where something should lift (`.card-raised`).
+- **Accessibility:** tap targets at least 44×44px (`--tap`); WCAG AA contrast (checked: ink 15.6:1,
+  ink-muted 7.6:1, plum 11.7:1, coral-text 5.8:1 in light mode; all ≥ 8:1 in dark mode); visible coral focus ring;
+  moving between screens focuses the screen heading; respects `prefers-reduced-motion`.
+- **Rating inputs (0–10) are a row of tappable number chips, never sliders.** Use the `.rating` /
+  `.chips` / `.chip` markup in `style.html` (native radio inputs underneath, which gives keyboard and screen-reader support for free).
+  The grid has 4 columns below 360px, 6 (0–5 / 6–10) up to 620px, then 11, so each chip stays at least 44px wide.
+- **Navigation:** bottom tab bar (Today, Calendar, Trends, Settings) on phone and tablet; it becomes a left rail at 1024px+.
+- Section labels use `.eyebrow` (small caps-style running heads) for the notebook feel.
+- New components go into `style.html` first so the look can be reviewed before it's used in screens.

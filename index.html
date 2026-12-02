@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PlumAge</title>
+  <meta name="description" content="A private perimenopause symptom tracker. Your notes stay on your device.">
+  <meta name="theme-color" content="#FFFBF8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1A1218" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="PlumAge">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+  <!-- First-run welcome. Shown until settings.onboardedAt is set. -->
+  <div class="splash" id="splash" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="splash-title" hidden>
+    <div class="splash-inner">
+      <div class="logo-plate"><img src="img/logo-800.png" alt="" width="800" height="400"></div>
+      <h1 class="visually-hidden" id="splash-title">Welcome to PlumAge</h1>
+      <p class="lede">A quiet place to notice how you're doing, day by day.</p>
+      <p class="muted">Everything you record stays on this device. No account, no cloud, no tracking.</p>
+      <button class="btn btn-primary btn-block" id="splash-begin" type="button">Begin</button>
+    </div>
+  </div>
+
+  <div class="app" id="app">
+    <nav class="tabbar" aria-label="Main">
+      <div class="rail-logo"><img src="img/logo-800.png" alt="PlumAge" width="800" height="400"></div>
+      <a class="tab" href="#today" data-tab="today">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5.5A1.5 1.5 0 0 1 4 19.5z"/><path d="M8 3v18"/><path d="M11.5 8H16"/><path d="M11.5 12H16"/></svg>
+        <span>Today</span>
+      </a>
+      <a class="tab" href="#calendar" data-tab="calendar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg>
+        <span>Calendar</span>
+      </a>
+      <a class="tab" href="#trends" data-tab="trends">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5h17"/><path d="M4 16l4.5-5 4 3 7-8"/></svg>
+        <span>Trends</span>
+      </a>
+      <a class="tab" href="#settings" data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg>
+        <span>Settings</span>
+      </a>
+    </nav>
+
+    <main>
+      <section class="screen" data-screen="today" aria-labelledby="h-today" hidden>
+        <header class="screen-header">
+          <span class="eyebrow" id="today-date"></span>
+          <h1 id="h-today" tabindex="-1">Today</h1>
+        </header>
+        <div class="placeholder">
+          <p>Your daily check-in will live here: symptoms rated 0–10, sleep, mood and a few notes.</p>
+        </div>
+      </section>
+
+      <section class="screen" data-screen="calendar" aria-labelledby="h-calendar" hidden>
+        <header class="screen-header">
+          <span class="eyebrow">Look back</span>
+          <h1 id="h-calendar" tabindex="-1">Calendar</h1>
+        </header>
+        <div class="placeholder">
+          <p>A month view of the days you've recorded, with periods and notable days marked.</p>
+        </div>
+      </section>
+
+      <section class="screen" data-screen="trends" aria-labelledby="h-trends" hidden>
+        <header class="screen-header">
+          <span class="eyebrow">Patterns</span>
+          <h1 id="h-trends" tabindex="-1">Trends</h1>
+        </header>
+        <div class="placeholder">
+          <p>Charts of how symptoms change over weeks and months, to bring to your doctor.</p>
+        </div>
+      </section>
+
+      <section class="screen" data-screen="settings" aria-labelledby="h-settings" hidden>
+        <header class="screen-header">
+          <span class="eyebrow">Your notebook</span>
+          <h1 id="h-settings" tabindex="-1">Settings</h1>
+        </header>
+        <div class="card">
+          <h2 class="serif" style="font-size:var(--text-h3)">Your data</h2>
+          <ul class="list">
+            <li><span>Days recorded</span><span class="muted" id="stat-entries">—</span></li>
+            <li><span>Stored</span><span class="muted">On this device only</span></li>
+            <li><span>Protected from clean-up</span><span class="muted" id="stat-persist">—</span></li>
+            <li><span>Works offline</span><span class="muted" id="stat-offline">—</span></li>
+          </ul>
+        </div>
+        <div class="placeholder">
+          <p>Reminders, export and import, and other preferences will live here.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+</body>
+</html>

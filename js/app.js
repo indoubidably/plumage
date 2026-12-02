@@ -1,0 +1,103 @@
+/* PlumAge — app shell: first-run splash, hash router, service worker. */
+import { getSetting, setSetting, countEntries, requestPersistence } from './db.js';
+
+const SCREENS = ['today', 'calendar', 'trends', 'settings'];
+const DEFAULT_SCREEN = 'today';
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+/* ---------- Router ---------- */
+
+function currentRoute() {
+  const name = location.hash.replace(/^#/, '');
+  return SCREENS.includes(name) ? name : DEFAULT_SCREEN;
+}
+
+const onEnter = {
+  today() {
+    $('#today-date').textContent = new Date().toLocaleDateString(undefined, {
+      weekday: 'long', day: 'numeric', month: 'long',
+    });
+  },
+  async settings() {
+    try {
+      $('#stat-entries').textContent = String(await countEntries());
+    } catch {
+      $('#stat-entries').textContent = 'Unavailable';
+    }
+    const persisted = navigator.storage?.persisted ? await navigator.storage.persisted() : false;
+    $('#stat-persist').textContent = persisted ? 'Yes' : 'Not yet';
+    $('#stat-offline').textContent = navigator.serviceWorker?.controller ? 'Ready' : 'Preparing…';
+  },
+};
+
+function show(route, { focus = true } = {}) {
+  for (const section of $$('[data-screen]')) {
+    section.hidden = section.dataset.screen !== route;
+  }
+  for (const tab of $$('[data-tab]')) {
+    if (tab.dataset.tab === route) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
+  document.title = route === DEFAULT_SCREEN ? 'PlumAge' : `${capitalize(route)} · PlumAge`;
+  onEnter[route]?.();
+  window.scrollTo(0, 0);
+  // Move focus to the new screen's heading so screen readers announce the change.
+  if (focus) $(`#h-${route}`)?.focus({ preventScroll: true });
+}
+
+const capitalize = (s) => s[0].toUpperCase() + s.slice(1);
+
+/* ---------- First run ---------- */
+
+async function maybeShowSplash() {
+  let onboarded = null;
+  try {
+    onboarded = await getSetting('onboardedAt', null);
+  } catch (err) {
+    console.error('PlumAge: could not open local storage', err);
+  }
+  if (onboarded) return;
+
+  const splash = $('#splash');
+  const app = $('#app');
+  splash.hidden = false;
+  app.inert = true;
+  splash.focus();
+
+  await new Promise((resolve) => $('#splash-begin').addEventListener('click', resolve, { once: true }));
+
+  try {
+    await setSetting('onboardedAt', new Date().toISOString());
+  } catch (err) {
+    console.error('PlumAge: could not save first-run flag', err);
+  }
+  requestPersistence().catch(() => {});
+  splash.hidden = true;
+  app.inert = false;
+  location.hash = `#${DEFAULT_SCREEN}`;
+  show(DEFAULT_SCREEN);
+}
+
+/* ---------- Service worker ---------- */
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch((err) => {
+      console.warn('PlumAge: offline support unavailable', err);
+    });
+  });
+}
+
+/* ---------- Boot ---------- */
+
+function start() {
+  window.addEventListener('hashchange', () => show(currentRoute()));
+  show(currentRoute(), { focus: false });
+  maybeShowSplash();
+  registerServiceWorker();
+}
+
+start();

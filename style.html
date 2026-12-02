@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PlumAge — Style guide</title>
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* Page-only helpers for the style guide; not part of the app. */
+    .sg { max-width: 56rem; margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-7); }
+    .sg section { margin-bottom: var(--space-7); }
+    .sg-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-6); }
+    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr)); gap: var(--space-3); }
+    .swatch { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+    .swatch-chip { height: 72px; border-bottom: 1px solid var(--line); }
+    .swatch-meta { padding: var(--space-3); font-size: var(--text-sm); line-height: 1.35; }
+    .swatch-meta strong { display: block; font-size: var(--text-base); }
+    .type-row { display: grid; gap: var(--space-1); padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
+    .type-row:last-child { border-bottom: 0; }
+    .type-row code { font-size: var(--text-sm); color: var(--ink-muted); }
+    .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-bottom: var(--space-4); }
+    .grid-2 { display: grid; gap: var(--space-4); }
+    @media (min-width: 768px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+    .note { font-size: var(--text-sm); color: var(--ink-muted); }
+  </style>
+</head>
+<body>
+<main class="sg">
+
+  <div class="sg-top">
+    <div>
+      <span class="eyebrow">PlumAge · Design review</span>
+      <h1 class="display" style="margin:0">Style guide</h1>
+    </div>
+    <div class="row" role="group" aria-label="Preview theme" style="margin:0">
+      <button class="btn btn-secondary" data-theme-set="">System</button>
+      <button class="btn btn-secondary" data-theme-set="light">Light</button>
+      <button class="btn btn-secondary" data-theme-set="dark">Dark</button>
+    </div>
+  </div>
+
+  <section>
+    <div class="logo-plate" style="margin-inline:0"><img src="img/logo-800.png" alt="PlumAge" width="800" height="400"></div>
+    <p class="muted">Calm, grown-up and warm — a well-made field notebook. Mostly white and ink; plum and coral are accents. Feather pink is only ever a background.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">01 · Colour</span>
+    <h2>Palette</h2>
+    <div class="swatches">
+      <div class="swatch"><div class="swatch-chip" style="background:var(--bg)"></div><div class="swatch-meta"><strong>Background</strong>--bg<br>#FFFBF8 · dark #1A1218</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background:var(--surface)"></div><div class="swatch-meta"><strong>Surface</strong>--surface<br>#FFFFFF · dark #241A21</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background:var(--ink)"></div><div class="swatch-meta"><strong>Ink</strong>--ink<br>#2A1E24 · dark #F4ECEF</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background:var(--ink-muted)"></div><div class="swatch-meta"><strong>Ink, muted</strong>--ink-muted<br>#5E4D56 · dark #C7B6BF</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background:var(--plum)"></div><div class="swatch-meta"><strong>Plum</strong>--plum<br>#5B1F4A · buttons, lines</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background:var(--heading)"></div><div class="swatch-meta"><strong>Heading</strong>--heading<br>plum · dark #EBC3DD</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background:var(--coral)"></div><div class="swatch-meta"><strong>Coral</strong>--coral<br>#D96F6A · marks, focus</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background:var(--coral-text)"></div><div class="swatch-meta"><strong>Coral, text</strong>--coral-text<br>#A8433F · dark #EC948F</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background:var(--feather)"></div><div class="swatch-meta"><strong>Feather</strong>--feather<br>#F2C9C4 · bg only</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background:var(--feather-soft)"></div><div class="swatch-meta"><strong>Feather, soft</strong>--feather-soft<br>highlight wash</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background:var(--line)"></div><div class="swatch-meta"><strong>Line</strong>--line<br>dividers, borders</div></div>
+    </div>
+    <p class="note" style="margin-top:var(--space-4)">Coral (#D96F6A) is 3.2:1 on the background — fine for marks, borders and the focus ring, not for text. Use <code>--coral-text</code> when coral words are needed.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">02 · Type</span>
+    <h2>Type scale</h2>
+    <p class="muted">Headings use a system serif (Iowan Old Style → Palatino → Georgia) to echo the wordmark. Body uses the system sans. Nothing is set below 15px.</p>
+    <div class="card">
+      <div class="type-row"><span class="display">Tuesday, 2 December</span><code>.display · serif 38px</code></div>
+      <div class="type-row"><h1 style="margin:0">How you've been</h1><code>h1 · serif 30px</code></div>
+      <div class="type-row"><h2 style="margin:0">Sleep this week</h2><code>h2 · serif 24px</code></div>
+      <div class="type-row"><h3 style="margin:0">Hot flashes</h3><code>h3 · serif 20px</code></div>
+      <div class="type-row"><span style="font-size:var(--text-lg)">Lead text for a short introduction.</span><code>lg · sans 19px</code></div>
+      <div class="type-row"><span>Body text. Notice what changed today, without judgement.</span><code>base · sans 17px</code></div>
+      <div class="type-row"><span class="small muted">Supporting text, captions, anchors.</span><code>sm · sans 15px (floor)</code></div>
+      <div class="type-row"><span class="eyebrow" style="margin:0">Section label</span><code>.eyebrow · sans 15px caps</code></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">03 · Actions</span>
+    <h2>Buttons</h2>
+    <div class="row">
+      <button class="btn btn-primary">Save today</button>
+      <button class="btn btn-secondary">Add a note</button>
+      <button class="btn btn-quiet">Skip</button>
+      <button class="btn btn-danger">Delete entry</button>
+      <button class="btn btn-primary" disabled>Disabled</button>
+    </div>
+    <div style="max-width:22rem"><button class="btn btn-primary btn-block">Full-width primary</button></div>
+    <p class="note" style="margin-top:var(--space-3)">All buttons are at least 44px tall. Tab through to see the coral focus ring.</p>
+  </section>
+
+  <section id="input">
+    <span class="eyebrow">04 · Input</span>
+    <h2>Rating chips (0–10)</h2>
+    <div class="card">
+      <fieldset class="rating">
+        <legend>Hot flashes</legend>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="demo-a" value="0"><span>0</span></label>
+          <label class="chip"><input type="radio" name="demo-a" value="1"><span>1</span></label>
+          <label class="chip"><input type="radio" name="demo-a" value="2"><span>2</span></label>
+          <label class="chip"><input type="radio" name="demo-a" value="3"><span>3</span></label>
+          <label class="chip"><input type="radio" name="demo-a" value="4" checked><span>4</span></label>
+          <label class="chip"><input type="radio" name="demo-a" value="5"><span>5</span></label>
+          <label class="chip"><input type="radio" name="demo-a" value="6"><span>6</span></label>
+          <label class="chip"><input type="radio" name="demo-a" value="7"><span>7</span></label>
+          <label class="chip"><input type="radio" name="demo-a" value="8"><span>8</span></label>
+          <label class="chip"><input type="radio" name="demo-a" value="9"><span>9</span></label>
+          <label class="chip"><input type="radio" name="demo-a" value="10"><span>10</span></label>
+        </div>
+        <div class="rating-anchors"><span>None</span><span>Severe</span></div>
+      </fieldset>
+      <fieldset class="rating">
+        <legend>Sleep quality</legend>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="demo-b" value="0"><span>0</span></label>
+          <label class="chip"><input type="radio" name="demo-b" value="1"><span>1</span></label>
+          <label class="chip"><input type="radio" name="demo-b" value="2"><span>2</span></label>
+          <label class="chip"><input type="radio" name="demo-b" value="3"><span>3</span></label>
+          <label class="chip"><input type="radio" name="demo-b" value="4"><span>4</span></label>
+          <label class="chip"><input type="radio" name="demo-b" value="5"><span>5</span></label>
+          <label class="chip"><input type="radio" name="demo-b" value="6"><span>6</span></label>
+          <label class="chip"><input type="radio" name="demo-b" value="7"><span>7</span></label>
+          <label class="chip"><input type="radio" name="demo-b" value="8"><span>8</span></label>
+          <label class="chip"><input type="radio" name="demo-b" value="9"><span>9</span></label>
+          <label class="chip"><input type="radio" name="demo-b" value="10"><span>10</span></label>
+        </div>
+        <div class="rating-anchors"><span>Poor</span><span>Restful</span></div>
+      </fieldset>
+    </div>
+    <p class="note">Native radio buttons underneath: arrow keys move between values, screen readers announce "4 of 11". Every chip stays at least 44px wide: rows of 4 below 360px, 6 + 5 on most phones, one row from 620px.</p>
+    <div class="row" style="margin-top:var(--space-4)">
+      <span class="tag"><span class="dot"></span>Period</span>
+      <span class="tag">Night sweats</span>
+      <span class="tag">Brain fog</span>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">05 · Containers</span>
+    <h2>Cards</h2>
+    <div class="grid-2">
+      <div class="card">
+        <span class="eyebrow">Standard</span>
+        <h3>Today's notes</h3>
+        <p>Plain surface with a hairline border. The default container for every screen.</p>
+      </div>
+      <div class="card card-raised">
+        <span class="eyebrow">Raised</span>
+        <h3>Weekly summary</h3>
+        <p>A soft shadow, used sparingly — for the one thing on a screen that should lift.</p>
+      </div>
+      <div class="card card-highlight">
+        <span class="eyebrow">Highlight</span>
+        <h3>Something to notice</h3>
+        <p>Feather wash for gentle callouts. Text on it stays ink.</p>
+      </div>
+      <div class="card">
+        <span class="eyebrow">List</span>
+        <ul class="list">
+          <li><span>Reminders</span><span class="muted">Off</span></li>
+          <li><span>Export data</span><span class="muted">JSON</span></li>
+          <li><span>Storage</span><span class="muted">On this device</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="placeholder"><p style="margin:0">Dashed placeholder — marks a screen area still to be built.</p></div>
+  </section>
+
+</main>
+<script>
+  // Preview-only theme switch; the app itself follows prefers-color-scheme.
+  document.querySelectorAll('[data-theme-set]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-theme-set');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+      else document.documentElement.removeAttribute('data-theme');
+    });
+  });
+</script>
+</body>
+</html>
