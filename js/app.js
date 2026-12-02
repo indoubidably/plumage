@@ -107,8 +107,25 @@ async function maybeShowSplash() {
 
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
+
+  // The page is first served from the old offline copy while the new version downloads.
+  // When the new version takes over, reload once so it's used straight away; otherwise
+  // updates only appear on a later visit. Skipped on first install (nothing to replace).
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    location.reload();
+  });
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch((err) => {
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      // An installed app can stay open for days: check again whenever it comes back into view.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      });
+    }).catch((err) => {
       console.warn('PlumAge: offline support unavailable', err);
     });
   });

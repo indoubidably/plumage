@@ -24,6 +24,9 @@ calendar and trend charts, for example to bring to a doctor.
 - **Fully offline.** The service worker precaches the app shell. Every new file the app needs must be
   added to `SHELL` in `sw.js`, and **`VERSION` in `sw.js` must be bumped on every change to a
   cached file**, or installed copies keep serving the old one.
+  When a new version takes over, `js/app.js` reloads the page once automatically (`controllerchange`), so one
+  open is enough to see an update. It also re-checks for updates when the app comes back into view. Once the
+  Today check-in exists, make sure nothing typed is lost to that reload (save as you go, as Settings does).
 - Use relative paths everywhere (`./`, `css/…`) so the app works from any sub-path (e.g. GitHub Pages).
 - Mobile-first CSS. Base styles target 320px+; breakpoints at `min-width: 768px` and `1024px`
   (plus small chip-layout steps at 360px and 620px, see below).
