@@ -73,6 +73,7 @@ for the Feelings group) with `library: <key>`, so it joins that category on Toda
 **archives** it (never deletes it), and turning it back on restores the same id. If the user already typed in an
 item with the same name, it is linked, not duplicated. Archived library items are hidden from the lists' "Archived"
 sections; the library is where they come back. Today should simply render the active items of each list in order.
+In Settings each library group is a `<details>` section, collapsed by default, whose header shows how many of its items are on.
 
 `js/config.js` owns the lists, library and bleeding toggles (add, rename, move, archive, restore, with
 user-facing `ConfigError` messages); `js/settings-screen.js` renders the Settings screen from it.

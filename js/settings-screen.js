@@ -229,10 +229,11 @@ class LibraryCard {
   constructor(onChange) {
     this.onChange = onChange;
     this.buttons = new Map();
+    this.counts = new Map(); // group title -> count <span> in its summary
     this.status = h('p', { class: 'editlist-status small', role: 'status' });
 
-    const groups = LIBRARY.map((group, gi) => {
-      const titleId = `library-group-${gi}`;
+    // Each group is a <details>, closed by default; the summary shows how many are on.
+    const groups = LIBRARY.map((group) => {
       const chips = group.items.map((item) => {
         const btn = h('button', {
           class: 'toggle-chip', type: 'button', 'aria-pressed': 'false', 'data-key': item.key,
@@ -242,15 +243,20 @@ class LibraryCard {
         return btn;
       });
       const listTitle = LISTS.find((l) => l.key === group.list).title;
-      return h('div', { class: 'library-group', role: 'group', 'aria-labelledby': titleId },
-        h('h3', { class: 'library-group-title', id: titleId, text: group.title }),
-        group.list !== 'body' ? h('p', { class: 'small muted library-group-note', text: `These join your ${listTitle} list.` }) : null,
-        h('div', { class: 'toggle-chips' }, chips));
+      const count = h('span', { class: 'library-group-count' });
+      this.counts.set(group.title, count);
+      return h('details', { class: 'library-group' },
+        h('summary', {},
+          h('span', { class: 'library-group-title', text: group.title }),
+          count),
+        h('div', { class: 'library-group-body' },
+          group.list !== 'body' ? h('p', { class: 'small muted library-group-note', text: `These join your ${listTitle} list.` }) : null,
+          h('div', { class: 'toggle-chips' }, chips)));
     });
 
     this.el = h('section', { class: 'card', 'aria-labelledby': 'library-title' },
       h('h2', { class: 'card-title', id: 'library-title', text: 'Symptom library' }),
-      h('p', { class: 'muted', text: 'More symptoms you can track. Tap to turn one on and it joins Body symptoms on your Today screen. Tap again to turn it off; anything you\'ve recorded is kept.' }),
+      h('p', { class: 'muted', text: 'More symptoms you can track. Open a group, then tap a symptom to turn it on and it joins Body symptoms on your Today screen. Tap again to turn it off; anything you\'ve recorded is kept.' }),
       groups,
       this.status);
   }
@@ -263,6 +269,15 @@ class LibraryCard {
   paint(btn, on) {
     btn.setAttribute('aria-pressed', String(on));
     btn.querySelector('.toggle-chip-icon').replaceChildren(on ? check() : plus());
+    this.updateCounts();
+  }
+
+  /** "· 2 on" next to each group title; empty when none are on. */
+  updateCounts() {
+    for (const group of LIBRARY) {
+      const n = group.items.filter((i) => this.buttons.get(i.key)?.getAttribute('aria-pressed') === 'true').length;
+      this.counts.get(group.title).textContent = n ? `${n} on` : '';
+    }
   }
 
   async toggle(group, item, btn) {
