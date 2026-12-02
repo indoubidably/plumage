@@ -1,5 +1,6 @@
 /* PlumAge — app shell: first-run splash, hash router, service worker. */
 import { getSetting, setSetting, countEntries, requestPersistence } from './db.js';
+import { showSettings } from './settings-screen.js';
 
 const SCREENS = ['today', 'calendar', 'trends', 'settings'];
 const DEFAULT_SCREEN = 'today';
@@ -21,6 +22,7 @@ const onEnter = {
     });
   },
   async settings() {
+    showSettings().catch((err) => console.error('PlumAge: could not load settings', err));
     try {
       $('#stat-entries').textContent = String(await countEntries());
     } catch {

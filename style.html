@@ -172,6 +172,49 @@
     <div class="placeholder"><p style="margin:0">Dashed placeholder — marks a screen area still to be built.</p></div>
   </section>
 
+  <section>
+    <span class="eyebrow">06 · Forms</span>
+    <h2>Fields and switches</h2>
+    <div class="grid-2">
+      <div class="card">
+        <label class="field-label" for="demo-name">Name</label>
+        <input class="input" id="demo-name" type="text" value="Hot flashes" style="margin-bottom:var(--space-4)">
+        <label class="field-label" for="demo-add">Add a body symptom</label>
+        <div class="inline-field"><input class="input" id="demo-add" type="text"><button class="btn btn-primary" type="button">Add</button></div>
+      </div>
+      <div class="card">
+        <label class="switch-row"><input type="checkbox" role="switch" checked><span class="switch-text"><span>Clots</span><span class="small muted">Whether you passed any clots.</span></span><span class="switch-track" aria-hidden="true"></span></label>
+        <label class="switch-row"><input type="checkbox" role="switch"><span class="switch-text"><span>Flooding</span><span class="small muted">Bleeding through protection.</span></span><span class="switch-track" aria-hidden="true"></span></label>
+      </div>
+    </div>
+    <p class="note">Field outlines use <code>--line-input</code> (4.1:1) so the edges of a field are easy to find. Each switch's whole row is the tap target.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">07 · Editable list</span>
+    <h2>Settings lists</h2>
+    <div class="card" style="max-width:32rem">
+      <h2 class="card-title">Body symptoms</h2>
+      <p class="muted">Physical symptoms you can rate from 0 to 10 each day.</p>
+      <ul class="editlist-items">
+        <li class="editlist-item"><button class="editlist-row" type="button" aria-expanded="false"><span class="editlist-name">Hot flashes</span><span class="editlist-edit" aria-hidden="true">Edit <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button></li>
+        <li class="editlist-item is-open"><button class="editlist-row" type="button" aria-expanded="true"><span class="editlist-name">Night sweats</span><span class="editlist-edit" aria-hidden="true">Close <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
+          <div class="editlist-panel">
+            <label class="field-label" for="demo-rename">Name</label>
+            <div class="inline-field"><input class="input" id="demo-rename" type="text" value="Night sweats"><button class="btn btn-secondary" type="button">Save</button></div>
+            <div class="editlist-actions"><button class="btn btn-secondary" type="button">Move up</button><button class="btn btn-secondary" type="button">Move down</button><button class="btn btn-quiet" type="button" data-act="archive">Archive</button></div>
+          </div>
+        </li>
+        <li class="editlist-item"><button class="editlist-row" type="button" aria-expanded="false"><span class="editlist-name">Poor sleep</span><span class="editlist-edit" aria-hidden="true">Edit <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button></li>
+      </ul>
+      <label class="field-label" for="demo-add2">Add a body symptom</label>
+      <div class="inline-field"><input class="input" id="demo-add2" type="text"><button class="btn btn-primary" type="button">Add</button></div>
+      <p class="editlist-status small">Archived "Bloating". Restore it from Archived below.</p>
+      <details class="editlist-archived"><summary>Archived (1)</summary><ul class="list"><li><span>Bloating</span><button class="btn btn-quiet" type="button">Restore</button></li></ul></details>
+    </div>
+    <p class="note">Tap a row to open it. Items are archived, never deleted, so past entries keep their history.</p>
+  </section>
+
 </main>
 <script>
   // Preview-only theme switch; the app itself follows prefers-color-scheme.

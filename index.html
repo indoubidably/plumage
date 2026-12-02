@@ -88,17 +88,36 @@
           <span class="eyebrow">Your notebook</span>
           <h1 id="h-settings" tabindex="-1">Settings</h1>
         </header>
-        <div class="card">
-          <h2 class="serif" style="font-size:var(--text-h3)">Your data</h2>
-          <ul class="list">
-            <li><span>Days recorded</span><span class="muted" id="stat-entries">—</span></li>
-            <li><span>Stored</span><span class="muted">On this device only</span></li>
-            <li><span>Protected from clean-up</span><span class="muted" id="stat-persist">—</span></li>
-            <li><span>Works offline</span><span class="muted" id="stat-offline">—</span></li>
-          </ul>
+        <div class="settings-group">
+          <span class="eyebrow">What you track</span>
+          <p class="muted">Change these lists any time. Archiving takes an item out of your daily check-in but keeps everything you've already recorded.</p>
+          <div id="settings-lists"></div>
         </div>
-        <div class="placeholder">
-          <p>Reminders, export and import, and other preferences will live here.</p>
+
+        <div class="settings-group">
+          <span class="eyebrow">Day labels</span>
+          <div id="settings-tags"></div>
+        </div>
+
+        <div class="settings-group">
+          <span class="eyebrow">Bleeding</span>
+          <div id="settings-bleeding"></div>
+        </div>
+
+        <div class="settings-group">
+          <span class="eyebrow">Privacy</span>
+          <div class="card">
+            <h2 class="card-title">Your data</h2>
+            <ul class="list">
+              <li><span>Days recorded</span><span class="muted" id="stat-entries">—</span></li>
+              <li><span>Stored</span><span class="muted">On this device only</span></li>
+              <li><span>Protected from clean-up</span><span class="muted" id="stat-persist">—</span></li>
+              <li><span>Works offline</span><span class="muted" id="stat-offline">—</span></li>
+            </ul>
+          </div>
+          <div class="placeholder">
+            <p>Reminders, export and import will live here.</p>
+          </div>
         </div>
       </section>
     </main>

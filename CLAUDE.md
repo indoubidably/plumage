@@ -34,12 +34,15 @@ style.html              Living style guide: colours, type, buttons, chips, cards
 css/style.css           The only stylesheet: tokens, components, app shell, breakpoints
 js/app.js               Boot: first-run splash, hash router (#today #calendar #trends #settings), SW registration
 js/db.js                IndexedDB data layer (the only code that touches storage)
+js/config.js            Tracked lists (symptoms, feelings, impacts, meds, tags) and bleeding toggles
+js/settings-screen.js   Settings screen UI
 sw.js                   Service worker (cache-first app shell)
 manifest.webmanifest    PWA manifest, name "PlumAge"
 icons/                  App icons generated from icon.png (any + maskable), favicon, apple-touch-icon
 img/logo-800.png        Web-sized wordmark generated from logo.png
 logo.png, icon.png      Original brand artwork (sources; not loaded by the app)
 tests/db.html           Data-layer tests; open in a browser (uses a throwaway "plumage-test" DB)
+tests/config.html       Settings-list tests (same throwaway DB)
 ```
 
 ## Data model (`js/db.js`)
@@ -48,7 +51,15 @@ Database `plumage`, version 1:
 
 - `entries`, keyPath `date`: **one record per calendar day**, key `"YYYY-MM-DD"` in *local* time.
   `{ date, createdAt, updatedAt, ...fields }`. Use `toDateKey()`, never `toISOString()` (that is UTC and shifts days).
-- `settings`, keyPath `key`: `{ key, value }`. Current keys: `onboardedAt`.
+- `settings`, keyPath `key`: `{ key, value }`. Current keys:
+  - `onboardedAt`: ISO time the first-run splash was dismissed.
+  - `list.body`, `list.feelings`, `list.impacts`, `list.meds`, `list.tags`: ordered arrays of
+    `{ id, name, archived }`. Defaults are seeded on first read (`js/config.js`). **Items are never deleted, only
+    archived, and `id` never changes**, so daily entries must store item *ids*, not names.
+  - `bleedingFields`: `{ clots, flooding, crampPain }`, which optional bleeding questions are on (all off by default).
+
+`js/config.js` owns the lists and bleeding toggles (add, rename, move, archive, restore, with
+user-facing `ConfigError` messages); `js/settings-screen.js` renders the Settings screen from it.
 
 API: `getEntry`, `saveEntry(date, fields)` (merge; `undefined` deletes a field), `deleteEntry`,
 `getEntries(from, to)`, `countEntries`, `getSetting(key, fallback)`, `setSetting`, `deleteSetting`,

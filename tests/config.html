@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PlumAge — settings lists tests</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>body { padding: 1rem; } .fail { color: var(--coral-text); font-weight: 600; }</style>
+</head>
+<body>
+<h1>Settings lists tests</h1>
+<p class="muted">Runs against a throwaway database ("plumage-test"); your real data is not touched.</p>
+<p id="summary">Running…</p>
+<ol id="results"></ol>
+<script type="module">
+  import * as db from '../js/db.js';
+  db.useDatabaseName('plumage-test');
+  const cfg = await import('../js/config.js');
+
+  const results = document.getElementById('results');
+  let passed = 0, failed = 0;
+  function ok(cond, name) {
+    const li = document.createElement('li');
+    li.className = cond ? 'pass' : 'fail';
+    li.textContent = (cond ? 'PASS ' : 'FAIL ') + name;
+    results.append(li);
+    cond ? passed++ : failed++;
+  }
+  async function errorOf(fn) { try { await fn(); return null; } catch (e) { return e; } }
+  const names = (list) => list.filter((i) => !i.archived).map((i) => i.name);
+
+  try {
+    await db.clearAllData();
+
+    // Seeding
+    const body = await cfg.getList('body');
+    ok(body.length === 10 && body[0].name === 'Hot flashes' && body[0].id === 'hot-flashes', 'body defaults seeded with stable ids');
+    ok(names(await cfg.getList('feelings')).join() === 'Anxious,Low mood,Irritable,Mood swings,Overwhelmed', 'feelings defaults');
+    ok((await cfg.getList('impacts')).length === 4, 'impacts defaults');
+    ok((await cfg.getList('meds')).length === 0, 'medications start empty');
+    ok((await cfg.getList('tags')).length === 8, 'tag defaults');
+    ok((await cfg.getList('body'))[0].id === 'hot-flashes', 'seeding happens once');
+    const concurrent = await Promise.all([cfg.getList('impacts'), cfg.addItem('impacts', 'Missed work')]);
+    ok(concurrent[1].item.name === 'Missed work' && (await cfg.getList('impacts')).length === 5, 'reads and writes queue without deadlock');
+
+    // Add
+    const { item: mag } = await cfg.addItem('meds', '  Magnesium   glycinate ');
+    ok(mag.name === 'Magnesium glycinate' && mag.id.startsWith('u-'), 'add trims and gets a new id');
+    ok((await errorOf(() => cfg.addItem('meds', 'magnesium GLYCINATE'))) instanceof cfg.ConfigError, 'add rejects case-insensitive duplicate');
+    ok((await errorOf(() => cfg.addItem('meds', '   '))) instanceof cfg.ConfigError, 'add rejects empty name');
+    ok((await errorOf(() => cfg.addItem('meds', 'x'.repeat(61)))) instanceof cfg.ConfigError, 'add rejects over-long name');
+
+    // Rename
+    await cfg.renameItem('body', 'hot-flashes', 'Hot flushes');
+    const renamed = (await cfg.getList('body')).find((i) => i.id === 'hot-flashes');
+    ok(renamed.name === 'Hot flushes', 'rename keeps id');
+    ok((await errorOf(() => cfg.renameItem('body', 'fatigue', 'headache'))) instanceof cfg.ConfigError, 'rename rejects duplicate');
+    await cfg.renameItem('body', 'fatigue', 'FATIGUE');
+    ok((await cfg.getList('body')).find((i) => i.id === 'fatigue').name === 'FATIGUE', 'rename to a different case of itself is allowed');
+
+    // Move
+    await cfg.moveItem('feelings', 'low-mood', -1);
+    ok(names(await cfg.getList('feelings'))[0] === 'Low mood', 'move up');
+    ok((await cfg.moveItem('feelings', 'low-mood', -1)) === false, 'move up at top is a no-op');
+    await cfg.archiveItem('feelings', 'irritable');
+    await cfg.moveItem('feelings', 'anxious', 1); // should skip archived "Irritable"
+    ok(names(await cfg.getList('feelings')).join() === 'Low mood,Mood swings,Anxious,Overwhelmed', 'move skips archived items');
+
+    // Archive / restore
+    const feelings = await cfg.getList('feelings');
+    ok(feelings.length === 5 && feelings.find((i) => i.id === 'irritable').archived, 'archive keeps the item');
+    const re = await cfg.addItem('feelings', 'irritable');
+    ok(re.restored && re.item.id === 'irritable', 'adding an archived name restores it');
+    await cfg.archiveItem('feelings', 'irritable');
+    ok((await errorOf(() => cfg.renameItem('feelings', 'anxious', 'Irritable')))?.message.includes('Archived'), 'rename clash with archived explains it');
+    await cfg.restoreItem('feelings', 'irritable');
+    ok(!(await cfg.getList('feelings')).find((i) => i.id === 'irritable').archived, 'restore');
+
+    // Bleeding fields
+    ok(JSON.stringify(await cfg.getBleedingFields()) === '{"clots":false,"flooding":false,"crampPain":false}', 'bleeding fields default off');
+    await cfg.setBleedingField('flooding', true);
+    ok((await cfg.getBleedingFields()).flooding === true && (await cfg.getBleedingFields()).clots === false, 'bleeding toggle saves');
+    ok((await errorOf(() => cfg.setBleedingField('nope', true))) !== null, 'unknown bleeding field rejected');
+
+    await db.clearAllData();
+  } catch (err) {
+    ok(false, 'uncaught: ' + err);
+  }
+  document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+  document.body.dataset.done = failed ? 'fail' : 'pass';
+  fetch('/__report', { method: 'POST', body: results.innerText + '\n' + document.getElementById('summary').textContent }).catch(() => {});
+</script>
+</body>
+</html>
