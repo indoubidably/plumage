@@ -19,6 +19,8 @@ calendar and trend charts, for example to bring to a doctor.
   (`<script type="module">`) loaded straight by the browser.
 - **No backend. All data stays on the device**, in IndexedDB. No analytics, no third-party
   requests, no CDNs, no web fonts. The app must make zero network requests beyond its own files.
+  (The one exception is a user-tapped link out, such as findahelpline.com on the support card and Help page.
+  That's a navigation the person chooses, not a request the app makes.)
 - **Fully offline.** The service worker precaches the app shell. Every new file the app needs must be
   added to `SHELL` in `sw.js`, and **`VERSION` in `sw.js` must be bumped on every change to a
   cached file**, or installed copies keep serving the old one.
@@ -29,20 +31,21 @@ calendar and trend charts, for example to bring to a doctor.
 ## Layout
 
 ```
-index.html              App shell: splash, four screens (<section data-screen>), tab bar
+index.html              App shell: splash, four tab screens + Help sub-page (<section data-screen>), tab bar
 style.html              Living style guide: colours, type, buttons, chips, cards. Review looks here first.
 css/style.css           The only stylesheet: tokens, components, app shell, breakpoints
-js/app.js               Boot: first-run splash, hash router (#today #calendar #trends #settings), SW registration
+js/app.js               Boot: first-run splash, hash router (#today #calendar #trends #settings #help), SW registration
 js/db.js                IndexedDB data layer (the only code that touches storage)
 js/config.js            Tracked lists (symptoms, feelings, impacts, meds, tags) and bleeding toggles
 js/settings-screen.js   Settings screen UI
+js/support.js           Support card (self-harm rating) + crisis resources shared with Help
 sw.js                   Service worker (cache-first app shell)
 manifest.webmanifest    PWA manifest, name "PlumAge"
 icons/                  App icons generated from icon.png (any + maskable), favicon, apple-touch-icon
 img/logo-800.png        Web-sized wordmark generated from logo.png
 logo.png, icon.png      Original brand artwork (sources; not loaded by the app)
 tests/db.html           Data-layer tests; open in a browser (uses a throwaway "plumage-test" DB)
-tests/config.html       Settings-list tests (same throwaway DB)
+tests/config.html       Settings-list, migration and support-card rule tests (same throwaway DB)
 ```
 
 ## Data model (`js/db.js`)
@@ -51,12 +54,17 @@ Database `plumage`, version 1:
 
 - `entries`, keyPath `date`: **one record per calendar day**, key `"YYYY-MM-DD"` in *local* time.
   `{ date, createdAt, updatedAt, ...fields }`. Use `toDateKey()`, never `toISOString()` (that is UTC and shifts days).
+  - `ratings`: `{ [itemId]: 0–10 }` for body symptoms, feelings and impacts, keyed by list item **id**.
+  - `supportCard`: `'shown' | 'dismissed'`, the support-card state for that day (see below).
 - `settings`, keyPath `key`: `{ key, value }`. Current keys:
   - `onboardedAt`: ISO time the first-run splash was dismissed.
   - `list.body`, `list.feelings`, `list.impacts`, `list.meds`, `list.tags`: ordered arrays of
-    `{ id, name, archived }`. Defaults are seeded on first read (`js/config.js`). **Items are never deleted, only
+    `{ id, name, archived, support? }`. Defaults are seeded on first read (`js/config.js`). **Items are never deleted, only
     archived, and `id` never changes**, so daily entries must store item *ids*, not names.
+    `support: true` marks the feelings item that triggers the support card ("Thoughts of self-harm"); it follows the id through renames.
   - `bleedingFields`: `{ clots, flooding, crampPain }`, which optional bleeding questions are on (all off by default).
+  - `configVersion`: which one-time list updates have run. To change saved lists for existing users, add an entry to
+    `MIGRATIONS` in `js/config.js`. **Rename in place (keep the id) rather than adding a new item**, so logged data stays attached.
 
 `js/config.js` owns the lists and bleeding toggles (add, rename, move, archive, restore, with
 user-facing `ConfigError` messages); `js/settings-screen.js` renders the Settings screen from it.
@@ -65,6 +73,22 @@ API: `getEntry`, `saveEntry(date, fields)` (merge; `undefined` deletes a field),
 `getEntries(from, to)`, `countEntries`, `getSetting(key, fallback)`, `setSetting`, `deleteSetting`,
 `getAllSettings`, `exportData`, `importData(data, {replace})`, `clearAllData`, `requestPersistence`.
 Schema changes: bump `DB_VERSION` and add a new `case` to the `onupgradeneeded` switch; never edit an old case.
+
+## Support card (safety-critical; keep these rules)
+
+When a feelings item with `support: true` is rated **1 or higher** for a day, Today shows the support card
+(`js/support.js`): "If you're having thoughts of hurting yourself, you don't have to handle it alone." with
+Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com for other countries, and
+"Consider telling your doctor."
+
+- Calm: feather wash, ink text, outlined buttons. **No red or alarming colours, no `role="alert"`, never a modal,
+  never blocks entry.**
+- **Once per day:** first trigger sets `entry.supportCard = 'shown'`; it then stays for that date until dismissed;
+  `'dismissed'` means it never returns for that date, however often the entry is edited.
+- When building the check-in, call `syncSupportCard(container, date)` after loading and after each save. It won't
+  re-render a card that's already showing.
+- The same resources are permanently on the Help page (`#help`, "If you're struggling"), via `crisisResources()`.
+  Keep the two in sync by always using that function.
 
 ## Running locally
 

@@ -512,6 +512,55 @@ hr, .rule {
 .editlist-archived[open] summary::before { transform: rotate(45deg); }
 .editlist-archived .list > li { color: var(--ink-muted); }
 
+/* ---------- Support card ---------- */
+/* Calm by design: feather wash, ink text, outlined actions. No red, no alert role, never modal. */
+.support-card { background: var(--feather-soft); border-color: transparent; }
+.support-title { font-size: var(--text-h3); line-height: 1.35; margin-bottom: var(--space-4); }
+.support-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.support-actions .btn { flex: 1 1 8rem; background: var(--surface); }
+.support-actions svg { width: 20px; height: 20px; }
+.support-resources p { margin-bottom: var(--space-3); }
+.support-doctor { font-weight: 600; }
+.support-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.support-foot a { display: inline-flex; align-items: center; min-height: var(--tap); }
+
+/* ---------- Links as rows, back link ---------- */
+.link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: var(--tap);
+  color: var(--ink);
+  text-decoration: none;
+}
+.link-row:hover { color: var(--heading); }
+.link-row-arrow { color: var(--heading); font-size: var(--text-h3); line-height: 1; }
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap);
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+.back-link span { font-size: var(--text-h3); line-height: 1; }
+
 /* Settings screen grouping */
 .settings-group { margin-bottom: var(--space-6); }
 .settings-group > .eyebrow { margin-bottom: var(--space-3); }
@@ -563,8 +612,8 @@ hr, .rule {
   line-height: 1.1;
 }
 .tab svg { width: 24px; height: 24px; flex: none; }
-.tab[aria-current="page"] { color: var(--heading); font-weight: 600; }
-.tab[aria-current="page"]::before {
+.tab[aria-current] { color: var(--heading); font-weight: 600; }
+.tab[aria-current]::before {
   content: "";
   position: absolute;
   top: 0; left: 30%; right: 30%;
@@ -658,8 +707,8 @@ hr, .rule {
     border-radius: var(--radius-sm);
   }
   .tab:hover { background: var(--feather-soft); }
-  .tab[aria-current="page"] { background: var(--feather-soft); }
-  .tab[aria-current="page"]::before {
+  .tab[aria-current] { background: var(--feather-soft); }
+  .tab[aria-current]::before {
     top: 25%; bottom: 25%; left: 0; right: auto;
     width: 3px; height: auto;
     border-radius: 0 3px 3px 0;

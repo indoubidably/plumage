@@ -58,6 +58,7 @@
           <span class="eyebrow" id="today-date"></span>
           <h1 id="h-today" tabindex="-1">Today</h1>
         </header>
+        <div id="today-support"></div>
         <div class="placeholder">
           <p>Your daily check-in will live here: symptoms rated 0–10, sleep, mood and a few notes.</p>
         </div>
@@ -117,6 +118,39 @@
           </div>
           <div class="placeholder">
             <p>Reminders, export and import will live here.</p>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <span class="eyebrow">Help</span>
+          <div class="card">
+            <ul class="list">
+              <li><a class="link-row" href="#help"><span>Help and support</span><span class="link-row-arrow" aria-hidden="true">›</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" data-screen="help" data-parent="settings" aria-labelledby="h-help" hidden>
+        <header class="screen-header">
+          <a class="back-link" href="#settings"><span aria-hidden="true">‹</span> Settings</a>
+          <h1 id="h-help" tabindex="-1">Help</h1>
+        </header>
+
+        <div class="settings-group">
+          <span class="eyebrow">If you're struggling</span>
+          <section class="card support-card" aria-labelledby="help-struggling">
+            <h2 class="card-title support-title" id="help-struggling">If you're having thoughts of hurting yourself, you don't have to handle it alone.</h2>
+            <div id="help-resources"></div>
+          </section>
+        </div>
+
+        <div class="settings-group">
+          <span class="eyebrow">About PlumAge</span>
+          <div class="card">
+            <p>PlumAge is a private notebook for noticing how perimenopause is affecting you, day by day.</p>
+            <p>Everything you record stays on this device. There's no account and nothing is sent anywhere. It works offline once it has loaded.</p>
+            <p class="muted small">PlumAge is not a medical device and doesn't give medical advice. Bring what you notice to your doctor.</p>
           </div>
         </div>
       </section>

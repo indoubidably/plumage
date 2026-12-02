@@ -35,7 +35,9 @@
     // Seeding
     const body = await cfg.getList('body');
     ok(body.length === 10 && body[0].name === 'Hot flashes' && body[0].id === 'hot-flashes', 'body defaults seeded with stable ids');
-    ok(names(await cfg.getList('feelings')).join() === 'Anxious,Low mood,Irritable,Mood swings,Overwhelmed', 'feelings defaults');
+    const NEW_FEELINGS = "Depression,Thoughts of self-harm,Feeling hopeless,Lost joy or interest (anhedonia),Don't know who I am,Depersonalization";
+    ok(names(await cfg.getList('feelings')).join() === 'Anxious,Low mood,Irritable,Mood swings,Overwhelmed,' + NEW_FEELINGS, 'feelings defaults (11, sentence case)');
+    ok(JSON.stringify(await cfg.getSupportItemIds()) === '["thoughts-of-self-harm"]', 'new users: self-harm item flagged for support');
     ok((await cfg.getList('impacts')).length === 4, 'impacts defaults');
     ok((await cfg.getList('meds')).length === 0, 'medications start empty');
     ok((await cfg.getList('tags')).length === 8, 'tag defaults');
@@ -64,11 +66,11 @@
     ok((await cfg.moveItem('feelings', 'low-mood', -1)) === false, 'move up at top is a no-op');
     await cfg.archiveItem('feelings', 'irritable');
     await cfg.moveItem('feelings', 'anxious', 1); // should skip archived "Irritable"
-    ok(names(await cfg.getList('feelings')).join() === 'Low mood,Mood swings,Anxious,Overwhelmed', 'move skips archived items');
+    ok(names(await cfg.getList('feelings')).slice(0, 4).join() === 'Low mood,Mood swings,Anxious,Overwhelmed', 'move skips archived items');
 
     // Archive / restore
     const feelings = await cfg.getList('feelings');
-    ok(feelings.length === 5 && feelings.find((i) => i.id === 'irritable').archived, 'archive keeps the item');
+    ok(feelings.length === 11 && feelings.find((i) => i.id === 'irritable').archived, 'archive keeps the item');
     const re = await cfg.addItem('feelings', 'irritable');
     ok(re.restored && re.item.id === 'irritable', 'adding an archived name restores it');
     await cfg.archiveItem('feelings', 'irritable');
@@ -81,6 +83,53 @@
     await cfg.setBleedingField('flooding', true);
     ok((await cfg.getBleedingFields()).flooding === true && (await cfg.getBleedingFields()).clots === false, 'bleeding toggle saves');
     ok((await errorOf(() => cfg.setBleedingField('nope', true))) !== null, 'unknown bleeding field rejected');
+
+    // ---- Migration: an existing user's own wordings (the real scenario) ----
+    await db.clearAllData();
+    const userList = [
+      ...['Anxious', 'Low mood', 'Irritable', 'Mood swings', 'Overwhelmed'].map((n) => ({ id: n.toLowerCase().replace(/ /g, '-'), name: n, archived: false })),
+      { id: 'u-aaa1', name: 'Deep Depression', archived: false },
+      { id: 'u-aaa2', name: 'Thoughts of Self-Harm', archived: false },
+      { id: 'u-aaa3', name: 'Feeling Hopeless', archived: false },
+      { id: 'u-aaa4', name: 'Anhedonia', archived: false },
+      { id: 'u-aaa5', name: 'Don\u2019t Know Who I Am', archived: false }, // curly apostrophe, as macOS often types
+      { id: 'u-aaa6', name: 'Depersonalization', archived: false },
+    ];
+    await db.setSetting('list.feelings', userList);
+    await db.saveEntry('2026-11-20', { ratings: { 'u-aaa2': 3, 'u-aaa4': 6 } });
+    const migrated = await cfg.getList('feelings');
+    ok(migrated.length === 11, 'migration: no duplicates added (still 11)');
+    ok(names(migrated).slice(5).join() === NEW_FEELINGS, 'migration: renamed to new wording, same order');
+    ok(migrated.slice(5).map((i) => i.id).join() === 'u-aaa1,u-aaa2,u-aaa3,u-aaa4,u-aaa5,u-aaa6', 'migration: ids unchanged');
+    ok(JSON.stringify(await cfg.getSupportItemIds()) === '["u-aaa2"]', 'migration: user\'s self-harm item flagged');
+    const logged = await db.getEntry('2026-11-20');
+    ok(logged.ratings['u-aaa2'] === 3 && logged.ratings['u-aaa4'] === 6, 'migration: logged ratings still attached');
+    ok((await db.getSetting('configVersion')) === 2, 'migration: version recorded');
+    await cfg.renameItem('feelings', 'u-aaa1', 'Deep Depression');
+    ok(names(await cfg.getList('feelings')).includes('Deep Depression'), 'migration runs only once (later renames stick)');
+
+    // Migration: partial list, archived item, nothing matching
+    await db.clearAllData();
+    await db.setSetting('list.feelings', [
+      { id: 'anxious', name: 'Anxious', archived: false },
+      { id: 'u-b1', name: 'anhedonia', archived: true },
+    ]);
+    const partial = await cfg.getList('feelings');
+    ok(partial.length === 7, 'migration: missing items appended');
+    const anh = partial.find((i) => i.id === 'u-b1');
+    ok(anh.name === 'Lost joy or interest (anhedonia)' && anh.archived, 'migration: archived item renamed, stays archived');
+    ok(partial.find((i) => i.name === 'Thoughts of self-harm').support === true, 'migration: appended self-harm item flagged');
+
+    // ---- Support card rules ----
+    const { supportState } = await import('../js/support.js');
+    const ids = ['sh'];
+    ok(!supportState(null, ids).show, 'support: no entry, no card');
+    ok(!supportState({ ratings: { sh: 0 } }, ids).show, 'support: rating 0, no card');
+    const first = supportState({ ratings: { sh: 1 } }, ids);
+    ok(first.show && first.markShown, 'support: rating 1 shows and marks shown');
+    ok(supportState({ ratings: { sh: 0 }, supportCard: 'shown' }, ids).show, 'support: stays for the day once shown');
+    ok(!supportState({ ratings: { sh: 9 }, supportCard: 'dismissed' }, ids).show, 'support: dismissed never returns that day');
+    ok(!supportState({ ratings: { other: 9 } }, ids).show, 'support: other ratings do not trigger');
 
     await db.clearAllData();
   } catch (err) {

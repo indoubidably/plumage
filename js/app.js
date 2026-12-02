@@ -1,8 +1,9 @@
 /* PlumAge — app shell: first-run splash, hash router, service worker. */
-import { getSetting, setSetting, countEntries, requestPersistence } from './db.js';
+import { getSetting, setSetting, countEntries, requestPersistence, toDateKey } from './db.js';
 import { showSettings } from './settings-screen.js';
+import { syncSupportCard, crisisResources } from './support.js';
 
-const SCREENS = ['today', 'calendar', 'trends', 'settings'];
+const SCREENS = ['today', 'calendar', 'trends', 'settings', 'help'];
 const DEFAULT_SCREEN = 'today';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -20,6 +21,12 @@ const onEnter = {
     $('#today-date').textContent = new Date().toLocaleDateString(undefined, {
       weekday: 'long', day: 'numeric', month: 'long',
     });
+    syncSupportCard($('#today-support'), toDateKey())
+      .catch((err) => console.error('PlumAge: could not check support card', err));
+  },
+  help() {
+    const slot = $('#help-resources');
+    if (!slot.firstChild) slot.append(crisisResources());
   },
   async settings() {
     showSettings().catch((err) => console.error('PlumAge: could not load settings', err));
@@ -38,8 +45,11 @@ function show(route, { focus = true } = {}) {
   for (const section of $$('[data-screen]')) {
     section.hidden = section.dataset.screen !== route;
   }
+  // Sub-pages (e.g. Help) keep their parent tab marked, as aria-current="true" rather than "page".
+  const parent = $(`[data-screen="${route}"]`)?.dataset.parent;
   for (const tab of $$('[data-tab]')) {
     if (tab.dataset.tab === route) tab.setAttribute('aria-current', 'page');
+    else if (tab.dataset.tab === parent) tab.setAttribute('aria-current', 'true');
     else tab.removeAttribute('aria-current');
   }
   document.title = route === DEFAULT_SCREEN ? 'PlumAge' : `${capitalize(route)} · PlumAge`;

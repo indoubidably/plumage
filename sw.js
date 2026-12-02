@@ -4,7 +4,7 @@
  * cache-first, and fall back to index.html for navigations.
  * BUMP `VERSION` WHENEVER ANY FILE IN `SHELL` CHANGES, or users keep the old copy.
  */
-const VERSION = 'plumage-v2';
+const VERSION = 'plumage-v3';
 
 const SHELL = [
   './',
@@ -14,6 +14,7 @@ const SHELL = [
   './js/db.js',
   './js/config.js',
   './js/settings-screen.js',
+  './js/support.js',
   './manifest.webmanifest',
   './img/logo-800.png',
   './icons/favicon-32.png',

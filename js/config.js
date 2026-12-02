@@ -1,8 +1,12 @@
 /**
  * PlumAge — user configuration stored in the `settings` store.
  *
- *   "list.<key>"      [{ id, name, archived }]   ordered; order = display order
+ *   "list.<key>"      [{ id, name, archived, support? }]   ordered; order = display order
  *   "bleedingFields"  { clots, flooding, crampPain }   booleans
+ *   "configVersion"   number — which one-time updates (MIGRATIONS below) have run
+ *
+ * `support: true` marks the feelings item that triggers the support card
+ * ("Thoughts of self-harm"). It follows the id, so it survives a rename.
  *
  * Items are never deleted, only archived, and their `id` never changes, so daily
  * entries can reference an item by id and survive renames and archiving.
@@ -23,7 +27,10 @@ export const LISTS = Object.freeze([
     title: 'Feelings',
     noun: 'feeling',
     hint: 'Emotions and moods you want to keep an eye on.',
-    defaults: ['Anxious', 'Low mood', 'Irritable', 'Mood swings', 'Overwhelmed'],
+    defaults: ['Anxious', 'Low mood', 'Irritable', 'Mood swings', 'Overwhelmed',
+      'Depression', 'Thoughts of self-harm', 'Feeling hopeless', 'Lost joy or interest (anhedonia)',
+      "Don't know who I am", 'Depersonalization'],
+    supportItem: 'Thoughts of self-harm',
   },
   {
     key: 'impacts',
@@ -99,14 +106,81 @@ const same = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'accent' }) 
 
 /* ---------- Lists ---------- */
 
+/* ---------- One-time updates to saved lists ---------- */
+
+/** Loose match key: case, curly quotes, hyphens and extra spaces don't matter. */
+export function matchKey(name) {
+  return String(name).toLowerCase().replace(/[\u2018\u2019`]/g, "'").replace(/[^a-z0-9']+/g, ' ').trim();
+}
+
+function uniqueId(name, items) {
+  const base = slug(name) || 'item';
+  let id = base;
+  for (let n = 2; items.some((i) => i.id === id); n++) id = `${base}-${n}`;
+  return id;
+}
+
+/** v2: new feelings. Earlier wordings are renamed in place (same id, so logged data stays attached). */
+const FEELINGS_V2 = [
+  { name: 'Depression', was: ['Deep depression'] },
+  { name: 'Thoughts of self-harm', was: [], support: true },
+  { name: 'Feeling hopeless', was: [] },
+  { name: 'Lost joy or interest (anhedonia)', was: ['Anhedonia'] },
+  { name: "Don't know who I am", was: [] },
+  { name: 'Depersonalization', was: ['Depersonalisation'] },
+];
+
+export function mergeFeelingsV2(items) {
+  const out = items.map((i) => ({ ...i }));
+  for (const want of FEELINGS_V2) {
+    const target = matchKey(want.name);
+    const old = want.was.map(matchKey);
+    // Prefer an item already using the new wording, then one using an earlier wording.
+    const match = out.find((i) => matchKey(i.name) === target) || out.find((i) => old.includes(matchKey(i.name)));
+    if (match) {
+      const clash = out.some((i) => i !== match && same(i.name, want.name));
+      if (!clash) match.name = want.name;
+      if (want.support) match.support = true;
+    } else {
+      out.push({ id: uniqueId(want.name, out), name: want.name, archived: false, ...(want.support ? { support: true } : {}) });
+    }
+  }
+  return out;
+}
+
+const MIGRATIONS = [
+  { version: 2, list: 'feelings', run: mergeFeelingsV2 },
+];
+const CONFIG_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
+
+/** Unqueued: brings saved lists up to date. Lists not yet seeded are skipped (seeding uses current defaults). */
+async function migrate() {
+  const from = (await getSetting('configVersion')) || 1;
+  if (from >= CONFIG_VERSION) return;
+  for (const m of MIGRATIONS) {
+    if (m.version <= from) continue;
+    const items = await getSetting(settingKey(m.list));
+    if (Array.isArray(items)) await setSetting(settingKey(m.list), m.run(items));
+  }
+  await setSetting('configVersion', CONFIG_VERSION);
+}
+
 /** Unqueued: only call from inside serial(). */
 async function loadOrSeed(key) {
   const def = listDef(key);
+  await migrate();
   const stored = await getSetting(settingKey(key));
   if (Array.isArray(stored)) return stored;
-  const seeded = def.defaults.map((name) => ({ id: slug(name), name, archived: false }));
+  const seeded = def.defaults.map((name) => ({
+    id: slug(name), name, archived: false, ...(name === def.supportItem ? { support: true } : {}),
+  }));
   await setSetting(settingKey(key), seeded);
   return seeded;
+}
+
+/** Ids of the feelings item(s) that trigger the support card, archived ones included. */
+export async function getSupportItemIds() {
+  return (await getList('feelings')).filter((i) => i.support).map((i) => i.id);
 }
 
 /** The full list (active and archived), seeding defaults on first use. */
