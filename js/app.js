@@ -3,7 +3,7 @@ import { getSetting, setSetting, countEntries, requestPersistence, toDateKey } f
 import { showSettings } from './settings-screen.js';
 import { syncSupportCard, crisisResources } from './support.js';
 
-const SCREENS = ['today', 'calendar', 'trends', 'settings', 'help'];
+const SCREENS = ['today', 'calendar', 'trends', 'settings', 'help', 'about'];
 const DEFAULT_SCREEN = 'today';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -28,6 +28,12 @@ const onEnter = {
     const slot = $('#help-resources');
     if (!slot.firstChild) slot.append(crisisResources());
   },
+  about(from) {
+    // Back goes to wherever the person came from: Help or (by default) Settings.
+    const back = from === 'help' ? 'help' : 'settings';
+    $('#about-back').setAttribute('href', `#${back}`);
+    $('#about-back-label').textContent = capitalize(back);
+  },
   async settings() {
     showSettings().catch((err) => console.error('PlumAge: could not load settings', err));
     try {
@@ -41,7 +47,11 @@ const onEnter = {
   },
 };
 
+let previousRoute = null;
+
 function show(route, { focus = true } = {}) {
+  const from = previousRoute;
+  previousRoute = route;
   for (const section of $$('[data-screen]')) {
     section.hidden = section.dataset.screen !== route;
   }
@@ -52,8 +62,9 @@ function show(route, { focus = true } = {}) {
     else if (tab.dataset.tab === parent) tab.setAttribute('aria-current', 'true');
     else tab.removeAttribute('aria-current');
   }
-  document.title = route === DEFAULT_SCREEN ? 'PlumAge' : `${capitalize(route)} · PlumAge`;
-  onEnter[route]?.();
+  const pageTitle = $(`[data-screen="${route}"]`)?.dataset.title || capitalize(route);
+  document.title = route === DEFAULT_SCREEN ? 'PlumAge' : `${pageTitle} · PlumAge`;
+  onEnter[route]?.(from);
   window.scrollTo(0, 0);
   // Move focus to the new screen's heading so screen readers announce the change.
   if (focus) $(`#h-${route}`)?.focus({ preventScroll: true });

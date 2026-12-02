@@ -628,6 +628,28 @@ hr, .rule {
 }
 .back-link span { font-size: var(--text-h3); line-height: 1; }
 
+/* ---------- Prose (long-form reading, e.g. Why PlumAge) ---------- */
+/* Width is tuned so body lines run about 60–65 characters at 18px. */
+.prose {
+  --prose-width: 27.5em;
+  max-width: var(--prose-width);
+  margin-inline: auto;
+  font-size: 1.125rem;
+  line-height: 1.75;
+}
+.prose p { max-width: none; margin: 0 0 1.15em; }
+.prose h1 {
+  font-size: var(--text-display);
+  line-height: 1.15;
+  margin: 0 0 var(--space-5);
+}
+.prose .prose-logo { max-width: 15rem; margin: var(--space-3) 0 var(--space-5); }
+.prose .back-link { font-size: var(--text-base); line-height: 1.2; }
+@media (min-width: 768px) {
+  .prose h1 { font-size: 2.75rem; }
+  .prose .prose-logo { max-width: 17rem; }
+}
+
 /* Settings screen grouping */
 .settings-group { margin-bottom: var(--space-6); }
 .settings-group > .eyebrow { margin-bottom: var(--space-3); }

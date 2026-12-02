@@ -31,10 +31,10 @@ calendar and trend charts, for example to bring to a doctor.
 ## Layout
 
 ```
-index.html              App shell: splash, four tab screens + Help sub-page (<section data-screen>), tab bar
+index.html              App shell: splash, four tab screens + Help and About sub-pages (<section data-screen>), tab bar
 style.html              Living style guide: colours, type, buttons, chips, cards. Review looks here first.
 css/style.css           The only stylesheet: tokens, components, app shell, breakpoints
-js/app.js               Boot: first-run splash, hash router (#today #calendar #trends #settings #help), SW registration
+js/app.js               Boot: first-run splash, hash router (#today #calendar #trends #settings #help #about), SW registration
 js/db.js                IndexedDB data layer (the only code that touches storage)
 js/config.js            Tracked lists (symptoms, feelings, impacts, meds, tags) and bleeding toggles
 js/settings-screen.js   Settings screen UI
@@ -142,5 +142,8 @@ toggle "Offline" to check offline behaviour.
   `.chips` / `.chip` markup in `style.html` (native radio inputs underneath, which gives keyboard and screen-reader support for free).
   The grid has 4 columns below 360px, 6 (0–5 / 6–10) up to 620px, then 11, so each chip stays at least 44px wide.
 - **Navigation:** bottom tab bar (Today, Calendar, Trends, Settings) on phone and tablet; it becomes a left rail at 1024px+.
+- **Long-form reading** (e.g. the About page, "Why PlumAge", `#about`, linked from Settings and Help) uses `.prose`:
+  serif title, 18px sans body, line height 1.75, column width tuned to about 60–65 characters per line.
+  The About copy is the owner's own text: keep it word for word, with its paragraph breaks.
 - Section labels use `.eyebrow` (small caps-style running heads) for the notebook feel.
 - New components go into `style.html` first so the look can be reviewed before it's used in screens.

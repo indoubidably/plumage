@@ -249,6 +249,17 @@
     </div>
   </section>
 
+  <section>
+    <span class="eyebrow">10 · Reading</span>
+    <h2>Prose</h2>
+    <p class="muted">For long-form pages such as Why PlumAge: serif title, 18px body, line height 1.75, about 60–65 characters per line.</p>
+    <article class="prose" style="margin-inline:0">
+      <h1>Why PlumAge</h1>
+      <p>In most bird species, the males are the flashy ones. But not always.</p>
+      <p>The female eclectus parrot wears crimson and deep purple, while the male is plain green. They look so different that naturalists once thought they were two separate species.</p>
+    </article>
+  </section>
+
 </main>
 <script>
   document.querySelectorAll('.toggle-chip').forEach(function (b) { b.addEventListener('click', function () { var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.querySelector('.toggle-chip-icon').innerHTML = on ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'; }); });
