@@ -45,7 +45,7 @@ icons/                  App icons generated from icon.png (any + maskable), favi
 img/logo-800.png        Web-sized wordmark generated from logo.png
 logo.png, icon.png      Original brand artwork (sources; not loaded by the app)
 tests/db.html           Data-layer tests; open in a browser (uses a throwaway "plumage-test" DB)
-tests/config.html       Settings-list, migration and support-card rule tests (same throwaway DB)
+tests/config.html       Settings-list, migration, symptom library and support-card rule tests (same throwaway DB)
 ```
 
 ## Data model (`js/db.js`)
@@ -59,14 +59,22 @@ Database `plumage`, version 1:
 - `settings`, keyPath `key`: `{ key, value }`. Current keys:
   - `onboardedAt`: ISO time the first-run splash was dismissed.
   - `list.body`, `list.feelings`, `list.impacts`, `list.meds`, `list.tags`: ordered arrays of
-    `{ id, name, archived, support? }`. Defaults are seeded on first read (`js/config.js`). **Items are never deleted, only
+    `{ id, name, archived, support?, library? }`. Defaults are seeded on first read (`js/config.js`). **Items are never deleted, only
     archived, and `id` never changes**, so daily entries must store item *ids*, not names.
     `support: true` marks the feelings item that triggers the support card ("Thoughts of self-harm"); it follows the id through renames.
+    `library: <key>` marks an item that came from the Symptom library (see below).
   - `bleedingFields`: `{ clots, flooding, crampPain }`, which optional bleeding questions are on (all off by default).
-  - `configVersion`: which one-time list updates have run. To change saved lists for existing users, add an entry to
+  - `configVersion`: which one-time list updates have run (2: new feelings; 3: five new body symptoms). To change saved lists for existing users, add an entry to
     `MIGRATIONS` in `js/config.js`. **Rename in place (keep the id) rather than adding a new item**, so logged data stays attached.
 
-`js/config.js` owns the lists and bleeding toggles (add, rename, move, archive, restore, with
+**Symptom library** (`LIBRARY` in `js/config.js`): optional symptoms in groups, turned on and off with one tap in
+Settings. A library item is an ordinary list item: turning it on adds it to its group's list (`body`, or `feelings`
+for the Feelings group) with `library: <key>`, so it joins that category on Today like any other item. Turning it off
+**archives** it (never deletes it), and turning it back on restores the same id. If the user already typed in an
+item with the same name, it is linked, not duplicated. Archived library items are hidden from the lists' "Archived"
+sections; the library is where they come back. Today should simply render the active items of each list in order.
+
+`js/config.js` owns the lists, library and bleeding toggles (add, rename, move, archive, restore, with
 user-facing `ConfigError` messages); `js/settings-screen.js` renders the Settings screen from it.
 
 API: `getEntry`, `saveEntry(date, fields)` (merge; `undefined` deletes a field), `deleteEntry`,

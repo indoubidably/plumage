@@ -512,6 +512,45 @@ hr, .rule {
 .editlist-archived[open] summary::before { transform: rotate(45deg); }
 .editlist-archived .list > li { color: var(--ink-muted); }
 
+/* ---------- Toggle chips (symptom library) ---------- */
+/* One-tap on/off buttons (aria-pressed). State shows by icon (+ / ✓) and fill, not colour alone. */
+.toggle-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: var(--tap);
+  padding: 0.5rem 0.875rem 0.5rem 0.625rem;
+  border: 1.5px solid var(--line-input);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 1rem/1.25 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.toggle-chip:hover { background: var(--feather-soft); border-color: var(--heading); }
+.toggle-chip-icon { display: inline-flex; flex: none; color: var(--heading); }
+.toggle-chip-icon svg { width: 18px; height: 18px; }
+.toggle-chip[aria-pressed="true"] { background: var(--plum); border-color: var(--plum); color: var(--on-plum); }
+.toggle-chip[aria-pressed="true"] .toggle-chip-icon { color: var(--on-plum); }
+:root[data-theme="dark"] .toggle-chip[aria-pressed="true"] { border-color: var(--heading); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .toggle-chip[aria-pressed="true"] { border-color: var(--heading); }
+}
+.library-group { padding: var(--space-4) 0; border-top: 1px solid var(--line); }
+.library-group:last-of-type { padding-bottom: 0; }
+.library-group-title {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ink);
+}
+.library-group-note { margin: calc(-1 * var(--space-2)) 0 var(--space-3); }
+
 /* ---------- Support card ---------- */
 /* Calm by design: feather wash, ink text, outlined actions. No red, no alert role, never modal. */
 .support-card { background: var(--feather-soft); border-color: transparent; }

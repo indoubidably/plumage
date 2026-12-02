@@ -28,13 +28,14 @@
   }
   async function errorOf(fn) { try { await fn(); return null; } catch (e) { return e; } }
   const names = (list) => list.filter((i) => !i.archived).map((i) => i.name);
+  const matchName = (a, b) => a.toLowerCase() === b.toLowerCase();
 
   try {
     await db.clearAllData();
 
     // Seeding
     const body = await cfg.getList('body');
-    ok(body.length === 10 && body[0].name === 'Hot flashes' && body[0].id === 'hot-flashes', 'body defaults seeded with stable ids');
+    ok(body.length === 15 && body[0].name === 'Hot flashes' && body[0].id === 'hot-flashes', 'body defaults seeded with stable ids');
     const NEW_FEELINGS = "Depression,Thoughts of self-harm,Feeling hopeless,Lost joy or interest (anhedonia),Don't know who I am,Depersonalization";
     ok(names(await cfg.getList('feelings')).join() === 'Anxious,Low mood,Irritable,Mood swings,Overwhelmed,' + NEW_FEELINGS, 'feelings defaults (11, sentence case)');
     ok(JSON.stringify(await cfg.getSupportItemIds()) === '["thoughts-of-self-harm"]', 'new users: self-harm item flagged for support');
@@ -104,7 +105,7 @@
     ok(JSON.stringify(await cfg.getSupportItemIds()) === '["u-aaa2"]', 'migration: user\'s self-harm item flagged');
     const logged = await db.getEntry('2026-11-20');
     ok(logged.ratings['u-aaa2'] === 3 && logged.ratings['u-aaa4'] === 6, 'migration: logged ratings still attached');
-    ok((await db.getSetting('configVersion')) === 2, 'migration: version recorded');
+    ok((await db.getSetting('configVersion')) === 3, 'migration: version recorded');
     await cfg.renameItem('feelings', 'u-aaa1', 'Deep Depression');
     ok(names(await cfg.getList('feelings')).includes('Deep Depression'), 'migration runs only once (later renames stick)');
 
@@ -119,6 +120,49 @@
     const anh = partial.find((i) => i.id === 'u-b1');
     ok(anh.name === 'Lost joy or interest (anhedonia)' && anh.archived, 'migration: archived item renamed, stays archived');
     ok(partial.find((i) => i.name === 'Thoughts of self-harm').support === true, 'migration: appended self-harm item flagged');
+
+    // ---- Body defaults v3 ----
+    const NEW_BODY = 'Lightheaded or floaty,Moving slowly,Clumsy,Ear pressure or tinnitus,Ocular migraine (aura)';
+    await db.clearAllData();
+    ok(names(await cfg.getList('body')).slice(10).join() === NEW_BODY, 'new users: 5 new body defaults, on');
+    await db.clearAllData();
+    await db.setSetting('configVersion', 2); // a user who already had the v2 feelings update
+    await db.setSetting('list.body', [
+      { id: 'hot-flashes', name: 'Hot flashes', archived: false },
+      { id: 'u-c1', name: 'clumsy', archived: false },          // typed in themselves
+      { id: 'u-c2', name: 'Tinnitus', archived: true },          // different wording: not merged
+    ]);
+    const b3 = await cfg.getList('body');
+    ok(b3.find((i) => i.id === 'u-c1').name === 'Clumsy', 'v3: own "clumsy" adopted and sentence-cased, same id');
+    ok(b3.filter((i) => i.name === 'Clumsy').length === 1, 'v3: no duplicate Clumsy');
+    ok(names(b3).join() === 'Hot flashes,Clumsy,Lightheaded or floaty,Moving slowly,Ear pressure or tinnitus,Ocular migraine (aura)', 'v3: missing defaults appended');
+    ok((await db.getSetting('configVersion')) === 3, 'v3: version recorded');
+
+    // ---- Symptom library ----
+    await db.clearAllData();
+    ok(cfg.LIBRARY.length === 7 && cfg.LIBRARY.reduce((n, g) => n + g.items.length, 0) === 23, 'library: 7 groups, 23 items');
+    ok((await cfg.getLibraryOn()).size === 0, 'library: all off by default');
+    const on1 = await cfg.setLibraryItem('nausea', true);
+    ok(on1.list === 'body' && on1.item.name === 'Nausea' && on1.item.library === 'nausea', 'library: on adds to body');
+    ok(names(await cfg.getList('body')).at(-1) === 'Nausea', 'library: joins the end of Body symptoms');
+    ok((await cfg.getLibraryOn()).has('nausea'), 'library: reported on');
+    await cfg.setLibraryItem('nausea', false);
+    const offItem = (await cfg.getList('body')).find((i) => i.library === 'nausea');
+    ok(offItem.archived && offItem.id === on1.item.id, 'library: off archives, keeps id');
+    ok(!(await cfg.getLibraryOn()).has('nausea'), 'library: reported off');
+    const on2 = await cfg.setLibraryItem('nausea', true);
+    ok(on2.item.id === on1.item.id && (await cfg.getList('body')).filter((i) => i.name === 'Nausea').length === 1, 'library: back on reuses the same item');
+    const rage = await cfg.setLibraryItem('rage', true);
+    ok(rage.list === 'feelings' && names(await cfg.getList('feelings')).includes('Rage'), 'library: Feelings group joins Feelings');
+    await cfg.addItem('body', 'restless legs');
+    const rl = await cfg.setLibraryItem('restless-legs', true);
+    ok(rl.item.id.startsWith('u-') && (await cfg.getList('body')).filter((i) => matchName(i.name, 'restless legs')).length === 1, 'library: links an existing custom item, no duplicate');
+    await cfg.setLibraryItem('nausea', false);
+    const clashErr = await errorOf(() => cfg.renameItem('body', 'fatigue', 'nausea'));
+    ok(clashErr?.message.includes('Symptom library'), 'library: rename clash points to the library');
+    const { item: custom } = await cfg.addItem('body', 'Jaw clenching');
+    ok(custom.id.startsWith('u-') && !custom.library, 'custom symptoms still added as before');
+    ok(names(await cfg.getList('body')).includes('Jaw clenching'), 'custom symptom listed');
 
     // ---- Support card rules ----
     const { supportState } = await import('../js/support.js');

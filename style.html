@@ -234,8 +234,21 @@
     </section>
   </section>
 
+  <section>
+    <span class="eyebrow">09 · Library</span>
+    <h2>Toggle chips</h2>
+    <p class="muted">One tap turns an extra symptom on or off. On: plum fill with a tick. Off: outline with a plus. Different from rating chips, which pick a value.</p>
+    <div class="card" style="max-width:32rem">
+      <div class="library-group" role="group" aria-label="Digestion and weight" style="border-top:0;padding-top:0">
+        <h3 class="library-group-title">Digestion and weight</h3>
+        <div class="toggle-chips"><button class="toggle-chip" type="button" aria-pressed="true"><span class="toggle-chip-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Nausea</span></button><button class="toggle-chip" type="button" aria-pressed="false"><span class="toggle-chip-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span><span>Reflux or indigestion</span></button><button class="toggle-chip" type="button" aria-pressed="true"><span class="toggle-chip-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Food or histamine sensitivities</span></button><button class="toggle-chip" type="button" aria-pressed="false"><span class="toggle-chip-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span><span>Weight gain</span></button></div>
+      </div>
+    </div>
+  </section>
+
 </main>
 <script>
+  document.querySelectorAll('.toggle-chip').forEach(function (b) { b.addEventListener('click', function () { var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.querySelector('.toggle-chip-icon').innerHTML = on ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'; }); });
   // Preview-only theme switch; the app itself follows prefers-color-scheme.
   document.querySelectorAll('[data-theme-set]').forEach(function (b) {
     b.addEventListener('click', function () {

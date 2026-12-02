@@ -1,7 +1,8 @@
-/* PlumAge — Settings screen: editable lists, tags and bleeding-field switches. */
+/* PlumAge — Settings screen: editable lists, symptom library, tags and bleeding-field switches. */
 import {
-  LISTS, BLEEDING_FIELDS, MAX_NAME_LENGTH, ConfigError,
+  LISTS, LIBRARY, BLEEDING_FIELDS, MAX_NAME_LENGTH, ConfigError,
   getList, addItem, renameItem, moveItem, archiveItem, restoreItem,
+  getLibraryOn, setLibraryItem,
   getBleedingFields, setBleedingField, cleanName,
 } from './config.js';
 
@@ -34,13 +35,17 @@ function icon(path) {
 const chevron = () => icon('<path d="M6 9l6 6 6-6"/>');
 const arrowUp = () => icon('<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>');
 const arrowDown = () => icon('<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>');
+const plus = () => icon('<path d="M12 5v14"/><path d="M5 12h14"/>');
+const check = () => icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
 
 const withArticle = (noun) => `${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`;
 
 /* ---------- One editable list ---------- */
 class ListCard {
-  constructor(def) {
+  /** `onChange(listKey)` runs after any successful change, so other cards can refresh. */
+  constructor(def, onChange) {
     this.def = def;
+    this.onChange = onChange;
     this.items = [];
     this.openId = null;
     const base = `list-${def.key}`;
@@ -74,7 +79,8 @@ class ListCard {
 
   render() {
     const active = this.active;
-    const archived = this.items.filter((i) => i.archived);
+    // Turned-off library items are managed in the Symptom library, not in Archived.
+    const archived = this.items.filter((i) => i.archived && !i.library);
     if (this.openId && !active.some((i) => i.id === this.openId)) this.openId = null;
 
     this.ul.replaceChildren(...active.map((item, idx) => this.renderItem(item, idx, active.length)));
@@ -148,6 +154,7 @@ class ListCard {
       this.render();
       this.say(message);
       focusAfter?.();
+      this.onChange?.(this.def.key);
     } catch (err) {
       if (err instanceof ConfigError) this.say(err.message, true);
       else {
@@ -203,7 +210,9 @@ class ListCard {
     const next = active[idx + 1] || active[idx - 1];
     return this.run(async () => {
       await archiveItem(this.def.key, item.id);
-      return `Archived "${item.name}". You can restore it from Archived below.`;
+      return item.library
+        ? `Turned off "${item.name}". You can turn it back on in the Symptom library.`
+        : `Archived "${item.name}". You can restore it from Archived below.`;
     }, () => (next ? this.focusRow(next.id) : this.addInput.focus()));
   }
 
@@ -212,6 +221,67 @@ class ListCard {
       await restoreItem(this.def.key, item.id);
       return `Restored "${item.name}".`;
     }, () => this.focusRow(item.id));
+  }
+}
+
+/* ---------- Symptom library ---------- */
+class LibraryCard {
+  constructor(onChange) {
+    this.onChange = onChange;
+    this.buttons = new Map();
+    this.status = h('p', { class: 'editlist-status small', role: 'status' });
+
+    const groups = LIBRARY.map((group, gi) => {
+      const titleId = `library-group-${gi}`;
+      const chips = group.items.map((item) => {
+        const btn = h('button', {
+          class: 'toggle-chip', type: 'button', 'aria-pressed': 'false', 'data-key': item.key,
+          onclick: () => this.toggle(group, item, btn),
+        }, h('span', { class: 'toggle-chip-icon' }, plus()), h('span', { text: item.name }));
+        this.buttons.set(item.key, btn);
+        return btn;
+      });
+      const listTitle = LISTS.find((l) => l.key === group.list).title;
+      return h('div', { class: 'library-group', role: 'group', 'aria-labelledby': titleId },
+        h('h3', { class: 'library-group-title', id: titleId, text: group.title }),
+        group.list !== 'body' ? h('p', { class: 'small muted library-group-note', text: `These join your ${listTitle} list.` }) : null,
+        h('div', { class: 'toggle-chips' }, chips));
+    });
+
+    this.el = h('section', { class: 'card', 'aria-labelledby': 'library-title' },
+      h('h2', { class: 'card-title', id: 'library-title', text: 'Symptom library' }),
+      h('p', { class: 'muted', text: 'More symptoms you can track. Tap to turn one on and it joins Body symptoms on your Today screen. Tap again to turn it off; anything you\'ve recorded is kept.' }),
+      groups,
+      this.status);
+  }
+
+  async load() {
+    const on = await getLibraryOn();
+    for (const [key, btn] of this.buttons) this.paint(btn, on.has(key));
+  }
+
+  paint(btn, on) {
+    btn.setAttribute('aria-pressed', String(on));
+    btn.querySelector('.toggle-chip-icon').replaceChildren(on ? check() : plus());
+  }
+
+  async toggle(group, item, btn) {
+    const turnOn = btn.getAttribute('aria-pressed') !== 'true';
+    this.paint(btn, turnOn); // instant feedback; reverted below if saving fails
+    const listTitle = LISTS.find((l) => l.key === group.list).title;
+    try {
+      await setLibraryItem(item.key, turnOn);
+      this.status.classList.remove('is-error');
+      this.status.textContent = turnOn
+        ? `Added "${item.name}" to ${listTitle}.`
+        : `Turned off "${item.name}". Anything you've recorded is kept.`;
+      this.onChange?.(group.list);
+    } catch (err) {
+      console.error(err);
+      this.paint(btn, !turnOn);
+      this.status.classList.add('is-error');
+      this.status.textContent = `Couldn't save "${item.name}". Please try again.`;
+    }
   }
 }
 
@@ -263,14 +333,23 @@ let cards = null;
 /** Builds the Settings cards on first visit, then refreshes their data on every visit. */
 export async function showSettings() {
   if (!cards) {
-    const listCards = LISTS.map((def) => new ListCard(def));
+    let library = null;
+    let listCards = [];
+    const libraryLists = new Set(LIBRARY.map((g) => g.list));
+    // Keep the library and its target lists in step when either changes.
+    const onListChange = (key) => { if (libraryLists.has(key)) library.load(); };
+    const onLibraryChange = (key) => listCards.find((c) => c.def.key === key)?.load();
+
+    listCards = LISTS.map((def) => new ListCard(def, onListChange));
+    library = new LibraryCard(onLibraryChange);
     const bleeding = new BleedingCard();
     document.getElementById('settings-lists')
       .append(...listCards.filter((c) => c.def.key !== 'tags').map((c) => c.el));
+    document.getElementById('settings-library').append(library.el);
     document.getElementById('settings-tags')
       .append(listCards.find((c) => c.def.key === 'tags').el);
     document.getElementById('settings-bleeding').append(bleeding.el);
-    cards = [...listCards, bleeding];
+    cards = [...listCards, library, bleeding];
   }
   await Promise.all(cards.map((c) => c.load()));
 }

@@ -20,7 +20,8 @@ export const LISTS = Object.freeze([
     noun: 'body symptom',
     hint: 'Physical symptoms you can rate from 0 to 10 each day.',
     defaults: ['Hot flashes', 'Night sweats', 'Poor sleep', 'Fatigue', 'Brain fog', 'Headache',
-      'Joint/muscle aches', 'Heart palpitations', 'Breast tenderness', 'Bloating'],
+      'Joint/muscle aches', 'Heart palpitations', 'Breast tenderness', 'Bloating',
+      'Lightheaded or floaty', 'Moving slowly', 'Clumsy', 'Ear pressure or tinnitus', 'Ocular migraine (aura)'],
   },
   {
     key: 'feelings',
@@ -60,6 +61,26 @@ export const BLEEDING_FIELDS = Object.freeze([
   { key: 'clots', label: 'Clots', hint: 'Whether you passed any clots.' },
   { key: 'flooding', label: 'Flooding', hint: 'Bleeding through protection, or changing it every hour or two.' },
   { key: 'crampPain', label: 'Cramp pain', hint: 'How bad cramps were, from 0 to 10.' },
+]);
+
+/**
+ * Symptom library: extra items a user can switch on with one tap. Switching one on adds it to
+ * `list` (so it joins that category on Today) with `library: <key>`; switching off archives it.
+ */
+const libraryGroup = (title, list, names) => ({
+  title, list, items: names.map((name) => ({ key: slug(name), name })),
+});
+export const LIBRARY = Object.freeze([
+  libraryGroup('Skin, hair, mouth', 'body',
+    ['Itchy or crawly skin', 'Dry skin or eyes', 'Burning mouth or tongue', 'Hair thinning', 'Body odor changes']),
+  libraryGroup('Nerves and sensations', 'body',
+    ['Electric shock sensations', 'Tingling or numbness', 'Dizziness or vertigo', 'Restless legs']),
+  libraryGroup('Muscles and joints', 'body', ['Frozen or stiff shoulder', 'Heel or foot pain']),
+  libraryGroup('Heart and temperature', 'body', ['Cold flashes or chills', 'Racing heart at night']),
+  libraryGroup('Digestion and weight', 'body',
+    ['Nausea', 'Reflux or indigestion', 'Food or histamine sensitivities', 'Weight gain']),
+  libraryGroup('Urinary and intimate', 'body', ['Urinary urgency or UTIs', 'Vaginal dryness', 'Low libido']),
+  libraryGroup('Feelings', 'feelings', ['Rage', 'Sense of dread', 'Loss of confidence']),
 ]);
 
 export const MAX_NAME_LENGTH = 60;
@@ -130,9 +151,21 @@ const FEELINGS_V2 = [
   { name: 'Depersonalization', was: ['Depersonalisation'] },
 ];
 
-export function mergeFeelingsV2(items) {
+/** v3: new body symptom defaults, on for existing users too. */
+const BODY_V3 = ['Lightheaded or floaty', 'Moving slowly', 'Clumsy', 'Ear pressure or tinnitus', 'Ocular migraine (aura)']
+  .map((name) => ({ name, was: [] }));
+
+export const mergeFeelingsV2 = (items) => mergeDefaults(items, FEELINGS_V2);
+export const mergeBodyV3 = (items) => mergeDefaults(items, BODY_V3);
+
+/**
+ * Brings new default wordings into a saved list. An existing item matching the new or an
+ * earlier wording is renamed in place (same id); otherwise the item is appended.
+ * Archived matches stay archived: that was the user's choice.
+ */
+function mergeDefaults(items, wanted) {
   const out = items.map((i) => ({ ...i }));
-  for (const want of FEELINGS_V2) {
+  for (const want of wanted) {
     const target = matchKey(want.name);
     const old = want.was.map(matchKey);
     // Prefer an item already using the new wording, then one using an earlier wording.
@@ -150,6 +183,7 @@ export function mergeFeelingsV2(items) {
 
 const MIGRATIONS = [
   { version: 2, list: 'feelings', run: mergeFeelingsV2 },
+  { version: 3, list: 'body', run: mergeBodyV3 },
 ];
 const CONFIG_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
 
@@ -229,9 +263,13 @@ export function renameItem(key, id, rawName) {
     const item = find(items, id);
     const clash = items.find((i) => i.id !== id && same(i.name, name));
     if (clash) {
-      throw new ConfigError(clash.archived
-        ? `"${clash.name}" is in Archived. Restore it instead.`
-        : `"${clash.name}" is already on this list.`);
+      let where = `"${clash.name}" is already on this list.`;
+      if (clash.archived) {
+        where = clash.library
+          ? `"${clash.name}" is in the Symptom library. Turn it on there instead.`
+          : `"${clash.name}" is in Archived. Restore it instead.`;
+      }
+      throw new ConfigError(where);
     }
     item.name = name;
     return item;
@@ -264,6 +302,50 @@ export function restoreItem(key, id) {
     const item = find(items, id);
     item.archived = false;
     return item;
+  });
+}
+
+/* ---------- Symptom library ---------- */
+
+function libraryEntry(key) {
+  for (const group of LIBRARY) {
+    const item = group.items.find((i) => i.key === key);
+    if (item) return { group, item };
+  }
+  throw new Error(`Unknown library item "${key}"`);
+}
+
+/** Set of library keys that are currently switched on (an active list item carries the key). */
+export async function getLibraryOn() {
+  const on = new Set();
+  for (const listKey of new Set(LIBRARY.map((g) => g.list))) {
+    for (const i of await getList(listKey)) if (i.library && !i.archived) on.add(i.library);
+  }
+  return on;
+}
+
+/**
+ * Switches a library item on or off. On: restores its earlier item if there is one, else
+ * links an existing item with the same name (e.g. one the user typed in), else appends a new one.
+ * Off: archives it, so past ratings stay attached. Returns { item, list }.
+ */
+export function setLibraryItem(key, on) {
+  const { group, item: lib } = libraryEntry(key);
+  return update(group.list, (items) => {
+    let item = items.find((i) => i.library === key)
+      || items.find((i) => !i.library && matchKey(i.name) === matchKey(lib.name));
+    if (on) {
+      if (item) {
+        item.library = key;
+        item.archived = false;
+      } else {
+        item = { id: uniqueId(lib.name, items), name: lib.name, archived: false, library: key };
+        items.push(item);
+      }
+    } else if (item && item.library === key) {
+      item.archived = true;
+    }
+    return { item: item || null, list: group.list };
   });
 }
 
