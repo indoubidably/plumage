@@ -33,10 +33,10 @@ calendar and trend charts, for example to bring to a doctor.
 ## Layout
 
 ```
-index.html              App shell: splash, four tab screens + Help and About sub-pages (<section data-screen>), tab bar
+index.html              App shell: splash, four tab screens + Help, About and Doctor summary sub-pages (<section data-screen>), tab bar
 style.html              Living style guide: colours, type, buttons, chips, cards. Review looks here first.
 css/style.css           The only stylesheet: tokens, components, app shell, breakpoints
-js/app.js               Boot: first-run splash, hash router (#today #calendar #trends #settings #help #about), SW registration
+js/app.js               Boot: first-run splash, hash router (#today #calendar #trends #summary #settings #help #about), SW registration
 js/db.js                IndexedDB data layer (the only code that touches storage)
 js/config.js            Tracked lists (symptoms, feelings, impacts, meds, tags) and bleeding toggles
 js/settings-screen.js   Settings screen UI
@@ -47,6 +47,12 @@ js/rating-bar.js        The rating bar: the one control for editing any 1–6 ra
 js/cycles.js            Cycle logic (pure): start detection, manual overrides, lengths, min/max/median
 js/calendar-screen.js   Calendar: cycle summary, cycle-history bars, month view (#calendar or #calendar/YYYY-MM)
 js/trends-screen.js     Trends: range picker, line chart / heatmap (hand-built SVG + table), comparison table
+js/summary-screen.js    Doctor summary (#summary, from Trends): setup form, HTML preview, Share / Download PDF / Print
+js/summary-data.js      Doctor summary model (pure): ranges, overview, heatmap, cycles, by-cycle-day, meds, notes, text
+js/summary-draw.js      Doctor summary charts, drawn through one painter API for both SVG (preview) and PDF
+js/summary-pdf.js       Doctor summary PDF layout (US Letter, page breaks, footer on every page)
+js/pdf.js               Tiny PDF writer: standard fonts (WinAnsi), text, shapes, JPEG; no library
+js/pdf-fonts.js         Character widths of Helvetica / Times (generated once; matches Adobe metrics)
 sw.js                   Service worker (cache-first app shell)
 manifest.webmanifest    PWA manifest, name "PlumAge"
 icons/                  App icons generated from icon.png (any + maskable), favicon, apple-touch-icon
@@ -55,6 +61,7 @@ logo.png, icon.png      Original brand artwork (sources; not loaded by the app)
 tests/db.html           Data-layer tests; open in a browser (uses a throwaway "plumage-test" DB)
 tests/cycles.html       Cycle logic tests (pure functions, no storage)
 tests/trends.html       Trends calculations: ranges, medians, default symptoms, change words, by-cycle availability
+tests/summary.html      Doctor summary model and PDF structure (pages, footer, xref, encoding)
 tests/config.html       Settings-list, migration, symptom library and support-card rule tests (same throwaway DB)
 ```
 
@@ -90,6 +97,7 @@ Database `plumage`, version 1:
     deleted (`isEmptyEntry`). Calendar and Trends must show unknown days as gaps, never as 1 or zero.
   - `supportCard`: `'shown' | 'dismissed'`, the support-card state for that day (see below).
 - `settings`, keyPath `key`: `{ key, value }`. Current keys:
+  - `summaryProfile`: `{ name, dob }` for the Doctor summary, only while "Remember on this device" is on (never "Prepared for").
   - `onboardedAt`: ISO time the first-run splash was dismissed.
   - `list.body`, `list.feelings`, `list.impacts`, `list.meds`, `list.tags`: ordered arrays of
     `{ id, name, archived, support?, library? }`. Defaults are seeded on first read (`js/config.js`). **Items are never deleted, only
@@ -217,17 +225,33 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
   "Not enough recent cycles to compare. Showing by time instead." By time: the range vs the same length before it
   ("Last month" / "This month", "Previous 2 weeks" / "Last 2 weeks", …), with the exact dates underneath.
 
-## Doctor summary (not built yet)
+## Doctor summary (`#summary`, from the "Doctor summary" button on Trends)
 
-When the Doctor summary is built, include an **optional "By cycle day" table**, in the layout clinicians commonly
-use for daily symptom records (e.g. the DRSP):
-
-- Rows are symptoms (Body, then Feelings, in list order; include archived items only if they have data in range).
-- Columns are cycle days 1, 2, 3 … counted from the most recent cycle start, up to today.
-- Cells hold the 1–6 rating (number; full label in a key). Unrated cells stay blank, never 1.
-- A bleeding row at the top helps a clinician read the cycle.
-- Cycle starts come from `js/cycles.js` (auto-detection plus manual overrides); cycle day 1 is the most recent start.
-  If no cycle start is recorded, say so instead of showing the table.
+- **Setup:** optional "Your name", "Date of birth", "Prepared for" (visible labels; placeholder "Dr. Lee, Women's Health
+  Clinic"). "Remember on this device" saves name + DOB (setting `summaryProfile`); unchecking deletes it. "Prepared for"
+  is never saved. Range: Last cycle / Last 3 cycles (from the start of the last 1 or 3 *full* cycles through today, so the
+  newest days are included; unavailable with a reason if too few starts), Last 4 weeks (28 days), 3 months (91),
+  6 months (182), Custom (≤ 366 days). Include: overview, charts, bleeding and cycles, medications (on); by-cycle-day
+  table, notes (off), with "Notes can be personal. Only include them if you want your doctor to see them."
+- **One model, two outputs:** `buildSummary()` (summary-data.js) feeds the HTML preview (also what Print prints) and the
+  PDF (summary-pdf.js). Charts are drawn once in summary-draw.js through a painter (SvgPainter / PdfDoc / NullPainter).
+- **Report:** header ("Symptom summary"; Name / Date of birth / Prepared for only if filled; Prepared on, Covers, Days
+  logged, the scale line); Symptom overview (median, highest, days present = rated 2+, highest typical first, never-rated
+  left out); Charts (heatmap by day up to 49 days, by week beyond, numbers in every cell, key; line chart of the top 3,
+  solid / dashed / dotted, with sentence legends); Bleeding and cycles (strip with bar height by flow and coral period-start
+  marks, starts, cycle lengths, longest stretch without light-or-heavier bleeding, no predictions); By cycle day (one table
+  per cycle overlapping the range, true cycle-day numbers, bleeding row on top, split evenly at 35 columns); Medications
+  (days taken + date runs); Notes (date, text, tags). Footer on every page: name, "Prepared on …", "Page N of M",
+  "Created with PlumAge, a personal tracking tool. Not a diagnosis."
+- **PDF:** US Letter, written by js/pdf.js with the standard fonts (no embedding), so ~40–80 KB with text selectable.
+  Standard fonts only cover Western European characters: anything else becomes "?", and the screen warns first
+  (`canEncode`). Print sizes are in points (body 9.5pt, tables 8.5pt, smallest 7.5pt); screen rules (15px) apply to the
+  preview, where charts are shown at 2x. File name: "PlumAge summary [name ]YYYY-MM-DD.pdf".
+- **Output:** Share (where `navigator.canShare({ files })`) first shows "This creates a file you can send. Once sent,
+  it's no longer only on your phone." (Continue / Cancel, a `<dialog>`), building the PDF meanwhile, then
+  `navigator.share({ files })`. Download PDF and Print are always there (Download is primary when sharing isn't). Print
+  uses the preview with print CSS; page footers there come from `@page` margin boxes (Chrome/Edge/Firefox; Safari prints
+  without them; the PDF always has them).
 
 ## Running locally
 

@@ -120,11 +120,87 @@
           <span class="eyebrow">Patterns</span>
           <h1 id="h-trends" tabindex="-1">Trends</h1>
         </header>
+        <a class="btn btn-secondary trend-summary-link" href="#summary">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M10 12h5"/><path d="M10 16h5"/><path d="M14 3v4h4"/></svg>
+          Doctor summary
+        </a>
         <div class="trend-controls" id="trend-controls"></div>
         <p class="trend-range-label muted" id="trend-range-label"></p>
         <div class="trend-chart" id="trend-chart"></div>
         <section class="trend-compare" id="trend-compare" aria-labelledby="cmp-title"></section>
         <p class="visually-hidden" id="trend-live" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="screen" data-screen="summary" data-parent="trends" data-title="Doctor summary" aria-labelledby="h-summary" hidden>
+        <header class="screen-header sum-header">
+          <a class="back-link" href="#trends"><span aria-hidden="true">‹</span> Trends</a>
+          <h1 id="h-summary" tabindex="-1">Doctor summary</h1>
+          <p class="muted">A one- or two-page summary to print or send to your doctor. It's made on this device; nothing is sent unless you share it.</p>
+        </header>
+
+        <div class="sum-setup">
+          <section class="settings-group" aria-labelledby="sum-you-title">
+            <h2 class="eyebrow" id="sum-you-title">About you (optional)</h2>
+            <div class="sum-fields">
+              <div class="sum-field">
+                <label class="field-label" for="sum-name">Your name</label>
+                <input class="input" id="sum-name" type="text" autocomplete="name" maxlength="80">
+              </div>
+              <div class="sum-field">
+                <label class="field-label" for="sum-dob">Date of birth</label>
+                <input class="input" id="sum-dob" type="date" autocomplete="bday">
+              </div>
+              <div class="sum-field sum-field-wide">
+                <label class="field-label" for="sum-for">Prepared for</label>
+                <input class="input" id="sum-for" type="text" maxlength="120" placeholder="Dr. Lee, Women's Health Clinic">
+              </div>
+            </div>
+            <label class="check-row sum-remember" for="sum-remember">
+              <input type="checkbox" id="sum-remember" aria-describedby="sum-remember-hint">
+              <span>Remember on this device</span>
+            </label>
+            <p class="small muted sum-hint" id="sum-remember-hint">Saves your name and date of birth here for next time. “Prepared for” is never saved. All of these can be left blank.</p>
+            <p class="small sum-hint" id="sum-remember-status" role="status"></p>
+          </section>
+
+          <section class="settings-group" aria-labelledby="sum-range-title">
+            <fieldset class="trend-seg sum-range">
+              <legend class="eyebrow" id="sum-range-title">Range</legend>
+              <div class="trend-seg-options" id="sum-range-options"></div>
+            </fieldset>
+            <div class="trend-custom" id="sum-custom" hidden>
+              <label class="trend-date"><span>From</span><input type="date" class="input" id="sum-from"></label>
+              <label class="trend-date"><span>To</span><input type="date" class="input" id="sum-to"></label>
+            </div>
+            <p class="small muted sum-range-note" id="sum-range-note" role="status"></p>
+          </section>
+
+          <section class="settings-group" aria-labelledby="sum-include-title">
+            <h2 class="eyebrow" id="sum-include-title">Include</h2>
+            <div class="check-list" id="sum-include"></div>
+          </section>
+        </div>
+
+        <section class="sum-out" aria-labelledby="sum-preview-title">
+          <div class="sum-actions">
+            <button class="btn btn-primary" id="sum-share" type="button" hidden>Share</button>
+            <button class="btn btn-secondary" id="sum-download" type="button">Download PDF</button>
+            <button class="btn btn-secondary" id="sum-print" type="button">Print</button>
+          </div>
+          <p class="small muted sum-filename"><span class="visually-hidden">File name: </span><span id="sum-filename"></span></p>
+          <p class="small sum-charset" id="sum-charset" hidden></p>
+          <p class="small sum-status" id="sum-status" role="status"></p>
+          <h2 class="eyebrow" id="sum-preview-title">Preview</h2>
+          <div class="sum-preview" id="sum-preview"></div>
+        </section>
+
+        <dialog class="sum-confirm" id="sum-confirm" aria-labelledby="sum-confirm-text">
+          <p id="sum-confirm-text">This creates a file you can send. Once sent, it's no longer only on your phone.</p>
+          <div class="sum-confirm-actions">
+            <button class="btn btn-secondary" id="sum-confirm-cancel" type="button">Cancel</button>
+            <button class="btn btn-primary" id="sum-confirm-continue" type="button">Continue</button>
+          </div>
+        </dialog>
       </section>
 
       <section class="screen" data-screen="settings" aria-labelledby="h-settings" hidden>

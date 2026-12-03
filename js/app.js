@@ -5,8 +5,9 @@ import { crisisResources } from './support.js';
 import { showToday, leaveToday } from './today-screen.js';
 import { showCalendar } from './calendar-screen.js';
 import { showTrends } from './trends-screen.js';
+import { showSummary } from './summary-screen.js';
 
-const SCREENS = ['today', 'calendar', 'trends', 'settings', 'help', 'about'];
+const SCREENS = ['today', 'calendar', 'trends', 'summary', 'settings', 'help', 'about'];
 const DEFAULT_SCREEN = 'today';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -29,6 +30,9 @@ const onEnter = {
   },
   trends() {
     showTrends().catch((err) => console.error('PlumAge: could not load trends', err));
+  },
+  summary() {
+    showSummary().catch((err) => console.error('PlumAge: could not load the doctor summary', err));
   },
   help() {
     const slot = $('#help-resources');

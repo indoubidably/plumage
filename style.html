@@ -319,6 +319,29 @@
     </div>
   </section>
 
+  <section>
+    <span class="eyebrow">14 · Doctor summary</span>
+    <h2>Setup, share warning and report</h2>
+    <p class="muted">The report is a paper document in every theme (tokens <code>--paper-*</code>): white, ink text, plum headings, a short coral rule. Severity always shows as a number, so it prints legibly in black and white. Charts are drawn once (summary-draw.js) for the preview and the PDF.</p>
+    <div style="max-width:36rem">
+      <div class="sum-field"><label class="field-label" for="sg-sum-for">Prepared for</label><input class="input" id="sg-sum-for" type="text" placeholder="Dr. Lee, Women's Health Clinic"></div>
+      <label class="check-row sum-remember" for="sg-sum-rem"><input type="checkbox" id="sg-sum-rem"><span>Remember on this device</span></label>
+      <div class="sum-actions" style="margin-top:var(--space-4)"><button class="btn btn-primary" type="button">Share</button><button class="btn btn-secondary" type="button">Download PDF</button><button class="btn btn-secondary" type="button">Print</button></div>
+      <div class="sum-confirm" style="position:static;display:block;margin:var(--space-4) 0"><p>This creates a file you can send. Once sent, it's no longer only on your phone.</p><div class="sum-confirm-actions"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Continue</button></div></div>
+      <article class="report" aria-label="Example report">
+        <h3 class="report-title">Symptom summary</h3>
+        <dl class="report-meta"><div><dt>Name:</dt><dd>Alex Sample</dd></div><div><dt>Prepared on:</dt><dd>December 2, 2026</dd></div><div><dt>Days logged:</dt><dd>43 of 46</dd></div></dl>
+        <p class="report-scale">Ratings use a 1–6 scale: 1 Not at all, 2 Minimal, 3 Mild, 4 Moderate, 5 Severe, 6 Extreme.</p>
+        <section class="report-section"><h4 class="report-h">Symptom overview</h4>
+          <div class="report-table-wrap"><table class="report-table"><thead><tr><th scope="col">Symptom</th><th scope="col">Typical level (median)</th><th scope="col">Highest</th><th scope="col">Days present (rated 2+)</th></tr></thead>
+          <tbody><tr><th scope="row">Night sweats</th><td>4 Moderate</td><td>5 Severe</td><td>33 of 41 rated</td></tr></tbody></table></div>
+          <ul class="report-key"><li><span class="heat-swatch l1" aria-hidden="true">1</span><span><span class="visually-hidden">1 </span>Not at all</span></li><li><span class="heat-swatch l2" aria-hidden="true">2</span><span><span class="visually-hidden">2 </span>Minimal</span></li><li><span class="heat-swatch l3" aria-hidden="true">3</span><span><span class="visually-hidden">3 </span>Mild</span></li><li><span class="heat-swatch l4" aria-hidden="true">4</span><span><span class="visually-hidden">4 </span>Moderate</span></li><li><span class="heat-swatch l5" aria-hidden="true">5</span><span><span class="visually-hidden">5 </span>Severe</span></li><li><span class="heat-swatch l6" aria-hidden="true">6</span><span><span class="visually-hidden">6 </span>Extreme</span></li></ul><ul class="report-key report-bleed-key"><li><span class="report-bar b-spotting" aria-hidden="true"></span><span>Spotting</span></li><li><span class="report-bar b-light" aria-hidden="true"></span><span>Light</span></li><li><span class="report-bar b-medium" aria-hidden="true"></span><span>Medium</span></li><li><span class="report-bar b-heavy" aria-hidden="true"></span><span>Heavy</span></li><li><span class="report-start-mark" aria-hidden="true"></span><span>Period start</span></li></ul>
+        </section>
+        <footer class="report-foot"><p>Alex Sample · Prepared on December 2, 2026</p><p>Created with PlumAge, a personal tracking tool. Not a diagnosis.</p></footer>
+      </article>
+    </div>
+  </section>
+
 </main>
 <script type="module">
   import { ratingBar } from './js/rating-bar.js';
