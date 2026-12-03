@@ -39,6 +39,9 @@ const check = () => icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
 
 const withArticle = (noun) => `${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`;
 
+/* Drag auto-scroll: edge zone (px), pause before scrolling (ms), speed range (px per second). */
+const EDGE = 64, EDGE_DELAY = 300, SCROLL_MIN = 60, SCROLL_MAX = 420;
+
 /* ---------- One editable list ---------- */
 class ListCard {
   /** `onChange(listKey)` runs after any successful change, so other cards can refresh. */
@@ -323,14 +326,28 @@ class ListCard {
       const lineY = to < others.length ? others[to].top : (others.at(-1)?.bottom ?? ulTop);
       marker.style.top = `${lineY - ulTop - 1.5}px`;
     };
-    // Scroll the page when dragging near the top or bottom edge.
-    const tick = () => {
-      const edge = 72, bottomBar = document.querySelector('.tabbar')?.getBoundingClientRect().top ?? window.innerHeight;
+    // Scroll the page gently when the row is held near the top or bottom edge: only after a short pause there,
+    // starting slow and speeding up the closer the finger is to the edge. Speed is per second, not per frame,
+    // so 120 Hz screens don't scroll twice as fast.
+    let edgeSince = 0, last = 0;
+    const tick = (now) => {
+      const dt = last ? Math.min(50, now - last) / 1000 : 0;
+      last = now;
+      const bottomBar = document.querySelector('.tabbar')?.getBoundingClientRect().top ?? window.innerHeight;
       const limit = Math.min(window.innerHeight, bottomBar);
-      const v = pointerY < edge ? -Math.ceil((edge - pointerY) / 6) : pointerY > limit - edge ? Math.ceil((pointerY - (limit - edge)) / 6) : 0;
-      if (v && started) { window.scrollBy(0, v); update(); }
+      const depth = pointerY < EDGE ? (EDGE - pointerY) / EDGE : pointerY > limit - EDGE ? -(pointerY - (limit - EDGE)) / EDGE : 0;
+      if (!started || !depth) edgeSince = 0;
+      else if (!edgeSince) edgeSince = now;
+      else if (now - edgeSince > EDGE_DELAY) {
+        const t = Math.min(1, Math.abs(depth));
+        const speed = SCROLL_MIN + (SCROLL_MAX - SCROLL_MIN) * t * t; // px per second
+        carry += speed * dt * (depth > 0 ? -1 : 1);
+        const px = Math.trunc(carry);
+        if (px) { carry -= px; window.scrollBy(0, px); update(); }
+      }
       raf = requestAnimationFrame(tick);
     };
+    let carry = 0;
     raf = requestAnimationFrame(tick);
     const move = (ev) => { pointerY = ev.clientY; update(); };
     const cleanup = () => {
