@@ -212,7 +212,12 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
 - Every change autosaves (patches via `saveEntry`, queued in order); the note saves after a short pause, on blur,
   on day change and when the app is hidden. A small "Saved" pill confirms.
 - Sections are collapsible `<details>`; open/closed state persists in setting `todaySections`.
-- Dates: ‹ / › buttons and a native date picker (max = today); past days live at `#today/YYYY-MM-DD`.
+- Dates: ‹ / › buttons and a native date picker (max = today); past days live at `#today/YYYY-MM-DD`. The row is a
+  three-column grid (`48px minmax(0, 1fr) 48px`, 44px under 360px) with one even gap; the date input is
+  `width: 100%; min-width: 0; box-sizing: border-box; appearance: none` so iOS can't widen it. Under 360px the input's own
+  text is hidden and a short form ("Thu, Dec 3", `#day-short`, aria-hidden) shows instead; the real input still covers
+  the box (a tap opens the picker; screen readers read the field). On today, › stays visible but `aria-disabled`
+  (focusable, muted, faint border) with the label "Next day. Can't log future days."; pressing it does nothing.
 
 ## Cycles (`js/cycles.js`; written for very irregular perimenopause cycles)
 

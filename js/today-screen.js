@@ -42,6 +42,23 @@ const SECTION_DEFAULT_OPEN = { body: true, feelings: true, bleeding: true, impac
 
 /* ---------- Dates ---------- */
 const todayKey = () => toDateKey(new Date());
+/**
+ * On today, "next" stays visible but unavailable. aria-disabled (not disabled) keeps it focusable, so a
+ * screen reader user tabbing through still hears why: "Next day. Can't log future days."
+ */
+function setNextDisabled(off) {
+  const btn = $('#day-next');
+  btn.disabled = false;
+  btn.setAttribute('aria-disabled', String(off));
+  btn.setAttribute('aria-label', off ? "Next day. Can't log future days." : 'Next day');
+  btn.title = off ? "Can't log future days" : '';
+}
+/** The short date shown in the field under 360px: "Thu, Dec 3". */
+function updateShortDate(key) {
+  const el = $('#day-short');
+  if (el) el.textContent = fromDateKey(key).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
 function shiftDate(key, days) {
   const d = fromDateKey(key);
   d.setDate(d.getDate() + days);
@@ -516,7 +533,8 @@ async function render(date) {
   const input = $('#day-input');
   input.max = t;
   input.value = date;
-  $('#day-next').disabled = date >= t;
+  setNextDisabled(date >= t);
+  updateShortDate(date);
   updateDayStatus();
 
   // Form
@@ -572,8 +590,12 @@ function wire() {
   if (wired) return;
   wired = true;
   $('#day-prev').addEventListener('click', () => goTo(shiftDate(state.date, -1)));
-  $('#day-next').addEventListener('click', () => goTo(shiftDate(state.date, 1)));
+  $('#day-next').addEventListener('click', (e) => {
+    if (e.currentTarget.getAttribute('aria-disabled') === 'true') return; // today: no future days
+    goTo(shiftDate(state.date, 1));
+  });
   $('#day-input').addEventListener('change', (e) => { if (e.target.value) goTo(e.target.value); });
+  $('#day-input').addEventListener('input', (e) => { if (e.target.value) updateShortDate(e.target.value); });
   $('#entry-form').addEventListener('submit', (e) => e.preventDefault());
   // Save a half-typed note if the app is hidden or closed.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNote(); });
