@@ -1748,3 +1748,110 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
 }
 .banner-text { margin: 0 0 var(--space-3); }
 .banner-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* ---------- Welcome (first run, and from Help) ---------- */
+.welcome { display: flex; flex-direction: column; gap: var(--space-4); min-height: min(36rem, 100%); }
+.welcome-top { display: flex; align-items: center; justify-content: space-between; min-height: var(--tap); }
+.welcome-count { margin: 0; }
+.welcome-skip { margin-right: calc(-1 * var(--space-3)); }
+.welcome-step { flex: 1; text-align: center; }
+.welcome-step > p { margin-inline: auto; }
+.welcome-title { margin: 0 0 var(--space-3); font-size: var(--text-h2); }
+.welcome-title:focus { outline: none; }
+.welcome-picture { display: flex; justify-content: center; margin-bottom: var(--space-5); }
+.welcome-logo { max-width: 16rem; margin: 0 auto; }
+.welcome-art { display: inline-flex; color: var(--heading); }
+.welcome-art svg { width: 96px; height: 96px; }
+.welcome-bar { display: block; width: 100%; max-width: 300px; }
+.welcome-bar svg { display: block; width: 100%; height: auto; }
+.wb-track { fill: var(--bar-track); }
+.wb-fill { fill: var(--bar-3); }
+.wb-grip { fill: var(--bar-grip); stroke: var(--bar-grip-ring); stroke-width: 1.5; }
+.wb-grip-mark { stroke: var(--bar-grip-ring); stroke-width: 2; stroke-linecap: round; }
+.wb-label { fill: var(--bar-ink); font: 600 17px var(--font-sans); }
+.welcome-dots { display: flex; justify-content: center; gap: var(--space-2); }
+.welcome-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.welcome-dots .is-current { background: var(--plum); width: 20px; border-radius: 4px; }
+:root[data-theme="dark"] .welcome-dots .is-current { background: var(--heading); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .welcome-dots .is-current { background: var(--heading); } }
+.welcome-nav { display: flex; gap: var(--space-2); }
+.welcome-nav .btn { flex: 1; }
+.welcome-nav .btn[hidden] { display: none; }
+.welcome .install-box { text-align: left; }
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-step.is-next { animation: welcome-in-next 240ms ease-out; }
+  .welcome-step.is-back { animation: welcome-in-back 240ms ease-out; }
+  @keyframes welcome-in-next { from { opacity: 0; transform: translateX(24px); } }
+  @keyframes welcome-in-back { from { opacity: 0; transform: translateX(-24px); } }
+}
+
+/* ---------- Install steps (welcome, Help, install dialog) ---------- */
+.install-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.install-steps li { display: flex; align-items: center; gap: var(--space-3); }
+.install-art {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--heading);
+}
+.install-art svg { width: 32px; height: 32px; }
+.install-step-text { display: grid; gap: 2px; }
+.install-step-title { font-weight: 600; }
+.install-step-num { color: var(--heading); }
+.install-note { padding: var(--space-3); border-radius: var(--radius-sm); background: var(--feather-soft); }
+.install-now { width: 100%; margin-bottom: var(--space-2); }
+.install-btn-art { display: inline-flex; }
+.install-btn-art svg { width: 22px; height: 22px; }
+.install-status:empty { display: none; }
+.install-desktop { display: flex; align-items: flex-start; gap: var(--space-3); }
+.install-desktop .install-art { margin-top: 2px; }
+.install-desktop p { margin: 0; }
+.install-url { margin: var(--space-3) 0; overflow-wrap: anywhere; font-weight: 600; }
+.install-done { margin: 0; }
+.install-dialog { max-width: min(30rem, calc(100vw - 2 * var(--gutter))); }
+.install-dialog .install-box { margin-bottom: var(--space-4); }
+
+/* ---------- Help topics ---------- */
+.help-topics { padding-block: var(--space-1); }
+.help-topic { border-bottom: 1px solid var(--line); }
+.help-topic:last-child { border-bottom: 0; }
+.help-topic > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) 0;
+  cursor: pointer;
+  list-style: none;
+}
+.help-topic > summary::-webkit-details-marker { display: none; }
+.help-topic > summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border-right: 2px solid var(--heading);
+  border-bottom: 2px solid var(--heading);
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+.help-topic[open] > summary::after { transform: rotate(-135deg); }
+.help-topic > summary h2 { margin: 0; font: 600 var(--text-base)/1.35 var(--font-sans); color: var(--ink); }
+.help-topic > summary:hover h2 { color: var(--heading); }
+.help-body { padding: 0 0 var(--space-4); }
+.help-body > p { margin: 0 0 var(--space-3); line-height: 1.6; }
+.help-body .install-box { margin: var(--space-3) 0 var(--space-4); }
+.help-scale { border-collapse: collapse; margin: 0 0 var(--space-3); }
+.help-scale th, .help-scale td { padding: var(--space-2) var(--space-4) var(--space-2) 0; border-bottom: 1px solid var(--line); text-align: left; }
+.help-scale thead th { font-size: var(--text-sm); color: var(--ink-muted); }
+.help-scale tbody th { font-variant-numeric: tabular-nums; color: var(--heading); }
+@media (prefers-reduced-motion: reduce) { .help-topic > summary::after { transition: none; } }
+
+.banner-title { margin: 0 0 var(--space-2); font-size: var(--text-h3); }

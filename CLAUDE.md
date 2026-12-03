@@ -33,10 +33,10 @@ calendar and trend charts, for example to bring to a doctor.
 ## Layout
 
 ```
-index.html              App shell: splash, four tab screens + Help, About, Notes and Doctor summary sub-pages, import dialogs (<section data-screen>), tab bar
+index.html              App shell: welcome, four tab screens + Help, About, Notes and Doctor summary sub-pages, import dialogs (<section data-screen>), tab bar
 style.html              Living style guide: colours, type, buttons, chips, cards. Review looks here first.
 css/style.css           The only stylesheet: tokens, components, app shell, breakpoints
-js/app.js               Boot: first-run splash, hash router (#today #calendar #trends #summary #notes #settings #help #about), SW registration
+js/app.js               Boot: first-run welcome, hash router (#today #calendar #trends #summary #notes #settings #help #about), SW registration
 js/db.js                IndexedDB data layer (the only code that touches storage)
 js/config.js            Tracked lists (symptoms, feelings, impacts, meds, tags) and bleeding toggles
 js/settings-screen.js   Settings screen UI
@@ -50,7 +50,9 @@ js/trends-screen.js     Trends: range picker, line chart / heatmap (hand-built S
 js/notes-screen.js      Notes (#notes, from Calendar and Trends): search notes and tags, filter by tag, open a day
 js/backup.js            Backup file (JSON) and spreadsheet (CSV) export, import validation + merge, backup reminder rule, share-or-download
 js/data-screen.js       Settings › Your data: storage protection, last backup, Export and Import cards (dialogs)
-js/today-banners.js     Today's gentle banners (backup reminder)
+js/today-banners.js     Today's gentle banners (backup reminder, or install)
+js/install.js           Installed? platform (iOS / Android / desktop), install steps for this device, beforeinstallprompt
+js/welcome.js           Welcome screens (first run; again from Help)
 js/summary-screen.js    Doctor summary (#summary, from Trends): setup form, HTML preview, Share / Download PDF / Print
 js/summary-data.js      Doctor summary model (pure): ranges, overview, heatmap, cycles, by-cycle-day, meds, notes, text
 js/summary-draw.js      Doctor summary charts, drawn through one painter API for both SVG (preview) and PDF
@@ -103,7 +105,7 @@ Database `plumage`, version 1:
   - `supportCard`: `'shown' | 'dismissed'`, the support-card state for that day (see below).
 - `settings`, keyPath `key`: `{ key, value }`. Current keys:
   - `summaryProfile`: `{ name, dob }` for the Doctor summary, only while "Remember on this device" is on (never "Prepared for").
-  - `onboardedAt`: ISO time the first-run splash was dismissed.
+  - `onboardedAt`: ISO time the first-run welcome was finished or skipped. `installBannerDismissedAt`: "Not now" on the install banner (device-only).
   - `lastBackupAt`: ISO time of the last backup file saved or shared (a restored backup counts). `backupReminderSnoozedUntil`:
     "Not now" on Today's reminder. Both describe the device, so they are never put in a backup or merged (`DEVICE_ONLY`).
   - `list.body`, `list.feelings`, `list.impacts`, `list.meds`, `list.tags`: ordered arrays of
@@ -306,6 +308,27 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
 - Dialogs are native `<dialog>` with `showModal()` (`.dialog`): focus starts on Cancel, Escape cancels, the backdrop uses
   `--backdrop`.
 
+## Welcome, installing and Help
+
+- **Welcome** (`js/welcome.js`, in `#splash`, a modal with the app `inert`): shown once (until `onboardedAt`), again from
+  Help's "Show the welcome again" (last button "Done", focus returns). Four steps: what PlumAge is; your data stays on
+  this device and why backups matter; logging a day (a still rating-bar picture at 3 · Mild); installing (steps for this
+  device). "Step N of 4", Skip (not on the last), Back / Next, ← / →, Escape skips. Each step change focuses its heading.
+  Slide-in only without reduced motion. The Today rating guide waits until it closes.
+- **Install** (`js/install.js`): installed = `display-mode: standalone`/`fullscreen` or `navigator.standalone`. Platform
+  from the user agent (iPadOS = Mac with touch). Only that platform's steps: iOS illustrated Safari › Share › Add to
+  Home Screen ("has to be Safari"; a note if in another iOS browser); Android a real Install button from
+  `beforeinstallprompt` (captured at start-up) with menu steps as the fallback; desktop "designed for phones" with the
+  link and Copy link (plus Install on this computer if the browser offers it). Illustrations are original line drawings,
+  `role="img"` with an `aria-label`.
+- **Install banner** on Today: phone, not installed, not on the welcome day, not dismissed. "Show me how" opens
+  `#install-dialog`; "Not now" hides it for good. One banner at a time; the backup reminder wins.
+- **Help** (`#help`, from Settings; `#help/install` opens that topic): "If you're struggling" first (`crisisResources()`),
+  then `<details>` topics: Installing (+ Show the welcome again), Logging a day and editing past days, The 1–6 scale (table
+  from `SCALE`), Logging a period across several days, Unknown days, Cycle starts and overriding them, Trends and the
+  heatmap, Doctor summary, Backups/export/new phone, Privacy; then a link to About. Plain, friendly words; keep them true to
+  the rules above (no predictions, unknown is not none).
+
 ## Running locally
 
 Service workers need `http://localhost` (not `file://`):
@@ -317,14 +340,14 @@ python3 -m http.server 8000
 # db tests:    http://localhost:8000/tests/db.html
 ```
 
-In DevTools > Application you can clear site data to see the first-run splash again, and
+In DevTools > Application you can clear site data to see the first-run welcome again, and
 toggle "Offline" to check offline behaviour.
 
 ## Design direction (applies to every screen)
 
 **Calm, grown-up and warm. Never cutesy, never clinical. The feel is a well-made field notebook.**
 
-- **Brand:** `logo.png` is the wordmark. It appears on the first-run splash and, from 1024px, at the top of the side rail.
+- **Brand:** `logo.png` is the wordmark. It appears on the first welcome step and, from 1024px, at the top of the side rail.
   It has a white ground: in light mode it uses `mix-blend-mode: multiply`; in dark mode it sits on a warm-white "plate".
 - **Type:** headings use a system serif to echo the wordmark:
   `"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif`, regular weight.

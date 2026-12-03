@@ -1,4 +1,4 @@
-/* PlumAge — app shell: first-run splash, hash router, service worker. */
+/* PlumAge — app shell: first-run welcome, hash router, service worker. */
 import { getSetting, setSetting } from './db.js';
 import { showSettings } from './settings-screen.js';
 import { crisisResources } from './support.js';
@@ -9,6 +9,12 @@ import { showSummary } from './summary-screen.js';
 import { showNotes } from './notes-screen.js';
 import { showDataCard } from './data-screen.js';
 import { syncTodayBanners } from './today-banners.js';
+import { runWelcome } from './welcome.js';
+import { captureInstallPrompt, installSteps } from './install.js';
+import { SCALE } from './entry.js';
+
+// Before anything else: the browser may offer installing at any moment.
+captureInstallPrompt();
 
 const SCREENS = ['today', 'calendar', 'trends', 'summary', 'notes', 'settings', 'help', 'about'];
 const DEFAULT_SCREEN = 'today';
@@ -45,9 +51,27 @@ const onEnter = {
     $('#notes-back-label').textContent = capitalize(parent);
     showNotes().catch((err) => console.error('PlumAge: could not load notes', err));
   },
-  help() {
+  help(from, param) {
     const slot = $('#help-resources');
     if (!slot.firstChild) slot.append(crisisResources());
+    const steps = $('#help-install-steps');
+    if (!steps.firstChild) steps.append(installSteps());
+    const scale = $('#help-scale');
+    if (!scale.firstChild) {
+      for (const s of SCALE) {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th'); th.scope = 'row'; th.textContent = String(s.value);
+        const td = document.createElement('td'); td.textContent = s.label;
+        tr.append(th, td);
+        scale.append(tr);
+      }
+    }
+    // #help/install opens straight to the install topic.
+    if (param === 'install') {
+      const topic = $('#help-install');
+      topic.open = true;
+      requestAnimationFrame(() => { topic.scrollIntoView({ block: 'start' }); topic.querySelector('summary').focus(); });
+    }
   },
   about(from) {
     // Back goes to wherever the person came from: Help or (by default) Settings.
@@ -90,7 +114,7 @@ const capitalize = (s) => s[0].toUpperCase() + s.slice(1);
 
 /* ---------- First run ---------- */
 
-async function maybeShowSplash() {
+async function maybeShowWelcome() {
   let onboarded = null;
   try {
     onboarded = await getSetting('onboardedAt', null);
@@ -99,21 +123,13 @@ async function maybeShowSplash() {
   }
   if (onboarded) return;
 
-  const splash = $('#splash');
-  const app = $('#app');
-  splash.hidden = false;
-  app.inert = true;
-  splash.focus();
-
-  await new Promise((resolve) => $('#splash-begin').addEventListener('click', resolve, { once: true }));
+  await runWelcome();
 
   try {
     await setSetting('onboardedAt', new Date().toISOString());
   } catch (err) {
     console.error('PlumAge: could not save first-run flag', err);
   }
-  splash.hidden = true;
-  app.inert = false;
   location.hash = `#${DEFAULT_SCREEN}`;
   show(DEFAULT_SCREEN);
 }
@@ -152,7 +168,8 @@ function start() {
   const go = (opts) => { const r = currentRoute(); show(r.name, { ...opts, param: r.param }); };
   window.addEventListener('hashchange', () => go());
   go({ focus: false });
-  maybeShowSplash();
+  maybeShowWelcome();
+  $('#help-welcome').addEventListener('click', () => runWelcome({ again: true }));
   registerServiceWorker();
 }
 

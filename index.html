@@ -20,16 +20,17 @@
 </head>
 <body>
 
-  <!-- First-run welcome. Shown until settings.onboardedAt is set. -->
-  <div class="splash" id="splash" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="splash-title" hidden>
-    <div class="splash-inner">
-      <div class="logo-plate"><img src="img/logo-800.png" alt="" width="800" height="400"></div>
-      <h1 class="visually-hidden" id="splash-title">Welcome to PlumAge</h1>
-      <p class="lede">A quiet place to notice how you're doing, day by day.</p>
-      <p class="muted">Everything you record stays on this device. No account, no cloud, no tracking.</p>
-      <button class="btn btn-primary btn-block" id="splash-begin" type="button">Begin</button>
-    </div>
+  <!-- Welcome: first run (until settings.onboardedAt is set), and again from Help. Filled by js/welcome.js. -->
+  <div class="splash" id="splash" role="dialog" aria-modal="true" aria-labelledby="welcome-title" hidden>
+    <div class="splash-inner welcome" id="welcome"></div>
   </div>
+
+  <!-- Install steps for this device (from Today's install banner). -->
+  <dialog class="dialog install-dialog" id="install-dialog" aria-labelledby="install-dialog-title">
+    <h2 class="dialog-title" id="install-dialog-title">Add PlumAge to your home screen</h2>
+    <div id="install-dialog-steps"></div>
+    <form method="dialog" class="dialog-actions"><button class="btn btn-secondary" value="close">Close</button></form>
+  </dialog>
 
   <!-- Import confirmations: native modal dialogs (focus stays inside, Escape cancels). -->
   <dialog class="dialog" id="import-dialog" aria-labelledby="import-dialog-title">
@@ -335,6 +336,7 @@
         <header class="screen-header">
           <a class="back-link" href="#settings"><span aria-hidden="true">‹</span> Settings</a>
           <h1 id="h-help" tabindex="-1">Help</h1>
+          <p class="muted">How PlumAge works, in plain words. Tap a topic to open it.</p>
         </header>
 
         <div class="settings-group">
@@ -346,10 +348,95 @@
         </div>
 
         <div class="settings-group">
+          <span class="eyebrow">Using PlumAge</span>
+          <div class="card help-topics">
+            <details class="help-topic" id="help-install">
+              <summary><h2>Installing PlumAge</h2></summary>
+              <div class="help-body">
+                <p>Adding PlumAge to your home screen makes it open like an app, work offline and keep its data better protected. Here's how on this device:</p>
+                <div id="help-install-steps"></div>
+                <p><button class="btn btn-secondary" id="help-welcome" type="button">Show the welcome again</button></p>
+              </div>
+            </details>
+            <details class="help-topic">
+              <summary><h2>Logging a day and editing past days</h2></summary>
+              <div class="help-body">
+                <p>Today opens on today's date. Rate whatever you want to track, note any bleeding, tick impacts and medications, write a note and add tags. Everything saves as you go; a small “Saved” appears to confirm.</p>
+                <p>To fill in or change another day, use the ‹ and › buttons or the date box at the top of Today, or tap a day on the Calendar. Each section can be folded away if you don't use it.</p>
+                <p>On a good day, “Mark all unrated as 1 (Not at all)” at the bottom fills in every symptom you haven't rated yet, without changing any you have.</p>
+              </div>
+            </details>
+            <details class="help-topic">
+              <summary><h2>The 1–6 scale</h2></summary>
+              <div class="help-body">
+                <p>Every rating in PlumAge uses the same scale, so days and symptoms can be compared:</p>
+                <table class="help-scale">
+                  <thead><tr><th scope="col">Number</th><th scope="col">Meaning</th></tr></thead>
+                  <tbody id="help-scale"></tbody>
+                </table>
+                <p>Slide or tap a bar to choose a level. With a keyboard, the arrow keys step through the levels. Tap “Clear” to go back to not rated.</p>
+              </div>
+            </details>
+            <details class="help-topic">
+              <summary><h2>Logging a period across several days</h2></summary>
+              <div class="help-body">
+                <p>On the Calendar, tap “Log a period”, then tap the first day and the last day (the same day twice for just one day). You can pick up to 14 days, in the past or up to today.</p>
+                <p>Choose a flow for all the days at once, or change any day on its own, then Save. Days you'd already logged are filled in and marked “Already logged”, so nothing changes unless you change it. Undo appears for a few seconds after saving.</p>
+              </div>
+            </details>
+            <details class="help-topic">
+              <summary><h2>What “unknown” days mean</h2></summary>
+              <div class="help-body">
+                <p>A day you didn't record is unknown, not “nothing happened”. PlumAge never fills it in for you: charts show a gap, and tables leave it blank.</p>
+                <p>So rating a symptom 1 (Not at all) is real information, and so is recording no bleeding. Leaving something unrated just means you didn't say.</p>
+              </div>
+            </details>
+            <details class="help-topic">
+              <summary><h2>How cycle starts are found, and changing them</h2></summary>
+              <div class="help-body">
+                <p>PlumAge counts a new cycle on the first day of light, medium or heavy bleeding after at least 2 days without it. Spotting never starts a cycle.</p>
+                <p>If it got one wrong, open that day in Today and, under Bleeding, choose “Mark as period start” or “Not a new cycle”. This works on any day. The Calendar recalculates straight away.</p>
+                <p>Perimenopause cycles are often very irregular. PlumAge shows the lengths plainly and never predicts your next period or calls a cycle late. A cycle is marked “uncertain” when some of its days weren't recorded.</p>
+              </div>
+            </details>
+            <details class="help-topic">
+              <summary><h2>Reading Trends and the heatmap</h2></summary>
+              <div class="help-body">
+                <p>Choose a range, then Lines or Heatmap. Lines shows up to four symptoms over time; gaps are days not rated, and shaded columns are days with bleeding. Tap a point to see the exact rating.</p>
+                <p>The heatmap shows every symptom as a row of squares, one per day. Darker squares are more severe, and each one shows its number, so you don't need to tell colours apart. An empty outlined square means not rated. The key above the heatmap lists the six levels and the bleeding marks.</p>
+                <p>The table at the bottom compares your typical level (the middle value of the days you rated) between this cycle and the last, or between this period and the one before.</p>
+              </div>
+            </details>
+            <details class="help-topic">
+              <summary><h2>Making a Doctor summary</h2></summary>
+              <div class="help-body">
+                <p>On Trends, tap “Doctor summary”. Add your name and who it's for if you like (all optional), choose a range and what to include, and check the preview.</p>
+                <p>Then Share (to send the PDF by email, Messages or AirDrop, or save it to Files), Download PDF or Print. Notes are left out unless you include them.</p>
+              </div>
+            </details>
+            <details class="help-topic">
+              <summary><h2>Backups, export and moving to a new phone</h2></summary>
+              <div class="help-body">
+                <p>Your data lives only on this device, so keep a backup. In Settings › Your data, tap “Backup file (for restoring)” and save it somewhere other than this phone, such as iCloud Drive, Files or an email to yourself. PlumAge reminds you if it's been a while.</p>
+                <p>“Spreadsheet (for viewing)” makes a file you can open in Numbers, Excel or Google Sheets. It can't be restored from.</p>
+                <p>New phone: open PlumAge there, go to Settings › Your data › Import, and choose your latest backup file. You'll see what's in it first, then choose to merge it with what's on the phone or replace everything.</p>
+              </div>
+            </details>
+            <details class="help-topic">
+              <summary><h2>Privacy</h2></summary>
+              <div class="help-body">
+                <p>PlumAge has no account, no server, no analytics and no ads. What you record is stored only on this device and never sent anywhere. Once loaded, it works without an internet connection.</p>
+                <p>A file leaves the device only when you share or save one yourself: a backup, a spreadsheet or a Doctor summary. After you send it, it's no longer only on your phone.</p>
+                <p>Deleting PlumAge or clearing this browser's website data deletes everything in it, so keep a backup.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="settings-group">
           <span class="eyebrow">About PlumAge</span>
           <div class="card">
             <p>PlumAge is a private notebook for noticing how perimenopause is affecting you, day by day.</p>
-            <p>Everything you record stays on this device. There's no account and nothing is sent anywhere. It works offline once it has loaded.</p>
             <p class="muted small">PlumAge is not a medical device and doesn't give medical advice. Bring what you notice to your doctor.</p>
             <ul class="list">
               <li><a class="link-row" href="#about"><span>Why PlumAge</span><span class="link-row-arrow" aria-hidden="true">›</span></a></li>

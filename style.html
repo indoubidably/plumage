@@ -379,6 +379,23 @@
     </div>
   </section>
 
+  <section>
+    <span class="eyebrow">16 · Welcome, install steps and Help</span>
+    <h2>Welcome step, illustrated install steps, Help topic</h2>
+    <p class="muted">Welcome steps are centred with a picture, a serif heading (focus moves there on each step) and Back / Next. Install illustrations are original line drawings in a small tile, each with a text alternative. Help topics are <code>&lt;details&gt;</code> with a heading in the summary.</p>
+    <div style="max-width:26rem">
+      <ol class="install-steps">
+        <li><span class="install-art" role="img" aria-label="Safari icon: a compass"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="M24 9v3M24 36v3M9 24h3M36 24h3"/><path d="M29.5 18.5l-3.5 7.5-7.5 3.5 3.5-7.5z" fill="currentColor"/></svg></span><span class="install-step-text"><span class="install-step-title"><span class="install-step-num">1. </span>Open PlumAge in Safari</span><span class="small muted">This has to be Safari.</span></span></li>
+        <li><span class="install-art" role="img" aria-label="Share button: a square with an arrow pointing up"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 19h-4v19h20V19h-4"/><path d="M24 29V8"/><path d="M18 14l6-6 6 6"/></svg></span><span class="install-step-text"><span class="install-step-title"><span class="install-step-num">2. </span>Tap the Share button</span></span></li>
+      </ol>
+      <div class="card help-topics" style="margin-top:var(--space-5)">
+        <details class="help-topic" open><summary><h3 style="margin:0;font:600 var(--text-base)/1.35 var(--font-sans)">What “unknown” days mean</h3></summary><div class="help-body"><p>A day you didn't record is unknown, not “nothing happened”.</p></div></details>
+        <details class="help-topic"><summary><h3 style="margin:0;font:600 var(--text-base)/1.35 var(--font-sans)">Privacy</h3></summary><div class="help-body"><p>Stored only on this device.</p></div></details>
+      </div>
+      <div class="welcome-dots" aria-hidden="true" style="margin-top:var(--space-5)"><span></span><span class="is-current"></span><span></span><span></span></div>
+    </div>
+  </section>
+
 </main>
 <script type="module">
   import { ratingBar } from './js/rating-bar.js';
