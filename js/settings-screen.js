@@ -310,8 +310,14 @@ class ListCard {
     const li = this.liFor(item.id);
     const from = this.active.findIndex((i) => i.id === item.id);
     const startY = e.clientY + window.scrollY;
-    const marker = h('div', { class: 'editlist-drop', 'aria-hidden': 'true' });
-    const slots = () => this.lis().filter((x) => x !== li).map((x) => { const r = x.getBoundingClientRect(); return { top: r.top + window.scrollY, mid: r.top + r.height / 2 + window.scrollY, bottom: r.bottom + window.scrollY }; });
+    // The other rows, measured once (page coordinates, before anything shifts).
+    let others = [], gap = 0, centre = 0;
+    const measure = () => {
+      const r = li.getBoundingClientRect();
+      gap = r.height;
+      centre = r.top + r.height / 2 + window.scrollY;
+      others = this.lis().filter((x) => x !== li).map((el) => { const b = el.getBoundingClientRect(); return { el, mid: b.top + b.height / 2 + window.scrollY }; });
+    };
     let pointerY = e.clientY, raf = 0, started = false;
     this.drag = { id: item.id, name: item.name, mode: 'pointer', from, to: from };
     try { handle.setPointerCapture(e.pointerId); } catch { /* not capturable (e.g. already released); events still reach the handle */ }
@@ -323,18 +329,21 @@ class ListCard {
       if (!started) {
         started = true;
         li.classList.add('is-lifted', 'is-dragging');
+        measure();
         this.ul.classList.add('is-reordering');
-        this.ul.append(marker);
         navigator.vibrate?.(8);
       }
       li.style.transform = `translateY(${dy}px)`;
-      const others = slots();
-      let to = others.findIndex((s) => pageY < s.mid);
+      // Where it lands: the first row whose middle is below the dragged row's middle.
+      let to = others.findIndex((o) => centre + dy < o.mid);
       if (to < 0) to = others.length;
+      // Rows between the old and new place slide over to open a gap there.
+      others.forEach((o, k) => {
+        const shift = to <= k && k < from ? gap : from <= k && k < to ? -gap : 0;
+        o.el.style.transform = shift ? `translateY(${shift}px)` : '';
+      });
+      if (to !== this.drag.to) navigator.vibrate?.(5);
       this.drag.to = to;
-      const ulTop = this.ul.getBoundingClientRect().top + window.scrollY;
-      const lineY = to < others.length ? others[to].top : (others.at(-1)?.bottom ?? ulTop);
-      marker.style.top = `${lineY - ulTop - 1.5}px`;
     };
     // Scroll the page gently when the row is held near the top or bottom edge: only after a short pause there,
     // starting slow and speeding up the closer the finger is to the edge. Speed is per second, not per frame,
@@ -364,7 +373,7 @@ class ListCard {
       handle.removeEventListener('pointermove', move);
       handle.removeEventListener('pointerup', up);
       handle.removeEventListener('pointercancel', cancel);
-      marker.remove();
+      for (const o of others) o.el.style.transform = '';
       li.style.transform = '';
       li.classList.remove('is-lifted', 'is-dragging');
     };

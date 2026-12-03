@@ -653,7 +653,7 @@ hr, .rule {
 .editlist-actions .btn { padding-inline: 0.875rem; }
 .editlist-actions [data-act="archive"] { margin-left: auto; }
 
-/* Reordering: a grip handle (only it starts a drag), Move buttons in Edit, a lifted row and a drop line. */
+/* Reordering: a grip handle (only it starts a drag), Move buttons in Edit, a lifted row; the others slide aside. */
 .editlist-items { position: relative; }
 .editlist-line { display: flex; align-items: center; gap: var(--space-1); }
 .editlist-line .editlist-row { flex: 1; min-width: 0; }
@@ -689,28 +689,7 @@ hr, .rule {
 }
 .editlist-item.is-dragging { cursor: grabbing; transition: none; scale: 1.02; }
 .editlist-item.is-dragging .editlist-handle { cursor: grabbing; color: var(--heading); }
-.is-reordering .editlist-item:not(.is-lifted) { transition: transform 120ms ease; }
-.editlist-drop {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--coral);
-  pointer-events: none;
-}
-.editlist-drop::before, .editlist-drop::after {
-  content: "";
-  position: absolute;
-  top: -3.5px;
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--coral);
-  border-radius: 50%;
-  background: var(--surface);
-}
-.editlist-drop::before { left: -4px; }
-.editlist-drop::after { right: -4px; }
+.is-reordering .editlist-item:not(.is-lifted) { transition: transform 160ms ease; } /* rows slide aside to open a gap */
 .editlist-moves { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-3); }
 .editlist-moves .btn { padding-inline: 0.5rem; }
 @media (prefers-reduced-motion: reduce) {
