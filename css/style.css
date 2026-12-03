@@ -651,10 +651,71 @@ hr, .rule {
   margin-top: var(--space-3);
 }
 .editlist-actions .btn { padding-inline: 0.875rem; }
-.editlist-actions svg { width: 18px; height: 18px; }
 .editlist-actions [data-act="archive"] { margin-left: auto; }
-/* Below 360px drop the arrows so Move up / Move down share a line. */
-@media (max-width: 359.98px) { .editlist-actions svg { display: none; } }
+
+/* Reordering: a grip handle (only it starts a drag), Move buttons in Edit, a lifted row and a drop line. */
+.editlist-items { position: relative; }
+.editlist-line { display: flex; align-items: center; gap: var(--space-1); }
+.editlist-line .editlist-row { flex: 1; min-width: 0; }
+.editlist-handle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  margin-left: calc(-1 * var(--space-2));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-muted);
+  cursor: grab;
+  touch-action: none;            /* the handle drags; the rest of the row scrolls as usual */
+  -webkit-user-select: none;
+  user-select: none;
+}
+.editlist-handle svg { width: 22px; height: 22px; }
+.editlist-handle:hover { color: var(--heading); background: var(--feather-soft); }
+.editlist-handle[aria-pressed="true"] { color: var(--on-plum); background: var(--plum); }
+.editlist-item.is-lifted {
+  position: relative;
+  z-index: 3;
+  border-radius: var(--radius-sm);
+  border-bottom-color: transparent;
+  background: var(--surface);
+  box-shadow: var(--shadow-raised), 0 0 0 1.5px var(--heading);
+  transform-origin: center;
+}
+.editlist-item.is-dragging { cursor: grabbing; transition: none; scale: 1.02; }
+.editlist-item.is-dragging .editlist-handle { cursor: grabbing; color: var(--heading); }
+.is-reordering .editlist-item:not(.is-lifted) { transition: transform 120ms ease; }
+.editlist-drop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--coral);
+  pointer-events: none;
+}
+.editlist-drop::before, .editlist-drop::after {
+  content: "";
+  position: absolute;
+  top: -3.5px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--coral);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.editlist-drop::before { left: -4px; }
+.editlist-drop::after { right: -4px; }
+.editlist-moves { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-3); }
+.editlist-moves .btn { padding-inline: 0.5rem; }
+@media (prefers-reduced-motion: reduce) {
+  .editlist-item.is-dragging { scale: none; }
+  .is-reordering .editlist-item { transition: none; }
+}
 .editlist-empty {
   margin: 0 0 var(--space-5);
   padding: var(--space-4);

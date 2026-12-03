@@ -120,6 +120,13 @@ item with the same name, it is linked, not duplicated. Archived library items ar
 sections; the library is where they come back. Today should simply render the active items of each list in order.
 In Settings each library group is a `<details>` section, collapsed by default, whose header shows how many of its items are on.
 
+**Reordering Settings lists:** a ≡ grip handle at the left of each row is the only thing that starts a drag
+(`touch-action: none` on the handle alone, so scrolling never moves items). Dragging lifts the row and a coral line shows
+where it will land. Keyboard: the handle is focusable; Space picks up, arrows (Home/End) move, Space drops, Escape (or
+Tab away) cancels. Each row's Edit panel has Move up / Move down / Move to top / Move to bottom (the non-drag
+alternative, WCAG 2.2 Dragging Movements); there are no arrows in the rows. Moves are announced in the card's status
+line ("Hot flashes moved to position 3 of 14."). Saved with `moveItemTo` (archived items keep their slots).
+
 `js/config.js` owns the lists, library and bleeding toggles (add, rename, move, archive, restore, with
 user-facing `ConfigError` messages); `js/settings-screen.js` renders the Settings screen from it.
 

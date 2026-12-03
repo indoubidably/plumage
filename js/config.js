@@ -332,6 +332,25 @@ export function moveItem(key, id, direction) {
   });
 }
 
+/**
+ * Moves an active item to position `index` (0-based) among the active items (drag and drop, Move to
+ * top/bottom). Archived items keep their slots. Returns true if the order changed.
+ */
+export function moveItemTo(key, id, index) {
+  return update(key, (items) => {
+    const active = items.filter((i) => !i.archived);
+    const from = active.findIndex((i) => i.id === id);
+    if (from < 0) throw new ConfigError('That item no longer exists.');
+    const to = Math.max(0, Math.min(active.length - 1, index));
+    if (to === from) return false;
+    const [moved] = active.splice(from, 1);
+    active.splice(to, 0, moved);
+    let k = 0;
+    for (let i = 0; i < items.length; i++) if (!items[i].archived) items[i] = active[k++];
+    return true;
+  });
+}
+
 export function archiveItem(key, id) {
   return update(key, (items) => {
     const item = find(items, id);

@@ -1,7 +1,7 @@
 /* PlumAge — Settings screen: editable lists, symptom library, tags and bleeding-field switches. */
 import {
   LISTS, LIBRARY, BLEEDING_FIELDS, MAX_NAME_LENGTH, ConfigError,
-  getList, addItem, renameItem, moveItem, archiveItem, restoreItem,
+  getList, addItem, renameItem, moveItemTo, archiveItem, restoreItem,
   getLibraryOn, setLibraryItem,
   getBleedingFields, setBleedingField, cleanName,
 } from './config.js';
@@ -33,8 +33,7 @@ function icon(path) {
   return svg;
 }
 const chevron = () => icon('<path d="M6 9l6 6 6-6"/>');
-const arrowUp = () => icon('<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>');
-const arrowDown = () => icon('<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>');
+const gripLines = () => icon('<path d="M5 8h14"/><path d="M5 12h14"/><path d="M5 16h14"/>'); // ≡
 const plus = () => icon('<path d="M12 5v14"/><path d="M5 12h14"/>');
 const check = () => icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
 
@@ -60,6 +59,9 @@ class ListCard {
       h('label', { class: 'field-label', for: this.addInput.id, text: `Add ${withArticle(def.noun)}` }),
       h('div', { class: 'inline-field' }, this.addInput, h('button', { class: 'btn btn-primary', type: 'submit', text: 'Add' })));
     this.status = h('p', { class: 'editlist-status small', role: 'status' });
+    this.dragHint = h('p', { class: 'visually-hidden', id: `${base}-drag-hint`,
+      text: 'To reorder with a keyboard: press Space to pick up, the arrow keys to move, Space to drop, or Escape to cancel. Move options are also in Edit.' });
+    this.drag = null; // { id, mode: 'pointer' | 'key', from, to, … } while reordering
     this.archivedSummary = h('summary');
     this.archivedList = h('ul', { class: 'list' });
     this.archived = h('details', { class: 'editlist-archived', hidden: true }, this.archivedSummary, this.archivedList);
@@ -67,7 +69,7 @@ class ListCard {
     this.el = h('section', { class: 'card editlist', 'aria-labelledby': `${base}-title` },
       h('h2', { class: 'card-title', id: `${base}-title`, text: def.title }),
       h('p', { class: 'muted', text: def.hint }),
-      this.ul, this.empty, addForm, this.status, this.archived);
+      this.ul, this.dragHint, this.empty, addForm, this.status, this.archived);
   }
 
   async load() {
@@ -105,6 +107,20 @@ class ListCard {
       maxlength: MAX_NAME_LENGTH, autocomplete: 'off', enterkeyhint: 'done',
     });
 
+    const handle = h('button', {
+      class: 'editlist-handle', type: 'button', 'data-handle': item.id,
+      'aria-label': `Reorder ${item.name}, position ${idx + 1} of ${count}`,
+      'aria-describedby': this.dragHint.id,
+    }, gripLines());
+    handle.addEventListener('pointerdown', (e) => this.pointerStart(e, item, handle));
+    handle.addEventListener('keydown', (e) => this.keyDrag(e, item, handle));
+    handle.addEventListener('blur', () => { if (this.drag?.mode === 'key' && !this.drag.moving) this.cancelDrag(); });
+
+    const moveBtn = (act, label, disabled) => h('button', {
+      class: 'btn btn-secondary', type: 'button', 'data-act': act, disabled,
+      onclick: () => this.moveTo(item, { top: 0, up: idx - 1, down: idx + 1, bottom: count - 1 }[act], act),
+    }, label);
+
     const row = h('button', {
       class: 'editlist-row', type: 'button', 'data-id': item.id,
       'aria-expanded': String(open), 'aria-controls': panelId,
@@ -120,21 +136,19 @@ class ListCard {
     h('form', { onsubmit: (e) => { e.preventDefault(); this.rename(item, nameInput.value); } },
       h('label', { class: 'field-label', for: nameInput.id, text: 'Name' }),
       h('div', { class: 'inline-field' }, nameInput, h('button', { class: 'btn btn-secondary', type: 'submit', text: 'Save' }))),
+    h('div', { class: 'editlist-moves', role: 'group', 'aria-label': `Move ${item.name}` },
+      moveBtn('up', 'Move up', idx === 0),
+      moveBtn('down', 'Move down', idx === count - 1),
+      moveBtn('top', 'Move to top', idx === 0),
+      moveBtn('bottom', 'Move to bottom', idx === count - 1)),
     h('div', { class: 'editlist-actions' },
-      h('button', {
-        class: 'btn btn-secondary', type: 'button', 'data-act': 'up', disabled: idx === 0,
-        onclick: () => this.move(item, -1),
-      }, arrowUp(), 'Move up'),
-      h('button', {
-        class: 'btn btn-secondary', type: 'button', 'data-act': 'down', disabled: idx === count - 1,
-        onclick: () => this.move(item, 1),
-      }, arrowDown(), 'Move down'),
       h('button', {
         class: 'btn btn-quiet', type: 'button', 'data-act': 'archive',
         onclick: () => this.archive(item),
       }, 'Archive')));
 
-    return h('li', { class: open ? 'editlist-item is-open' : 'editlist-item' }, row, panel);
+    return h('li', { class: open ? 'editlist-item is-open' : 'editlist-item', 'data-item': item.id },
+      h('div', { class: 'editlist-line' }, handle, row), panel);
   }
 
   /* ----- helpers ----- */
@@ -190,18 +204,154 @@ class ListCard {
     }, () => this.focusRow(item.id));
   }
 
-  move(item, direction) {
-    const act = direction < 0 ? 'up' : 'down';
+  moveMessage(item, index) { return `${item.name} moved to position ${index + 1} of ${this.active.length}.`; }
+
+  /** Edit-menu moves (the non-drag alternative). Keeps focus on a Move button in the same panel. */
+  moveTo(item, index, act) {
     return this.run(async () => {
-      await moveItem(this.def.key, item.id, direction);
-      const pos = this.active.findIndex((i) => i.id === item.id) + direction + 1;
-      return `Moved "${item.name}" ${act}: now ${pos} of ${this.active.length}.`;
+      await moveItemTo(this.def.key, item.id, index);
+      return this.moveMessage(item, Math.max(0, Math.min(this.active.length - 1, index)));
     }, () => {
-      const li = this.rowFor(item.id)?.parentElement;
+      const li = this.liFor(item.id);
       if (!li) return;
-      const btn = li.querySelector(`[data-act="${act}"]`);
-      (btn.disabled ? li.querySelector(`[data-act="${act === 'up' ? 'down' : 'up'}"]`) : btn).focus();
+      const prefer = { up: ['up', 'down'], top: ['down', 'bottom'], down: ['down', 'up'], bottom: ['up', 'top'] }[act];
+      const btn = prefer.map((a) => li.querySelector(`[data-act="${a}"]`)).find((b) => b && !b.disabled);
+      (btn || li.querySelector('[data-act="archive"]')).focus();
     });
+  }
+
+  /* ----- drag and drop (handle only) ----- */
+  liFor(id) { return this.ul.querySelector(`li[data-item="${CSS.escape(id)}"]`); }
+  handleFor(id) { return this.ul.querySelector(`[data-handle="${CSS.escape(id)}"]`); }
+  lis() { return [...this.ul.children]; }
+
+  /** Saves the drop (if the position changed) and announces it. */
+  async finishDrag(item, focusHandle) {
+    const { from, to } = this.drag;
+    this.drag = null;
+    this.ul.classList.remove('is-reordering');
+    if (to === from) {
+      this.render();
+      this.say(`${item.name} stayed at position ${from + 1} of ${this.active.length}.`);
+      if (focusHandle) this.handleFor(item.id)?.focus();
+      return;
+    }
+    await this.run(async () => {
+      await moveItemTo(this.def.key, item.id, to);
+      return this.moveMessage(item, to);
+    }, () => { if (focusHandle) this.handleFor(item.id)?.focus(); });
+  }
+
+  cancelDrag({ focus = false } = {}) {
+    if (!this.drag) return;
+    const { id, from, name } = this.drag;
+    this.drag.cleanup?.();
+    this.drag = null;
+    this.ul.classList.remove('is-reordering');
+    this.render();
+    this.say(`Move cancelled. ${name} is back at position ${from + 1} of ${this.active.length}.`);
+    if (focus) this.handleFor(id)?.focus();
+  }
+
+  /** Keyboard: Space picks up / drops, arrows move (Home/End to the ends), Escape cancels. */
+  keyDrag(e, item, handle) {
+    const n = this.active.length;
+    if (!this.drag) {
+      if (e.key === ' ') {
+        e.preventDefault();
+        const from = this.active.findIndex((i) => i.id === item.id);
+        this.drag = { id: item.id, name: item.name, mode: 'key', from, to: from };
+        this.ul.classList.add('is-reordering');
+        this.liFor(item.id).classList.add('is-lifted');
+        handle.setAttribute('aria-pressed', 'true');
+        this.say(`${item.name} picked up, position ${from + 1} of ${n}. Use the arrow keys to move, Space to drop, Escape to cancel.`);
+      }
+      return;
+    }
+    if (this.drag.mode !== 'key' || this.drag.id !== item.id) return;
+    if (e.key === ' ') { e.preventDefault(); handle.removeAttribute('aria-pressed'); this.finishDrag(item, true); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.cancelDrag({ focus: true }); return; }
+    if (e.key === 'Tab') { this.cancelDrag(); return; }
+    const target = { ArrowUp: this.drag.to - 1, ArrowDown: this.drag.to + 1, Home: 0, End: n - 1 }[e.key];
+    if (target == null) return;
+    e.preventDefault();
+    const to = Math.max(0, Math.min(n - 1, target));
+    if (to === this.drag.to) return;
+    // Move the row in the page (saved on drop); keep focus on the handle.
+    const li = this.liFor(item.id);
+    const others = this.lis().filter((x) => x !== li);
+    this.drag.moving = true;
+    this.ul.insertBefore(li, others[to] || null);
+    handle.focus();
+    this.drag.moving = false;
+    this.drag.to = to;
+    handle.setAttribute('aria-label', `Reorder ${item.name}, position ${to + 1} of ${n}`);
+    li.scrollIntoView({ block: 'nearest' });
+    this.say(`${item.name}, position ${to + 1} of ${n}.`);
+  }
+
+  /** Pointer (touch, mouse, pen): only the handle starts a drag; the row lifts and a line shows where it lands. */
+  pointerStart(e, item, handle) {
+    if (e.button !== 0 || this.drag) return;
+    e.preventDefault();
+    const li = this.liFor(item.id);
+    const from = this.active.findIndex((i) => i.id === item.id);
+    const startY = e.clientY + window.scrollY;
+    const marker = h('div', { class: 'editlist-drop', 'aria-hidden': 'true' });
+    const slots = () => this.lis().filter((x) => x !== li).map((x) => { const r = x.getBoundingClientRect(); return { top: r.top + window.scrollY, mid: r.top + r.height / 2 + window.scrollY, bottom: r.bottom + window.scrollY }; });
+    let pointerY = e.clientY, raf = 0, started = false;
+    this.drag = { id: item.id, name: item.name, mode: 'pointer', from, to: from };
+    try { handle.setPointerCapture(e.pointerId); } catch { /* not capturable (e.g. already released); events still reach the handle */ }
+
+    const update = () => {
+      const pageY = pointerY + window.scrollY;
+      const dy = pageY - startY;
+      if (!started && Math.abs(dy) < 4) return;
+      if (!started) {
+        started = true;
+        li.classList.add('is-lifted', 'is-dragging');
+        this.ul.classList.add('is-reordering');
+        this.ul.append(marker);
+        navigator.vibrate?.(8);
+      }
+      li.style.transform = `translateY(${dy}px)`;
+      const others = slots();
+      let to = others.findIndex((s) => pageY < s.mid);
+      if (to < 0) to = others.length;
+      this.drag.to = to;
+      const ulTop = this.ul.getBoundingClientRect().top + window.scrollY;
+      const lineY = to < others.length ? others[to].top : (others.at(-1)?.bottom ?? ulTop);
+      marker.style.top = `${lineY - ulTop - 1.5}px`;
+    };
+    // Scroll the page when dragging near the top or bottom edge.
+    const tick = () => {
+      const edge = 72, bottomBar = document.querySelector('.tabbar')?.getBoundingClientRect().top ?? window.innerHeight;
+      const limit = Math.min(window.innerHeight, bottomBar);
+      const v = pointerY < edge ? -Math.ceil((edge - pointerY) / 6) : pointerY > limit - edge ? Math.ceil((pointerY - (limit - edge)) / 6) : 0;
+      if (v && started) { window.scrollBy(0, v); update(); }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const move = (ev) => { pointerY = ev.clientY; update(); };
+    const cleanup = () => {
+      cancelAnimationFrame(raf);
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', cancel);
+      marker.remove();
+      li.style.transform = '';
+      li.classList.remove('is-lifted', 'is-dragging');
+    };
+    const up = () => {
+      cleanup();
+      if (!started) { this.drag = null; this.ul.classList.remove('is-reordering'); return; } // a tap, not a drag
+      this.finishDrag(item, false);
+    };
+    const cancel = () => { this.drag.cleanup = null; cleanup(); this.cancelDrag(); };
+    this.drag.cleanup = cleanup;
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', cancel);
   }
 
   archive(item) {

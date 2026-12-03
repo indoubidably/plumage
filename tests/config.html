@@ -70,6 +70,16 @@
     await cfg.archiveItem('feelings', 'irritable');
     await cfg.moveItem('feelings', 'anxious', 1); // should skip archived "Irritable"
     ok(names(await cfg.getList('feelings')).slice(0, 4).join() === 'Low mood,Mood swings,Anxious,Overwhelmed', 'move skips archived items');
+    // Move to a position (drag and drop, Move to top / bottom): archived items keep their slots
+    const before = await cfg.getList('feelings');
+    const act = before.filter((i) => !i.archived).map((i) => i.id);
+    await cfg.moveItemTo('feelings', act[0], act.length - 1);
+    const after = await cfg.getList('feelings');
+    ok(after.filter((i) => !i.archived).map((i) => i.id).join() === [...act.slice(1), act[0]].join(), 'moveItemTo: first to last');
+    ok(after.findIndex((i) => i.id === 'irritable') === before.findIndex((i) => i.id === 'irritable'), 'moveItemTo leaves archived items where they were');
+    await cfg.moveItemTo('feelings', act[0], 0);
+    ok(names(await cfg.getList('feelings')).slice(0, 4).join() === 'Low mood,Mood swings,Anxious,Overwhelmed', 'moveItemTo: back to the top');
+    ok((await cfg.moveItemTo('feelings', act[0], -5)) === false, 'moveItemTo to the same place is a no-op');
 
     // Archive / restore
     const feelings = await cfg.getList('feelings');
