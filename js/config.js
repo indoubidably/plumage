@@ -2,6 +2,7 @@
  * PlumAge — user configuration stored in the `settings` store.
  *
  *   "list.<key>"      [{ id, name, archived, support? }]   ordered; order = display order
+ *                     meds items also have { dose?, schedule, days?, times? } (see js/meds.js)
  *   "bleedingFields"  { clots, flooding, crampPain }   booleans
  *   "configVersion"   number — which one-time updates (MIGRATIONS below) have run
  *
@@ -11,8 +12,9 @@
  * Items are never deleted, only archived, and their `id` never changes, so daily
  * entries can reference an item by id and survive renames and archiving.
  */
-import { getSetting, setSetting, getEntries, saveEntry, deleteEntry } from './db.js';
+import { getSetting, setSetting, getEntries, saveEntry, deleteEntry, importData } from './db.js';
 import { isEmptyEntry } from './entry.js';
+import { SCHEDULES, WEEK, TIMES, MAX_DOSE_LENGTH, DEFAULT_SCHEDULE, withSchedule, upgradeMedTokens } from './meds.js';
 
 /**
  * The app's public address: shown on computers (link, Copy link, QR code) so the person can open PlumAge on
@@ -24,7 +26,7 @@ export const APP_URL = 'https://indoubidably.github.io/plumage/';
  * This release: shown at the bottom of Settings ("Version 1.0.0 · Released December 3, 2026").
  * Bump `version` and set `date` (YYYY-MM-DD) with every release, together with VERSION in sw.js.
  */
-export const RELEASE = Object.freeze({ version: '1.0.0', date: '2026-12-03' });
+export const RELEASE = Object.freeze({ version: '1.1.0', date: '2026-12-03' });
 
 export const LISTS = Object.freeze([
   {
@@ -108,7 +110,10 @@ const listDef = (key) => {
 const settingKey = (key) => `list.${key}`;
 
 /** A user-facing error; `message` is safe to show as-is. */
-export class ConfigError extends Error {}
+/** A user-facing error; `field` (optional) names the control to focus: 'name' | 'dose' | 'days' | 'times'. */
+export class ConfigError extends Error {
+  constructor(message, field) { super(message); this.field = field; }
+}
 
 /* Writes run one at a time so quick double-taps can't interleave read-modify-write cycles. */
 let queue = Promise.resolve();
@@ -139,6 +144,35 @@ export function cleanName(raw) {
 }
 
 const same = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0;
+
+/* ---------- Medication schedules (meds list only) ---------- */
+
+export function cleanDose(raw) {
+  const dose = String(raw ?? '').replace(/\s+/g, ' ').trim();
+  if (dose.length > MAX_DOSE_LENGTH) throw new ConfigError(`Please keep the dose under ${MAX_DOSE_LENGTH} characters.`, 'dose');
+  return dose;
+}
+
+/** { schedule, days?, times? } as saved: Set days needs a day; Daily and Set days need AM, PM or both. */
+export function cleanSchedule({ schedule, days, times } = {}) {
+  if (!SCHEDULES.some((s) => s.key === schedule)) throw new ConfigError('Choose Daily, Set days or As needed.', 'schedule');
+  if (schedule === 'asNeeded') return { schedule };
+  const pickedDays = WEEK.map((w) => w.key).filter((k) => Array.isArray(days) && days.includes(k));
+  const pickedTimes = TIMES.map((t) => t.key).filter((k) => Array.isArray(times) && times.includes(k));
+  if (schedule === 'days' && !pickedDays.length) throw new ConfigError('Choose at least one day.', 'days');
+  if (!pickedTimes.length) throw new ConfigError('Choose AM, PM or both.', 'times');
+  return schedule === 'days' ? { schedule, days: pickedDays, times: pickedTimes } : { schedule, times: pickedTimes };
+}
+
+/** Writes dose + schedule onto a meds item (validated first, so a bad value changes nothing). */
+function applyMedFields(item, fields) {
+  const dose = cleanDose(fields.dose);
+  const schedule = cleanSchedule(fields);
+  delete item.dose;
+  delete item.days;
+  delete item.times;
+  Object.assign(item, schedule, dose ? { dose } : {});
+}
 
 /* ---------- Lists ---------- */
 
@@ -239,6 +273,25 @@ function mergeDefaults(items, wanted) {
   return out;
 }
 
+/**
+ * Config update v6: medication schedules. Every saved medication becomes Daily, AM (its name, id, dose-less
+ * state and archived flag unchanged), and each day's logs move from a bare id ("taken") to that item's AM dose.
+ * Entries are rewritten as they were otherwise (same createdAt / updatedAt), so a later backup merge still
+ * compares real edit times. Nothing is dropped.
+ */
+export async function upgradeMedsV6() {
+  const stored = await getSetting(settingKey('meds'));
+  const items = Array.isArray(stored) ? stored.map(withSchedule) : [];
+  if (Array.isArray(stored)) await setSetting(settingKey('meds'), items);
+  const changed = [];
+  for (const entry of await getEntries('0000-01-01', '9999-12-31')) {
+    if (!Array.isArray(entry.meds) || !entry.meds.length) continue;
+    const meds = upgradeMedTokens(entry.meds, items);
+    if (meds.join('|') !== entry.meds.join('|')) changed.push({ ...entry, meds });
+  }
+  if (changed.length) await importData({ app: 'PlumAge', entries: changed, settings: [] });
+}
+
 /** Each runs once, in order; `configVersion` is saved after each so an interrupted run never repeats a finished step. */
 const listStep = (key, run) => async () => {
   const items = await getSetting(settingKey(key));
@@ -253,6 +306,7 @@ const MIGRATIONS = [
     await clearOldRatings();
   } },
   { version: 5, run: listStep('feelings', renameFeelingsV5) },
+  { version: 6, run: () => upgradeMedsV6() },
 ];
 const CONFIG_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
 
@@ -315,35 +369,53 @@ function find(items, id) {
  * Adds a new active item at the end. If an archived item already has this
  * name it is restored instead. Returns { item, restored }.
  */
-export function addItem(key, rawName) {
+export function addItem(key, rawName, medFields = DEFAULT_SCHEDULE) {
   const name = cleanName(rawName);
+  if (key === 'meds') applyMedFields({}, medFields); // validate before anything changes
   return update(key, (items) => {
     const match = items.find((i) => same(i.name, name));
-    if (match && !match.archived) throw new ConfigError(`"${match.name}" is already on this list.`);
+    if (match && !match.archived) throw new ConfigError(`"${match.name}" is already on this list.`, 'name');
     if (match) {
       match.archived = false;
+      if (key === 'meds') applyMedFields(match, medFields);
       return { item: match, restored: true };
     }
     const item = { id: newId(items), name, archived: false };
+    if (key === 'meds') applyMedFields(item, medFields);
     items.push(item);
     return { item, restored: false };
   });
+}
+
+function checkClash(items, id, name) {
+  const clash = items.find((i) => i.id !== id && same(i.name, name));
+  if (!clash) return;
+  let where = `"${clash.name}" is already on this list.`;
+  if (clash.archived) {
+    where = clash.library
+      ? `"${clash.name}" is in the Symptom library. Turn it on there instead.`
+      : `"${clash.name}" is in Archived. Restore it instead.`;
+  }
+  throw new ConfigError(where, 'name');
 }
 
 export function renameItem(key, id, rawName) {
   const name = cleanName(rawName);
   return update(key, (items) => {
     const item = find(items, id);
-    const clash = items.find((i) => i.id !== id && same(i.name, name));
-    if (clash) {
-      let where = `"${clash.name}" is already on this list.`;
-      if (clash.archived) {
-        where = clash.library
-          ? `"${clash.name}" is in the Symptom library. Turn it on there instead.`
-          : `"${clash.name}" is in Archived. Restore it instead.`;
-      }
-      throw new ConfigError(where);
-    }
+    checkClash(items, id, name);
+    item.name = name;
+    return item;
+  });
+}
+
+/** Saves a medication's name, dose and schedule together (same id, so its logs stay attached). */
+export function updateMed(id, { name: rawName, ...fields }) {
+  const name = cleanName(rawName);
+  return update('meds', (items) => {
+    const item = find(items, id);
+    checkClash(items, id, name);
+    applyMedFields(item, fields);
     item.name = name;
     return item;
   });

@@ -634,6 +634,27 @@ hr, .rule {
 }
 .editlist-row:focus-visible { outline-offset: 2px; }
 .editlist-name { overflow-wrap: anywhere; }
+.editlist-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.editlist-summary { font-size: var(--text-sm); color: var(--ink-muted); overflow-wrap: anywhere; }
+/* Medications: groups under subheadings (Daily, Set days, As needed); drag stays within a group. */
+.editlist-group-title {
+  margin: 0 0 var(--space-2);
+  font: 600 var(--text-sm)/1.3 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+/* Dose and schedule fields (add form and Edit panel). */
+.med-fields { display: grid; gap: var(--space-4); margin: var(--space-4) 0; }
+.med-field { border: 0; margin: 0; padding: 0; min-width: 0; }
+.med-field > legend { padding: 0; }
+.med-field[hidden] { display: none; }
+.med-chips .chip > span { padding-inline: 0.875rem; }
+.choice-chips.med-chips-days { display: grid; grid-template-columns: repeat(4, minmax(var(--tap), 1fr)); }
+.med-chips-days .chip > span { padding-inline: 0.25rem; }
+@media (min-width: 768px) { .choice-chips.med-chips-days { grid-template-columns: repeat(7, minmax(var(--tap), 1fr)); } }
+.med-add-btn { width: 100%; }
+.med-edit .btn { margin-top: 0; }
 .editlist-edit {
   display: inline-flex;
   align-items: center;
@@ -922,6 +943,43 @@ hr, .rule {
 .entry-section-title { flex: 1; margin: 0; font-size: var(--text-h3); }
 .entry-section-meta { flex: none; font-size: var(--text-sm); color: var(--ink-muted); }
 .entry-section-body { padding-bottom: var(--space-5); }
+
+/* Medications on Today: AM and PM groups (real h3 headings), then a collapsed "As needed" group. */
+.med-group + .med-group, .med-group + .med-asneeded, .med-none + .med-asneeded { margin-top: var(--space-5); }
+.med-group-title {
+  margin: 0 0 var(--space-2);
+  font: 600 var(--text-sm)/1.3 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.med-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); }
+.med-dose { font-size: var(--text-sm); }
+.med-none { margin: 0; }
+.med-asneeded { border-top: 1px solid var(--line); }
+.med-asneeded > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  padding-block: var(--space-2);
+  cursor: pointer;
+  list-style: none;
+}
+.med-asneeded > summary::-webkit-details-marker { display: none; }
+.med-asneeded > summary .med-group-title { flex: 1; margin: 0; }
+.med-asneeded > summary::after {
+  content: "";
+  flex: none;
+  width: 8px; height: 8px;
+  margin-right: 5px;
+  border-right: 2px solid var(--heading);
+  border-bottom: 2px solid var(--heading);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 150ms ease;
+}
+.med-asneeded[open] > summary::after { transform: rotate(-135deg) translate(-2px, 0); }
+.med-asneeded > summary:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; border-radius: 4px; }
 .entry-scale { margin-bottom: var(--space-4); }
 
 /* A word-choice row (bleeding): name + Clear, chips below. */

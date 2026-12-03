@@ -117,7 +117,7 @@
     ok(JSON.stringify(await cfg.getSupportItemIds()) === '["u-aaa2"]', 'migration: user\'s self-harm item flagged');
     const logged = await db.getEntry('2026-11-20');
     ok(logged.note === 'kept' && !('ratings' in logged), 'migration: old 0–10 ratings cleared (v4), other data kept');
-    ok((await db.getSetting('configVersion')) === 5, 'migration: version recorded');
+    ok((await db.getSetting('configVersion')) === 6, 'migration: version recorded');
     await cfg.renameItem('feelings', 'u-aaa1', 'Deep Depression');
     ok(names(await cfg.getList('feelings')).includes('Deep Depression'), 'migration runs only once (later renames stick)');
 
@@ -148,7 +148,7 @@
     ok(b3.find((i) => i.id === 'u-c1').name === 'Clumsy', 'v3: own "clumsy" adopted and sentence-cased, same id');
     ok(b3.filter((i) => i.name === 'Clumsy').length === 1, 'v3: no duplicate Clumsy');
     ok(names(b3).join() === 'Hot flashes,Clumsy,Lightheaded or floaty,Moving slowly,Ear pressure or tinnitus,Ocular migraine (aura),Trouble falling or staying asleep,Difficulty concentrating,Increased appetite,Food cravings,Sleeping more than usual', 'v3 then v4: missing defaults appended');
-    ok((await db.getSetting('configVersion')) === 5, 'v3: version recorded');
+    ok((await db.getSetting('configVersion')) === 6, 'v3: version recorded');
 
     // ---- v4: sleep rename, new defaults, ratings cleared for the 1–6 scale ----
     await db.clearAllData();
@@ -178,7 +178,7 @@
       && JSON.stringify(d2.bleedingDetails) === '{"clots":true}', 'v4: ratings, cramp pain and card state cleared; the rest kept');
     const d3 = await db.getEntry('2026-11-03');
     ok(d3.bleeding === 'medium' && !('bleedingDetails' in d3), 'v4: empty bleeding details removed');
-    ok((await db.getSetting('configVersion')) === 5, 'v4: version recorded');
+    ok((await db.getSetting('configVersion')) === 6, 'v4: version recorded');
     await db.saveEntry('2026-11-04', { ratings: { 'poor-sleep': 3 } });
     await cfg.ensureMigrated();
     await cfg.getList('body');
@@ -197,7 +197,7 @@
     ok(f5[1].id === 'don-t-know-who-i-am' && f5[1].name === 'Loss of sense of self' && f5.length === 3, 'v5: renamed in place, same id and position, nothing added');
     const e5 = await db.getEntry('2026-11-10');
     ok(e5.ratings['don-t-know-who-i-am'] === 4 && e5.ratings.anxious === 2 && e5.note === 'kept', 'v5: logged ratings stay attached');
-    ok((await db.getSetting('configVersion')) === 5, 'v5: version recorded');
+    ok((await db.getSetting('configVersion')) === 6, 'v5: version recorded');
     // archived, curly apostrophe: renamed, stays archived
     await db.clearAllData();
     await db.setSetting('configVersion', 4);
@@ -255,6 +255,62 @@
     ok(isEmptyEntry({ ratings: {} , impacts: [], note: '   ' }), 'entry: empty objects, arrays, blank note = empty');
     ok(!isEmptyEntry({ bleeding: 'none' }), "entry: bleeding 'none' is data");
     ok(!IS_BLEEDING('none') && IS_BLEEDING('spotting') && !IS_BLEEDING(undefined), 'entry: which flows count as bleeding');
+
+    // ---- v6: medication schedules. Every med becomes Daily, AM; bare-id logs become AM doses; nothing lost ----
+    const M = await import('../js/meds.js');
+    await db.clearAllData();
+    await db.setSetting('configVersion', 5);
+    await db.setSetting('list.meds', [
+      { id: 'hrt', name: 'HRT patch', archived: false },
+      { id: 'mag', name: 'Magnesium', archived: true },
+    ]);
+    await db.importData({ app: 'PlumAge', settings: [], entries: [
+      { date: '2026-11-01', createdAt: '2026-11-01T08:00:00.000Z', updatedAt: '2026-11-01T09:00:00.000Z', meds: ['mag', 'hrt'], note: 'n' },
+      { date: '2026-11-02', createdAt: '2026-11-02T08:00:00.000Z', updatedAt: '2026-11-02T09:00:00.000Z', bleeding: 'light' },
+    ] });
+    await cfg.ensureMigrated();
+    const m6 = await cfg.getList('meds');
+    ok(m6.length === 2 && m6.every((i) => i.schedule === 'daily' && i.times.join() === 'am' && !('days' in i)) && m6[1].archived && m6[0].name === 'HRT patch', 'v6: meds become Daily, AM (ids, names, order, archived kept)');
+    const e6 = await db.getEntry('2026-11-01');
+    ok(e6.meds.join() === 'hrt@am,mag@am' && e6.note === 'n', 'v6: logged meds become AM doses, in list order; other fields kept');
+    ok(e6.updatedAt === '2026-11-01T09:00:00.000Z' && e6.createdAt === '2026-11-01T08:00:00.000Z', 'v6: entry times unchanged (backup merges still compare real edits)');
+    ok((await db.getEntry('2026-11-02')).bleeding === 'light' && !('meds' in (await db.getEntry('2026-11-02'))), 'v6: days without meds untouched');
+    ok((await db.getSetting('configVersion')) === 6, 'v6: version recorded');
+    await cfg.ensureMigrated();
+    ok((await db.getEntry('2026-11-01')).meds.join() === 'hrt@am,mag@am', 'v6: runs once');
+
+    // ---- Medication schedules (pure) ----
+    ok(M.scheduleText({ schedule: 'daily', times: ['pm'] }) === 'PM' && M.scheduleText({ schedule: 'days', days: ['fri', 'mon', 'wed'], times: ['pm', 'am'] }) === 'Mon, Wed, Fri · AM and PM'
+      && M.scheduleText({ schedule: 'asNeeded' }) === 'As needed' && M.scheduleText({}) === 'AM', 'meds: short summaries ("PM", "Mon, Wed, Fri · AM and PM"); no schedule = Daily, AM');
+    ok(M.itemSummary({ dose: ' 200 mg ', schedule: 'daily', times: ['am', 'pm'] }) === '200 mg · AM and PM', 'meds: dose comes first in the row summary');
+    ok(M.scheduleLong({ schedule: 'days', days: ['mon', 'wed', 'fri'], times: ['am'] }) === 'Monday, Wednesday and Friday, AM', 'meds: long form for screen readers and the summary');
+    ok(M.weekdayOf('2026-12-07') === 'mon' && M.weekdayOf('2026-12-06') === 'sun', 'meds: weekday of a local date (week starts Monday)');
+    const mwf = { schedule: 'days', days: ['mon', 'wed', 'fri'], times: ['am', 'pm'] };
+    ok(M.scheduledTimes(mwf, '2026-12-07').join() === 'am,pm' && M.scheduledTimes(mwf, '2026-12-08').length === 0
+      && M.scheduledTimes({ schedule: 'asNeeded' }, '2026-12-07').length === 0 && M.scheduledTimes({ schedule: 'daily', times: ['pm'] }, '2026-12-08').join() === 'pm', 'meds: what is scheduled on a date');
+    ok(M.orderTokens(['b@pm', 'a', 'b@am', 'a@pm', 'b@pm'], [{ id: 'a' }, { id: 'b' }]).join() === 'a@pm,a,b@am,b@pm', 'meds: logs kept in list order, AM before PM, no duplicates');
+    ok(M.upgradeMedTokens(['x', 'y', 'x@pm'], [{ id: 'x', schedule: 'daily', times: ['pm'] }, { id: 'y', schedule: 'asNeeded' }]).join() === 'x@am,x@pm,y', 'meds: old bare logs → AM for scheduled items, stay bare for as-needed');
+
+    // ---- Add / edit with dose and schedule ----
+    await db.clearAllData();
+    const added = await cfg.addItem('meds', 'Vitamin D', { dose: ' 1000  IU ', schedule: 'days', days: ['fri', 'mon'], times: ['pm'] });
+    ok(added.item.dose === '1000 IU' && added.item.schedule === 'days' && added.item.days.join() === 'mon,fri' && added.item.times.join() === 'pm', 'add: dose tidied, days in week order');
+    const plain = await cfg.addItem('meds', 'Fish oil');
+    ok(plain.item.schedule === 'daily' && plain.item.times.join() === 'am' && !plain.item.dose, 'add: default is Daily, AM, no dose');
+    let er = await errorOf(() => cfg.addItem('meds', 'Iron', { schedule: 'days', days: [], times: ['am'] }));
+    ok(er instanceof cfg.ConfigError && er.message === 'Choose at least one day.' && er.field === 'days', 'add: Set days needs at least one day');
+    er = await errorOf(() => cfg.addItem('meds', 'Iron', { schedule: 'daily', times: [] }));
+    ok(er instanceof cfg.ConfigError && er.message === 'Choose AM, PM or both.' && er.field === 'times', 'add: Daily needs AM, PM or both');
+    ok((await cfg.getList('meds')).length === 2, 'add: a refused add changes nothing');
+    const pr = await cfg.addItem('meds', 'Ibuprofen', { schedule: 'asNeeded', times: ['am'], days: ['mon'] });
+    ok(pr.item.schedule === 'asNeeded' && !('times' in pr.item) && !('days' in pr.item), 'add: As needed keeps no days or times');
+    const up = await cfg.updateMed(added.item.id, { name: 'Vitamin D3', dose: '', schedule: 'daily', times: ['am', 'pm'], days: ['mon'] });
+    ok(up.id === added.item.id && up.name === 'Vitamin D3' && up.schedule === 'daily' && up.times.join() === 'am,pm' && !('days' in up) && !('dose' in up), 'edit: name, dose and schedule saved together; same id');
+    er = await errorOf(() => cfg.updateMed(added.item.id, { name: 'Fish oil', schedule: 'daily', times: ['am'] }));
+    ok(er instanceof cfg.ConfigError && er.field === 'name', 'edit: name clash refused');
+    er = await errorOf(() => cfg.updateMed(added.item.id, { name: 'Vitamin D3', dose: 'x'.repeat(41), schedule: 'daily', times: ['am'] }));
+    ok(er instanceof cfg.ConfigError && er.field === 'dose' && (await cfg.getList('meds'))[0].times.join() === 'am,pm', 'edit: over-long dose refused; nothing changed');
+    await db.clearAllData();
 
     // ---- Support card rules ----
     const { supportState } = await import('../js/support.js');

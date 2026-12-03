@@ -5,6 +5,7 @@ import { getList, getBleedingFields, BLEEDING_FIELDS, ensureMigrated } from './c
 import { syncSupportCard } from './support.js';
 import { BLEEDING_LEVELS, IS_BLEEDING, isEmptyEntry, isRating } from './entry.js';
 import { ratingBar } from './rating-bar.js';
+import { scheduledTimes, scheduleOf, medToken, orderTokens } from './meds.js';
 
 /* ---------- DOM helpers ---------- */
 function h(tag, attrs = {}, ...children) {
@@ -317,6 +318,62 @@ function checkSection(key, items, emptyText) {
     }))];
 }
 
+/**
+ * Medications & supplements: only what's scheduled for this date, under AM and PM (an item taken both times
+ * is in both, logged separately), then a collapsed "As needed" group. A dose already logged that day always
+ * shows, even if the schedule changed since. Unchecked only means "not logged"; nothing says "missed".
+ */
+function medsSection(items) {
+  const date = state.date;
+  const logged = () => new Set(state.entry?.meds || []);
+  const has = logged();
+  const timed = (time) => items.filter((i) => (!i.archived && scheduledTimes(i, date).includes(time)) || has.has(medToken(i.id, time)));
+  const am = timed('am');
+  const pm = timed('pm');
+  const asNeeded = items.filter((i) => (!i.archived && scheduleOf(i).schedule === 'asNeeded') || has.has(i.id));
+  if (!items.some((i) => !i.archived) && !am.length && !pm.length && !asNeeded.length) {
+    return [h('p', { class: 'muted' }, 'No medications or supplements yet. ', h('a', { href: '#settings', text: 'Add them in Settings' }), '.')];
+  }
+
+  const row = (item, time) => {
+    const token = medToken(item.id, time);
+    const input = h('input', { type: 'checkbox', id: `meds-${safeId(item.id)}-${time || 'any'}` });
+    input.checked = logged().has(token);
+    input.addEventListener('change', () => {
+      const set = logged();
+      if (input.checked) set.add(token); else set.delete(token);
+      const next = orderTokens([...set], items); // list order, then AM, PM
+      commit({ meds: next.length ? next : undefined });
+    });
+    return h('label', { class: 'check-row', for: input.id }, input,
+      h('span', { class: 'med-name' }, h('span', { text: item.name }),
+        item.dose ? h('span', { class: 'muted med-dose', text: item.dose }) : null,
+        time ? h('span', { class: 'visually-hidden', text: `, ${time.toUpperCase()}` }) : null),
+      archivedNote(item));
+  };
+  const group = (key, title, list, time) => {
+    const id = `meds-h-${key}`;
+    return h('div', { class: 'med-group' },
+      h('h3', { class: 'med-group-title', id, text: title }),
+      h('div', { class: 'check-list', role: 'group', 'aria-labelledby': id }, list.map((item) => row(item, time))));
+  };
+
+  const parts = [];
+  if (am.length) parts.push(group('am', 'AM', am, 'am'));
+  if (pm.length) parts.push(group('pm', 'PM', pm, 'pm'));
+  if (!am.length && !pm.length && items.some((i) => !i.archived && scheduleOf(i).schedule !== 'asNeeded')) {
+    parts.push(h('p', { class: 'muted med-none' }, 'Nothing is scheduled for this day.'));
+  }
+  if (asNeeded.length) {
+    const count = h('span', { class: 'entry-section-meta' });
+    state.refs.asNeededCount = { el: count, ids: asNeeded.map((i) => i.id) };
+    parts.push(h('details', { class: 'med-asneeded' },
+      h('summary', {}, h('h3', { class: 'med-group-title', id: 'meds-h-asneeded', text: 'As needed' }), count),
+      h('div', { class: 'check-list', role: 'group', 'aria-labelledby': 'meds-h-asneeded' }, asNeeded.map((item) => row(item, '')))));
+  } else state.refs.asNeededCount = null;
+  return parts;
+}
+
 function noteSection() {
   const ta = h('textarea', { class: 'input entry-note', id: 'entry-note', rows: '3', 'aria-label': 'Note' });
   ta.value = state.entry?.note || '';
@@ -379,7 +436,12 @@ function updateSummaries() {
   m.bleeding.textContent = [level ? level.label : (start ? '' : 'Not recorded'), start ? 'Period start' : ''].filter(Boolean).join(' · ');
   updateCycleControl();
   m.impacts.textContent = e.impacts?.length ? `${e.impacts.length} checked` : '';
-  m.meds.textContent = e.meds?.length ? `${e.meds.length} checked` : '';
+  m.meds.textContent = e.meds?.length ? `${e.meds.length} logged` : '';
+  const an = state.refs.asNeededCount;
+  if (an) {
+    const n = (e.meds || []).filter((t) => an.ids.includes(t)).length;
+    an.el.textContent = n ? `${n} logged` : '';
+  }
   m.note.textContent = e.note?.trim() ? 'Added' : '';
   m.tags.textContent = e.tags?.length ? `${e.tags.length} chosen` : '';
 }
@@ -467,7 +529,7 @@ async function render(date) {
     support,
     section('bleeding', 'Bleeding', bleedingSection()),
     section('impacts', 'Impacts', checkSection('impacts', impacts, 'No impacts listed.')),
-    section('meds', 'Medications & supplements', checkSection('meds', meds, 'No medications or supplements yet.')),
+    section('meds', 'Medications & supplements', medsSection(meds)),
     section('note', 'Note', noteSection()),
     section('tags', 'Tags', tagSection(tags)),
     quickFill(),

@@ -32,18 +32,18 @@
   const lists = {
     body: [{ id: 'hf', name: 'Hot flashes' }, { id: 'ns', name: 'Night sweats' }, { id: 'hd', name: 'Headache' }, { id: 'old', name: 'Old thing', archived: true }],
     feelings: [{ id: 'ax', name: 'Anxious' }],
-    meds: [{ id: 'm1', name: 'Magnesium' }, { id: 'm2', name: 'Unused' }],
+    meds: [{ id: 'm1', name: 'Magnesium', dose: '200 mg', schedule: 'daily', times: ['am', 'pm'] }, { id: 'm2', name: 'Unused', schedule: 'asNeeded' }, { id: 'm3', name: 'Ibuprofen', schedule: 'asNeeded' }],
     tags: [{ id: 't1', name: 'Stress' }],
   };
   const entries = [];
   const put = (date, f) => entries.push({ date, ...f });
   put('2026-09-01', { bleeding: 'heavy' });
   put('2026-10-01', { bleeding: 'medium' });
-  put('2026-11-05', { bleeding: 'heavy', ratings: { hf: 4, ns: 1 }, meds: ['m1'] });
-  put('2026-11-06', { bleeding: 'light', ratings: { hf: 6, ns: 2, ax: 3 }, meds: ['m1'], note: 'Bad night', tags: ['t1'] });
-  put('2026-11-07', { ratings: { hf: 2, ns: 2, ax: 3, old: 5 }, meds: ['m1'] });
+  put('2026-11-05', { bleeding: 'heavy', ratings: { hf: 4, ns: 1 }, meds: ['m1@am'] });
+  put('2026-11-06', { bleeding: 'light', ratings: { hf: 6, ns: 2, ax: 3 }, meds: ['m1@am', 'm1@pm', 'm3'], note: 'Bad night', tags: ['t1'] });
+  put('2026-11-07', { ratings: { hf: 2, ns: 2, ax: 3, old: 5 }, meds: ['m1@pm'] });
   put('2026-11-20', { bleeding: 'spotting', ratings: { hf: 1, ax: 0 } });
-  put('2026-12-01', { ratings: { ax: 5 }, meds: ['m1'], note: 'Café ☕ visit' });
+  put('2026-12-01', { ratings: { ax: 5 }, meds: ['m1@am'], note: 'Café ☕ visit' });
   const cyc = summarizeCycles(entries, today);
 
   try {
@@ -72,7 +72,10 @@
     ok(m.cycleTables.length === 1 && m.cycleTables[0].days[0].cycleDay === 1 && m.cycleTables[0].days.at(-1).cycleDay === 28 && m.cycleTables[0].inProgress, 'by-cycle-day: cycle from Nov 5, days 1–28, in progress');
     const mc = S.buildSummary({ entries, lists, today, range: { from: '2026-10-10', to: today }, include: {}, profile: {} });
     ok(mc.cycleTables[0].start === '2026-10-01' && mc.cycleTables[0].days[0].cycleDay === 10 && mc.cycleTables[0].partial, 'a cycle that began before the range keeps its true cycle-day numbers');
-    ok(eq(m.meds.map((x) => [x.name, x.days]), [['Magnesium', 4]]) && S.runsText(m.meds[0].runs) === 'Nov 5–7, Dec 1', 'medications: days taken and date runs (unused left out)');
+    ok(eq(m.meds.map((x) => [x.name, x.days]), [['Magnesium', 4], ['Ibuprofen', 1]]) && S.runsText(m.meds[0].runs) === 'Nov 5–7, Dec 1', 'medications: days logged and date runs (unused left out)');
+    const mg = m.meds[0];
+    ok(mg.am === 3 && mg.pm === 2 && S.medTimesText(mg) === 'AM 3 · PM 2' && S.medTitle(mg) === 'Magnesium, 200 mg' && mg.schedule === 'Daily, AM and PM', 'medications: AM and PM counted separately, with dose and schedule');
+    ok(m.meds[1].schedule === 'As needed' && S.medTimesText(m.meds[1]) === '', 'medications: as-needed has no AM/PM split');
     ok(m.notes.length === 2 && eq(m.notes[0].tags, ['Stress']), 'notes with tags');
 
     // Text

@@ -7,6 +7,7 @@
  */
 import { isRating, scaleLabel, IS_BLEEDING, SCALE } from './entry.js';
 import { summarizeCycles, addDays, daysBetween, median, isFlow } from './cycles.js';
+import { parseMedToken, scheduleLong } from './meds.js';
 
 export const SUMMARY_RANGES = Object.freeze([
   { id: 'cycle1', label: 'Last cycle', cycles: 1 },
@@ -187,10 +188,15 @@ export function buildSummary({ entries, lists, today, range, include, profile = 
     });
   });
 
-  // Medications: days taken in range.
+  // Medications: days logged in range, with AM / PM / as-needed counts. Only what was logged; nothing is "missed".
   const meds = (lists.meds || []).map((m) => {
-    const taken = days.filter((d) => (byDate.get(d)?.meds || []).includes(m.id));
-    return { id: m.id, name: m.name, archived: !!m.archived, days: taken.length, runs: dateRuns(taken) };
+    const timesOn = (d) => (byDate.get(d)?.meds || []).map(parseMedToken).filter((t) => t.id === m.id).map((t) => t.time);
+    const logged = days.filter((d) => timesOn(d).length);
+    const count = (time) => logged.filter((d) => timesOn(d).includes(time)).length;
+    return {
+      id: m.id, name: m.name, dose: (m.dose || '').trim(), schedule: scheduleLong(m), archived: !!m.archived,
+      days: logged.length, am: count('am'), pm: count('pm'), other: count(''), runs: dateRuns(logged),
+    };
   }).filter((m) => m.days);
 
   // Notes
@@ -256,6 +262,13 @@ export function cycleRows(m) {
   return rows;
 }
 export function medLine(med) { return `${plural(med.days, 'day')}: ${runsText(med.runs)}`; }
+/** "AM 12 · PM 10", "AM 12", or "" when only as-needed (untimed) logs exist. */
+export function medTimesText(med) {
+  return [med.am ? `AM ${med.am}` : '', med.pm ? `PM ${med.pm}` : '', med.other && (med.am || med.pm) ? `untimed ${med.other}` : '']
+    .filter(Boolean).join(' · ');
+}
+/** "Magnesium, 200 mg" for the name cell; the schedule goes on the line under it. */
+export const medTitle = (med) => (med.dose ? `${med.name}, ${med.dose}` : med.name);
 export function footerText(m) { return `${m.profile.name ? `${m.profile.name} · ` : ''}Prepared on ${fmtDate(m.prepared)}`; }
 export const DISCLAIMER = 'Created with PlumAge, a personal tracking tool. Not a diagnosis.';
 

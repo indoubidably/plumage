@@ -39,7 +39,7 @@
         { key: 'lastBackupAt', value: 'old' }, { key: 'backupReminderSnoozedUntil', value: 'x' }],
     };
     const bk = B.makeBackup(raw, { exportedAt: '2026-12-02T15:00:00.000Z', version: 'plumage-v22' });
-    ok(bk.app === 'PlumAge' && bk.kind === 'backup' && bk.format === 1 && bk.appVersion === 'plumage-v22' && bk.exportedAt === '2026-12-02T15:00:00.000Z', 'backup: app, kind, format, version and export date');
+    ok(bk.app === 'PlumAge' && bk.kind === 'backup' && bk.format === 2 && bk.appVersion === 'plumage-v22' && bk.exportedAt === '2026-12-02T15:00:00.000Z', 'backup: app, kind, format, version and export date');
     ok(bk.scale.levels.length === 6 && bk.scale.levels[0].label === 'Not at all' && bk.scale.levels[5].label === 'Extreme', 'backup: rating scale included');
     ok(eq(bk.days, { count: 2, from: '2026-11-03', to: '2026-12-01' }) && bk.entries[0].date === '2026-11-03', 'backup: day count and range; entries in date order');
     ok(bk.settings.some((r) => r.key === 'summaryProfile') && !bk.settings.some((r) => r.key === 'lastBackupAt' || r.key === 'backupReminderSnoozedUntil'), 'backup: remembered name/DOB kept; device-only settings left out');
@@ -87,23 +87,38 @@
     ok(plan.settings.find((r) => r.key === 'list.tags').value.at(-1).id === 'u-tag', 'merge: tags list gains the backup tag');
     ok(!plan.settings.some((r) => r.key === 'bleedingFields' || r.key === 'configVersion' || r.key === 'lastBackupAt') && plan.settings.some((r) => r.key === 'summaryProfile'), 'merge: device settings kept; missing ones added; device-only ignored');
 
+    // ---- Medication logs: merge rewrites the id part; format-1 backups are upgraded on import ----
+    const pm = B.planMerge(
+      { entries: [], settings: { 'list.meds': [{ id: 'u-dev', name: 'Magnesium', archived: false, schedule: 'daily', times: ['am'] }] } },
+      { entries: [{ date: '2026-11-09', meds: ['u-bk@am', 'u-bk@pm', 'u-ibu'], updatedAt: 'x' }],
+        settings: { 'list.meds': [{ id: 'u-bk', name: 'magnesium', archived: false, schedule: 'daily', times: ['am', 'pm'] }, { id: 'u-ibu', name: 'Ibuprofen', schedule: 'asNeeded' }] } });
+    ok(eq(pm.entries[0].meds, ['u-dev@am', 'u-dev@pm', 'u-ibu']), 'merge: medication logs keep AM/PM; same-name item mapped to the device id');
+    const old = B.parseBackup(JSON.stringify({ app: 'PlumAge', kind: 'backup', format: 1, schema: 1,
+      entries: [{ date: '2026-11-01', meds: ['hrt'], note: 'x', updatedAt: 'u' }, { date: '2026-11-02', bleeding: 'light' }],
+      settings: [{ key: 'list.meds', value: [{ id: 'hrt', name: 'HRT', archived: false }] }, { key: 'configVersion', value: 5 }] }));
+    ok(old.ok && old.data.format === 2 && old.summary.days === 2, 'format 1 backup still imports (upgraded to format 2)');
+    ok(eq(old.data.settings.find((r) => r.key === 'list.meds').value[0], { id: 'hrt', name: 'HRT', archived: false, schedule: 'daily', times: ['am'] })
+      && eq(old.data.entries[0].meds, ['hrt@am']) && old.data.entries[0].updatedAt === 'u' && old.data.entries[1].bleeding === 'light'
+      && old.data.settings.find((r) => r.key === 'configVersion').value === 6, 'format 1: meds become Daily, AM and logs AM doses (like config update v6); nothing dropped');
+    ok(!B.parseBackup(JSON.stringify({ app: 'PlumAge', format: 3, entries: [], settings: [] })).ok, 'format 3 (newer) is refused');
+
     // ---- CSV ----
     ok(B.csvCell('a,b') === '"a,b"' && B.csvCell('say "hi"') === '"say ""hi"""' && B.csvCell('line\nbreak') === '"line\nbreak"', 'CSV quoting');
     ok(B.csvCell('=SUM(A1)') === "'=SUM(A1)" && B.csvCell(4) === '4' && B.csvCell(null) === '', 'CSV: formulas neutralised, numbers plain, blanks empty');
     const lists = {
       body: [{ id: 'hf', name: 'Hot flashes' }, { id: 'gone', name: 'Gone', archived: true }, { id: 'old', name: 'Old', archived: true }],
       feelings: [{ id: 'fa', name: 'Fatigue' }, { id: 'hf2', name: 'Hot flashes' }],
-      impacts: [{ id: 'w', name: 'Missed work' }], meds: [{ id: 'm', name: 'Magnesium' }], tags: [{ id: 't', name: 'Stress' }, { id: 't2', name: 'Travel' }],
+      impacts: [{ id: 'w', name: 'Missed work' }], meds: [{ id: 'm', name: 'Magnesium' }, { id: 'i', name: 'Ibuprofen', schedule: 'asNeeded' }], tags: [{ id: 't', name: 'Stress' }, { id: 't2', name: 'Travel' }],
     };
     const csv = B.buildCsv([
-      { date: '2026-12-01', ratings: { hf: 5, fa: 0, old: 2 }, bleeding: 'medium', bleedingDetails: { clots: true, crampPain: 3 }, impacts: ['w'], meds: ['m'], note: 'Bad, "really"', tags: ['t', 't2'] },
+      { date: '2026-12-01', ratings: { hf: 5, fa: 0, old: 2 }, bleeding: 'medium', bleedingDetails: { clots: true, crampPain: 3 }, impacts: ['w'], meds: ['m@am', 'm@pm', 'i'], note: 'Bad, "really"', tags: ['t', 't2'] },
       { date: '2026-11-30', ratings: { fa: 2 } },
     ], lists);
     const lines = csv.slice(1).trimEnd().split('\r\n');
     ok(csv.startsWith('﻿') && csv.includes('\r\n'), 'CSV: UTF-8 mark and CRLF line ends');
     ok(lines[0] === 'Date,Hot flashes,Old,Fatigue,Hot flashes (Feelings),Bleeding,Clots,Cramp pain (1–6),Impacts,Medications & supplements,Note,Tags', `CSV header (${lines[0]})`);
     ok(lines[1] === '2026-11-30,,,2,,,,,,,,', 'CSV: one row per day, oldest first; unrated is blank');
-    ok(lines[2] === '2026-12-01,5,2,,,medium,yes,3,Missed work,Magnesium,"Bad, ""really""",Stress; Travel', `CSV row: ratings, invalid rating blank, bleeding, names not ids (${lines[2]})`);
+    ok(lines[2] === '2026-12-01,5,2,,,medium,yes,3,Missed work,Magnesium (AM); Magnesium (PM); Ibuprofen,"Bad, ""really""",Stress; Travel', `CSV row: ratings, invalid rating blank, bleeding, names not ids (${lines[2]})`);
 
     // ---- Reminder rule ----
     const now = new Date('2026-12-02T12:00:00');

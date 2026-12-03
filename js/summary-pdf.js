@@ -5,7 +5,7 @@
  */
 import { PdfDoc, wrap, textWidth } from './pdf.js';
 import {
-  headerLines, SCALE_LINE, levelCell, topSentence, heatSentence, bleedSentences, cycleRows, medLine,
+  headerLines, SCALE_LINE, levelCell, topSentence, heatSentence, bleedSentences, cycleRows, medLine, medTitle, medTimesText,
   footerText, DISCLAIMER, fmtDate, fmtShort, PRESENT_MIN, CYCLE_DAY_COLUMNS, balancedChunks,
 } from './summary-data.js';
 import {
@@ -199,8 +199,9 @@ export function makeSummaryPdf(m, { logo } = {}) {
   if (m.include.meds) {
     heading('Medications and supplements');
     if (!m.meds.length) para('No medications or supplements recorded in this range.');
-    else table([{ label: 'Medication or supplement', w: 0.34 }, { label: 'Days taken', w: 0.14 }, { label: 'Dates', w: 0.52 }],
-      m.meds.map((md) => [md.name, String(md.days), medLine(md).replace(/^\d+ days?: /, '')]));
+    else table([{ label: 'Medication or supplement', w: 0.26 }, { label: 'Schedule', w: 0.2 }, { label: 'Days logged', w: 0.11 },
+      { label: 'AM / PM (days)', w: 0.15 }, { label: 'Dates', w: 0.28 }],
+      m.meds.map((md) => [medTitle(md), md.schedule, String(md.days), medTimesText(md) || '—', medLine(md).replace(/^\d+ days?: /, '')]));
   }
 
   /* ---- Notes ---- */

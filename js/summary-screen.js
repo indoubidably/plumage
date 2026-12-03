@@ -15,7 +15,7 @@ import { ensureMigrated, getList } from './config.js';
 import { summarizeCycles, addDays } from './cycles.js';
 import {
   SUMMARY_RANGES, INCLUDE, buildSummary, summaryRange, headerLines, SCALE_LINE, levelCell, topSentence, heatSentence,
-  bleedSentences, cycleRows, medLine, footerText, DISCLAIMER, fileName, fmtDate, fmtShort, fmtMD, PRESENT_MIN, balancedChunks,
+  bleedSentences, cycleRows, medLine, medTitle, medTimesText, footerText, DISCLAIMER, fileName, fmtDate, fmtShort, fmtMD, PRESENT_MIN, balancedChunks,
 } from './summary-data.js';
 import {
   SvgPainter, NullPainter, drawGrid, heatColumns, drawLines, drawSample, drawBleedStrip,
@@ -245,8 +245,8 @@ function renderPreview() {
   }
   if (m.include.meds) {
     parts.push(sec('Medications and supplements', m.meds.length
-      ? table('Medications and supplements taken in this range', ['Medication or supplement', 'Days taken', 'Dates'],
-        m.meds.map((md) => [md.name, String(md.days), medLine(md).replace(/^\d+ days?: /, '')]))
+      ? table('Medications and supplements logged in this range', ['Medication or supplement', 'Schedule', 'Days logged', 'AM / PM (days)', 'Dates'],
+        m.meds.map((md) => [medTitle(md), md.schedule, String(md.days), medTimesText(md) || '—', medLine(md).replace(/^\d+ days?: /, '')]))
       : note('No medications or supplements recorded in this range.')));
   }
   if (m.include.notes) {
@@ -300,7 +300,7 @@ function unsupportedText(m) {
   const where = [];
   if (!canEncode(m.profile.name) || !canEncode(m.profile.preparedFor)) where.push('your details');
   if (m.include.overview && m.overview.some((s) => !canEncode(s.name))) where.push('symptom names');
-  if (m.include.meds && m.meds.some((x) => !canEncode(x.name))) where.push('medications');
+  if (m.include.meds && m.meds.some((x) => !canEncode(medTitle(x)))) where.push('medications');
   if (m.include.notes && m.notes.some((n) => !canEncode(n.note) || n.tags.some((t) => !canEncode(t)))) where.push('notes');
   return where;
 }

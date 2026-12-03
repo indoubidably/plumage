@@ -1,10 +1,12 @@
-/* PlumAge — Settings screen: editable lists, symptom library, tags and bleeding-field switches. */
+/* PlumAge — Settings screen: editable lists (medications grouped by schedule), symptom library, tags and
+ * bleeding-field switches. Reordering (drag, keyboard, Edit-menu moves) stays within an item's group. */
 import {
   LISTS, LIBRARY, BLEEDING_FIELDS, MAX_NAME_LENGTH, ConfigError,
   getList, addItem, renameItem, moveItemTo, archiveItem, restoreItem,
   getLibraryOn, setLibraryItem,
-  getBleedingFields, setBleedingField, cleanName,
+  getBleedingFields, setBleedingField, cleanName, updateMed,
 } from './config.js';
+import { SCHEDULES, WEEK, TIMES, MAX_DOSE_LENGTH, DEFAULT_SCHEDULE, scheduleOf, itemSummary, scheduleLong } from './meds.js';
 import { dataChanged } from './data-screen.js';
 
 /* ---------- Tiny DOM helper ---------- */
@@ -60,15 +62,14 @@ class ListCard {
     this.openId = null;
     const base = `list-${def.key}`;
 
-    this.ul = h('ul', { class: 'editlist-items' });
+    this.lists = h('div', { class: 'editlist-groups' });
+    this.uls = new Map(); // group key -> its <ul>
     this.empty = h('p', { class: 'editlist-empty muted', hidden: true, text: def.empty || 'Nothing here yet.' });
     this.addInput = h('input', {
       class: 'input', id: `${base}-add`, type: 'text', maxlength: MAX_NAME_LENGTH,
       autocomplete: 'off', autocapitalize: 'sentences', enterkeyhint: 'done',
     });
-    const addForm = h('form', { class: 'editlist-add', onsubmit: (e) => { e.preventDefault(); this.add(); } },
-      h('label', { class: 'field-label', for: this.addInput.id, text: `Add ${withArticle(def.noun)}` }),
-      h('div', { class: 'inline-field' }, this.addInput, h('button', { class: 'btn btn-primary', type: 'submit', text: 'Add' })));
+    const addForm = this.buildAddForm(base);
     this.status = h('p', { class: 'editlist-status small', role: 'status' });
     this.dragHint = h('p', { class: 'visually-hidden', id: `${base}-drag-hint`,
       text: 'To reorder with a keyboard: press Space to pick up, the arrow keys to move, Space to drop, or Escape to cancel. Move options are also in Edit.' });
@@ -80,7 +81,40 @@ class ListCard {
     this.el = h('section', { class: 'card editlist', 'aria-labelledby': `${base}-title` },
       h('h2', { class: 'card-title', id: `${base}-title`, text: def.title }),
       h('p', { class: 'muted', text: def.hint }),
-      this.ul, this.dragHint, this.empty, addForm, this.status, this.archived);
+      this.lists, this.dragHint, this.empty, addForm, this.status, this.archived);
+  }
+
+  buildAddForm() {
+    return h('form', { class: 'editlist-add', onsubmit: (e) => { e.preventDefault(); this.add(); } },
+      h('label', { class: 'field-label', for: this.addInput.id, text: `Add ${withArticle(this.def.noun)}` }),
+      h('div', { class: 'inline-field' }, this.addInput, h('button', { class: 'btn btn-primary', type: 'submit', text: 'Add' })));
+  }
+
+  /** Groups shown under subheadings (meds: by schedule). One untitled group by default. */
+  groups() { return [{ key: 'all', title: null, items: this.active }]; }
+  groupOf(item) { return this.groups().find((g) => g.items.some((i) => i.id === item.id)); }
+  /** Active items in the same group as `item`, in order (what drag and Move work within). */
+  peers(item) { return this.groupOf(item)?.items || []; }
+  ulFor(item) { return this.uls.get(this.groupOf(item)?.key); }
+  /** Position `to` within the item's group -> the index moveItemTo expects among all active items. */
+  activeIndex(item, to) {
+    const without = this.active.filter((i) => i.id !== item.id);
+    const peers = this.peers(item).filter((i) => i.id !== item.id);
+    if (!peers.length) return this.active.findIndex((i) => i.id === item.id);
+    return to < peers.length ? without.indexOf(peers[to]) : without.indexOf(peers.at(-1)) + 1;
+  }
+  where(item) { const g = this.groupOf(item); return g?.title ? ` in ${g.title}` : ''; }
+  /** Extra line under the name in a row (meds: dose and schedule). */
+  rowSummary() { return null; }
+  /** The Edit panel's form. Default: rename. */
+  editForm(item, panelId) {
+    const nameInput = h('input', {
+      class: 'input', id: `${panelId}-name`, type: 'text', value: item.name,
+      maxlength: MAX_NAME_LENGTH, autocomplete: 'off', enterkeyhint: 'done',
+    });
+    return h('form', { onsubmit: (e) => { e.preventDefault(); this.rename(item, nameInput.value); } },
+      h('label', { class: 'field-label', for: nameInput.id, text: 'Name' }),
+      h('div', { class: 'inline-field' }, nameInput, h('button', { class: 'btn btn-secondary', type: 'submit', text: 'Save' })));
   }
 
   async load() {
@@ -96,8 +130,17 @@ class ListCard {
     const archived = this.items.filter((i) => i.archived && !i.library);
     if (this.openId && !active.some((i) => i.id === this.openId)) this.openId = null;
 
-    this.ul.replaceChildren(...active.map((item, idx) => this.renderItem(item, idx, active.length)));
-    this.ul.hidden = active.length === 0;
+    this.uls = new Map();
+    this.lists.replaceChildren(...this.groups().filter((g) => g.items.length).map((g) => {
+      const headId = `list-${this.def.key}-group-${g.key}`;
+      const ul = h('ul', { class: 'editlist-items', 'data-group': g.key, 'aria-labelledby': g.title ? headId : null },
+        g.items.map((item, idx) => this.renderItem(item, idx, g.items.length)));
+      this.uls.set(g.key, ul);
+      return g.title
+        ? h('div', { class: 'editlist-group' }, h('h3', { class: 'editlist-group-title', id: headId, text: g.title }), ul)
+        : ul;
+    }));
+    this.lists.hidden = active.length === 0;
     this.empty.hidden = active.length > 0;
 
     this.archived.hidden = archived.length === 0;
@@ -113,10 +156,6 @@ class ListCard {
   renderItem(item, idx, count) {
     const open = item.id === this.openId;
     const panelId = `list-${this.def.key}-${item.id}-panel`;
-    const nameInput = h('input', {
-      class: 'input', id: `${panelId}-name`, type: 'text', value: item.name,
-      maxlength: MAX_NAME_LENGTH, autocomplete: 'off', enterkeyhint: 'done',
-    });
 
     const handle = h('button', {
       class: 'editlist-handle', type: 'button', 'data-handle': item.id,
@@ -140,16 +179,14 @@ class ListCard {
       'aria-expanded': String(open), 'aria-controls': panelId,
       onclick: () => this.toggle(item.id),
     },
-    h('span', { class: 'editlist-name', text: item.name }),
+    h('span', { class: 'editlist-label' }, h('span', { class: 'editlist-name', text: item.name }), this.rowSummary(item)),
     h('span', { class: 'editlist-edit', 'aria-hidden': 'true' }, open ? 'Close' : 'Edit', chevron()));
 
     const panel = h('div', {
       class: 'editlist-panel', id: panelId, hidden: !open,
       onkeydown: (e) => { if (e.key === 'Escape') { e.preventDefault(); this.toggle(item.id); } },
     },
-    h('form', { onsubmit: (e) => { e.preventDefault(); this.rename(item, nameInput.value); } },
-      h('label', { class: 'field-label', for: nameInput.id, text: 'Name' }),
-      h('div', { class: 'inline-field' }, nameInput, h('button', { class: 'btn btn-secondary', type: 'submit', text: 'Save' }))),
+    this.editForm(item, panelId),
     h('div', { class: 'editlist-moves', role: 'group', 'aria-label': `Move ${item.name}` },
       moveBtn('up', 'Move up', idx === 0),
       moveBtn('down', 'Move down', idx === count - 1),
@@ -166,7 +203,7 @@ class ListCard {
   }
 
   /* ----- helpers ----- */
-  rowFor(id) { return this.ul.querySelector(`[data-id="${CSS.escape(id)}"]`); }
+  rowFor(id) { return this.lists.querySelector(`[data-id="${CSS.escape(id)}"]`); }
   focusRow(id) { (this.rowFor(id) || this.addInput).focus(); }
 
   say(message, isError = false) {
@@ -175,7 +212,7 @@ class ListCard {
   }
 
   /** Runs a change, reloads, re-renders, announces, then restores focus. */
-  async run(change, focusAfter) {
+  async run(change, focusAfter, onError) {
     try {
       const message = await change();
       this.items = await getList(this.def.key);
@@ -184,8 +221,7 @@ class ListCard {
       focusAfter?.();
       this.onChange?.(this.def.key);
     } catch (err) {
-      if (err instanceof ConfigError) this.say(err.message, true);
-      else {
+      if (err instanceof ConfigError) { this.say(err.message, true); onError?.(err); } else {
         console.error(err);
         this.say('Something went wrong saving that. Please try again.', true);
       }
@@ -218,13 +254,14 @@ class ListCard {
     }, () => this.focusRow(item.id));
   }
 
-  moveMessage(item, index) { return `${item.name} moved to position ${index + 1} of ${this.active.length}.`; }
+  moveMessage(item, index) { return `${item.name} moved to position ${index + 1} of ${this.peers(item).length}${this.where(item)}.`; }
 
   /** Edit-menu moves (the non-drag alternative). Keeps focus on a Move button in the same panel. */
   moveTo(item, index, act) {
     return this.run(async () => {
-      await moveItemTo(this.def.key, item.id, index);
-      return this.moveMessage(item, Math.max(0, Math.min(this.active.length - 1, index)));
+      const to = Math.max(0, Math.min(this.peers(item).length - 1, index));
+      await moveItemTo(this.def.key, item.id, this.activeIndex(item, to));
+      return this.moveMessage(item, to);
     }, () => {
       const li = this.liFor(item.id);
       if (!li) return;
@@ -235,23 +272,24 @@ class ListCard {
   }
 
   /* ----- drag and drop (handle only) ----- */
-  liFor(id) { return this.ul.querySelector(`li[data-item="${CSS.escape(id)}"]`); }
-  handleFor(id) { return this.ul.querySelector(`[data-handle="${CSS.escape(id)}"]`); }
-  lis() { return [...this.ul.children]; }
+  liFor(id) { return this.lists.querySelector(`li[data-item="${CSS.escape(id)}"]`); }
+  handleFor(id) { return this.lists.querySelector(`[data-handle="${CSS.escape(id)}"]`); }
+  lis(item) { return [...(this.ulFor(item)?.children || [])]; }
 
   /** Saves the drop (if the position changed) and announces it. */
   async finishDrag(item, focusHandle) {
     const { from, to } = this.drag;
     this.drag = null;
-    this.ul.classList.remove('is-reordering');
+    this.ulFor(item)?.classList.remove('is-reordering');
     if (to === from) {
       this.render();
-      this.say(`${item.name} stayed at position ${from + 1} of ${this.active.length}.`);
+      this.say(`${item.name} stayed at position ${from + 1} of ${this.peers(item).length}${this.where(item)}.`);
       if (focusHandle) this.handleFor(item.id)?.focus();
       return;
     }
     await this.run(async () => {
-      await moveItemTo(this.def.key, item.id, to);
+      const index = this.activeIndex(item, to);
+      await moveItemTo(this.def.key, item.id, index);
       return this.moveMessage(item, to);
     }, () => { if (focusHandle) this.handleFor(item.id)?.focus(); });
   }
@@ -261,24 +299,26 @@ class ListCard {
     const { id, from, name } = this.drag;
     this.drag.cleanup?.();
     this.drag = null;
-    this.ul.classList.remove('is-reordering');
+    this.lists.querySelectorAll('.is-reordering').forEach((ul) => ul.classList.remove('is-reordering'));
+    const item = this.active.find((i) => i.id === id);
     this.render();
-    this.say(`Move cancelled. ${name} is back at position ${from + 1} of ${this.active.length}.`);
+    this.say(`Move cancelled. ${name} is back at position ${from + 1} of ${item ? this.peers(item).length : this.active.length}${item ? this.where(item) : ''}.`);
     if (focus) this.handleFor(id)?.focus();
   }
 
   /** Keyboard: Space picks up / drops, arrows move (Home/End to the ends), Escape cancels. */
   keyDrag(e, item, handle) {
-    const n = this.active.length;
+    const peers = this.peers(item);
+    const n = peers.length;
     if (!this.drag) {
       if (e.key === ' ') {
         e.preventDefault();
-        const from = this.active.findIndex((i) => i.id === item.id);
+        const from = peers.findIndex((i) => i.id === item.id);
         this.drag = { id: item.id, name: item.name, mode: 'key', from, to: from };
-        this.ul.classList.add('is-reordering');
+        this.ulFor(item).classList.add('is-reordering');
         this.liFor(item.id).classList.add('is-lifted');
         handle.setAttribute('aria-pressed', 'true');
-        this.say(`${item.name} picked up, position ${from + 1} of ${n}. Use the arrow keys to move, Space to drop, Escape to cancel.`);
+        this.say(`${item.name} picked up, position ${from + 1} of ${n}${this.where(item)}. Use the arrow keys to move, Space to drop, Escape to cancel.`);
       }
       return;
     }
@@ -293,9 +333,9 @@ class ListCard {
     if (to === this.drag.to) return;
     // Move the row in the page (saved on drop); keep focus on the handle.
     const li = this.liFor(item.id);
-    const others = this.lis().filter((x) => x !== li);
+    const others = this.lis(item).filter((x) => x !== li);
     this.drag.moving = true;
-    this.ul.insertBefore(li, others[to] || null);
+    this.ulFor(item).insertBefore(li, others[to] || null);
     handle.focus();
     this.drag.moving = false;
     this.drag.to = to;
@@ -309,7 +349,8 @@ class ListCard {
     if (e.button !== 0 || this.drag) return;
     e.preventDefault();
     const li = this.liFor(item.id);
-    const from = this.active.findIndex((i) => i.id === item.id);
+    const ul = this.ulFor(item);
+    const from = this.peers(item).findIndex((i) => i.id === item.id);
     const startY = e.clientY + window.scrollY;
     // The other rows, measured once (page coordinates, before anything shifts).
     let others = [], gap = 0, centre = 0;
@@ -317,7 +358,7 @@ class ListCard {
       const r = li.getBoundingClientRect();
       gap = r.height;
       centre = r.top + r.height / 2 + window.scrollY;
-      others = this.lis().filter((x) => x !== li).map((el) => { const b = el.getBoundingClientRect(); return { el, mid: b.top + b.height / 2 + window.scrollY }; });
+      others = this.lis(item).filter((x) => x !== li).map((el) => { const b = el.getBoundingClientRect(); return { el, mid: b.top + b.height / 2 + window.scrollY }; });
     };
     let pointerY = e.clientY, raf = 0, started = false;
     this.drag = { id: item.id, name: item.name, mode: 'pointer', from, to: from };
@@ -331,7 +372,7 @@ class ListCard {
         started = true;
         li.classList.add('is-lifted', 'is-dragging');
         measure();
-        this.ul.classList.add('is-reordering');
+        ul.classList.add('is-reordering');
         navigator.vibrate?.(8);
       }
       li.style.transform = `translateY(${dy}px)`;
@@ -380,7 +421,7 @@ class ListCard {
     };
     const up = () => {
       cleanup();
-      if (!started) { this.drag = null; this.ul.classList.remove('is-reordering'); return; } // a tap, not a drag
+      if (!started) { this.drag = null; ul.classList.remove('is-reordering'); return; } // a tap, not a drag
       this.finishDrag(item, false);
     };
     const cancel = () => { this.drag.cleanup = null; cleanup(); this.cancelDrag(); };
@@ -407,6 +448,113 @@ class ListCard {
       await restoreItem(this.def.key, item.id);
       return `Restored "${item.name}".`;
     }, () => this.focusRow(item.id));
+  }
+}
+
+/* ---------- Medications & supplements: dose and schedule, grouped by schedule ---------- */
+
+/**
+ * Dose (optional), Schedule (Daily / Set days / As needed), Days (Mon–Sun, for Set days) and Time (AM / PM,
+ * for Daily and Set days). Real fieldsets with legends; every chip is a native radio or checkbox, so it's
+ * labelled and works with the keyboard. Returns { el, read(), focus(field), reset() }.
+ */
+function scheduleFields(prefix, item = null) {
+  const start = scheduleOf(item || DEFAULT_SCHEDULE);
+  const dose = h('input', {
+    class: 'input', id: `${prefix}-dose`, type: 'text', maxlength: MAX_DOSE_LENGTH, value: item?.dose || '',
+    autocomplete: 'off', enterkeyhint: 'done',
+  });
+  const chip = (input, text) => h('label', { class: 'chip' }, input, h('span', { text }));
+  const radios = SCHEDULES.map((o) => h('input', { type: 'radio', name: `${prefix}-schedule`, value: o.key }));
+  const dayBoxes = WEEK.map((d) => h('input', { type: 'checkbox', value: d.key, 'aria-label': d.long }));
+  const timeBoxes = TIMES.map((t) => h('input', { type: 'checkbox', value: t.key }));
+  const fieldset = (legend, kind, inputs, labels) => h('fieldset', { class: 'med-field', 'data-field': kind },
+    h('legend', { class: 'field-label', text: legend }),
+    h('div', { class: `choice-chips med-chips med-chips-${kind}` }, inputs.map((inp, k) => chip(inp, labels[k]))));
+  const schedField = fieldset('Schedule', 'schedule', radios, SCHEDULES.map((o) => o.label));
+  const daysField = fieldset('Days', 'days', dayBoxes, WEEK.map((d) => d.short));
+  const timesField = fieldset('Time of day', 'times', timeBoxes, TIMES.map((t) => t.label));
+  const picked = () => radios.find((r) => r.checked)?.value || 'daily';
+  const sync = () => {
+    daysField.hidden = picked() !== 'days';
+    timesField.hidden = picked() === 'asNeeded';
+  };
+  const set = (sch) => {
+    radios.forEach((r) => { r.checked = r.value === sch.schedule; });
+    dayBoxes.forEach((b) => { b.checked = sch.days.includes(b.value); });
+    timeBoxes.forEach((b) => { b.checked = sch.times.includes(b.value); });
+    sync();
+  };
+  radios.forEach((r) => r.addEventListener('change', sync));
+  set(start);
+  const el = h('div', { class: 'med-fields' },
+    h('div', { class: 'med-field' },
+      h('label', { class: 'field-label', for: dose.id, text: 'Dose (optional)' }), dose),
+    schedField, daysField, timesField);
+  return {
+    el,
+    read: () => ({
+      dose: dose.value,
+      schedule: picked(),
+      days: dayBoxes.filter((b) => b.checked).map((b) => b.value),
+      times: timeBoxes.filter((b) => b.checked).map((b) => b.value),
+    }),
+    focus(field) {
+      const target = { dose, days: dayBoxes[0], times: timeBoxes[0], schedule: radios.find((r) => r.checked) || radios[0] }[field];
+      target?.focus();
+    },
+    reset() { dose.value = ''; set(scheduleOf(DEFAULT_SCHEDULE)); },
+  };
+}
+
+class MedsCard extends ListCard {
+  buildAddForm(base) {
+    this.addFields = scheduleFields(`${base}-add`);
+    return h('form', { class: 'editlist-add med-add', onsubmit: (e) => { e.preventDefault(); this.add(); } },
+      h('label', { class: 'field-label', for: this.addInput.id, text: `Add ${withArticle(this.def.noun)}` }),
+      this.addInput,
+      this.addFields.el,
+      h('button', { class: 'btn btn-primary med-add-btn', type: 'submit', text: 'Add' }));
+  }
+
+  groups() {
+    const active = this.active;
+    return SCHEDULES.map((s) => ({ key: s.key, title: s.label, items: active.filter((i) => scheduleOf(i).schedule === s.key) }));
+  }
+
+  rowSummary(item) {
+    const text = itemSummary(item);
+    return text ? h('span', { class: 'editlist-summary', text }) : null;
+  }
+
+  editForm(item, panelId) {
+    const nameInput = h('input', {
+      class: 'input', id: `${panelId}-name`, type: 'text', value: item.name,
+      maxlength: MAX_NAME_LENGTH, autocomplete: 'off', enterkeyhint: 'done',
+    });
+    const fields = scheduleFields(panelId, item);
+    return h('form', { class: 'med-edit', onsubmit: (e) => { e.preventDefault(); this.save(item, nameInput, fields); } },
+      h('label', { class: 'field-label', for: nameInput.id, text: 'Name' }), nameInput,
+      fields.el,
+      h('button', { class: 'btn btn-secondary', type: 'submit', text: 'Save' }));
+  }
+
+  add() {
+    return this.run(async () => {
+      const { item, restored } = await addItem('meds', this.addInput.value, this.addFields.read());
+      this.addInput.value = '';
+      this.addFields.reset();
+      const when = scheduleLong(item);
+      return restored ? `"${item.name}" was archived, so it's been restored (${when}).` : `Added "${item.name}" (${when}).`;
+    }, () => this.addInput.focus(), (err) => (err.field && err.field !== 'name' ? this.addFields.focus(err.field) : this.addInput.focus()));
+  }
+
+  save(item, nameInput, fields) {
+    return this.run(async () => {
+      const saved = await updateMed(item.id, { name: nameInput.value, ...fields.read() });
+      this.openId = null;
+      return `Saved "${saved.name}": ${scheduleLong(saved)}.`;
+    }, () => this.focusRow(item.id), (err) => (err.field && err.field !== 'name' ? fields.focus(err.field) : nameInput.focus()));
   }
 }
 
@@ -541,7 +689,7 @@ export async function showSettings() {
     const onListChange = (key) => { if (libraryLists.has(key)) library.load(); dataChanged(); };
     const onLibraryChange = (key) => { listCards.find((c) => c.def.key === key)?.load(); dataChanged(); };
 
-    listCards = LISTS.map((def) => new ListCard(def, onListChange));
+    listCards = LISTS.map((def) => new (def.key === 'meds' ? MedsCard : ListCard)(def, onListChange));
     library = new LibraryCard(onLibraryChange);
     const bleeding = new BleedingCard();
     document.getElementById('settings-lists')

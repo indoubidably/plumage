@@ -13,8 +13,10 @@
 import { exportData, importData, DB_VERSION, toDateKey, getSetting, setSetting } from './db.js';
 import { LISTS, matchKey } from './config.js';
 import { SCALE, isRating } from './entry.js';
+import { withSchedule, upgradeMedTokens, parseMedToken, medToken } from './meds.js';
 
-export const BACKUP_FORMAT = 1;
+/** 2: medication schedules (items have schedule/times; logs are "<id>@am" / "<id>@pm" / "<id>"). Format 1 is upgraded on import. */
+export const BACKUP_FORMAT = 2;
 export const REMIND_AFTER_DAYS = 30;   // since the last backup (or since first use, if never)
 export const REMIND_MIN_DAYS = 7;      // only once there are this many recorded days
 export const SNOOZE_DAYS = 7;          // "Not now" hides the reminder this long
@@ -81,6 +83,22 @@ export function backupFile(backup) {
 }
 
 /**
+ * Pure: a format-1 backup (before medication schedules) brought up to format 2 the same way config update v6
+ * changes a device: medications become Daily, AM and each day's bare-id logs become AM doses. Nothing is dropped.
+ */
+export function upgradeFormat1(data) {
+  const row = data.settings.find((r) => r.key === 'list.meds');
+  const items = Array.isArray(row?.value) ? row.value.map(withSchedule) : [];
+  const settings = data.settings.map((r) => {
+    if (r.key === 'list.meds' && Array.isArray(r.value)) return { ...r, value: items };
+    if (r.key === 'configVersion' && r.value === 5) return { ...r, value: 6 }; // its v6 step is done right here
+    return r;
+  });
+  const entries = data.entries.map((e) => (Array.isArray(e?.meds) && e.meds.length ? { ...e, meds: upgradeMedTokens(e.meds, items) } : e));
+  return { ...data, format: 2, settings, entries };
+}
+
+/**
  * Pure: checks a file's text. Returns { ok: true, data, summary } or { ok: false, message }.
  * Nothing is partly imported: any unreadable day rejects the whole file.
  */
@@ -101,6 +119,7 @@ export function parseBackup(text) {
   if (bad) {
     return { ok: false, message: `This backup looks damaged (${bad} ${bad === 1 ? 'part' : 'parts'} couldn't be read), so nothing was imported. Try another copy of the file.` };
   }
+  if ((Number(data.format) || 1) < 2) data = upgradeFormat1(data);
   const dates = [...seen].sort();
   const exported = typeof data.exportedAt === 'string' && !Number.isNaN(Date.parse(data.exportedAt)) ? data.exportedAt : null;
   return {
@@ -165,7 +184,12 @@ export function planMerge(device, incoming) {
       e.ratings = r;
     }
     for (const [key, field] of Object.entries(ARRAY_FIELDS)) {
-      if (Array.isArray(e[field])) e[field] = [...new Set(e[field].map((id) => remapId(key, id)))];
+      if (!Array.isArray(e[field])) continue;
+      // Medication logs carry a time ("<id>@am"): rewrite only the id part.
+      const one = key === 'meds'
+        ? (t) => { const { id, time } = parseMedToken(t); return medToken(remapId(key, id), time); }
+        : (id) => remapId(key, id);
+      e[field] = [...new Set(e[field].map(one))];
     }
     return e;
   };
@@ -241,6 +265,12 @@ export function buildCsv(entries, lists) {
   const details = [['clots', 'Clots'], ['flooding', 'Flooding'], ['crampPain', 'Cramp pain (1–6)']].filter(([k]) => has(k));
   const nameOf = (key) => { const m = new Map((lists[key] || []).map((i) => [i.id, i.name])); return (id) => m.get(id) ?? id; };
   const join = (key, ids) => (Array.isArray(ids) ? ids.map(nameOf(key)).join('; ') : '');
+  // "Magnesium (AM); Magnesium (PM); Ibuprofen" — scheduled doses say when, as-needed ones don't.
+  const medName = nameOf('meds');
+  const joinMeds = (tokens) => (Array.isArray(tokens) ? tokens.map((t) => {
+    const { id, time } = parseMedToken(t);
+    return time ? `${medName(id)} (${time.toUpperCase()})` : medName(id);
+  }).join('; ') : '');
   const yesNo = (v) => (v === true ? 'yes' : v === false ? 'no' : '');
 
   const header = ['Date', ...symptoms.map((s) => s.name), 'Bleeding', ...details.map(([, label]) => label),
@@ -252,7 +282,7 @@ export function buildCsv(entries, lists) {
       ...symptoms.map((s) => (isRating(e.ratings?.[s.id]) ? e.ratings[s.id] : '')),
       e.bleeding || '',
       ...details.map(([k]) => (k === 'crampPain' ? (isRating(d[k]) ? d[k] : '') : yesNo(d[k]))),
-      join('impacts', e.impacts), join('meds', e.meds), e.note || '', join('tags', e.tags),
+      join('impacts', e.impacts), joinMeds(e.meds), e.note || '', join('tags', e.tags),
     ];
   });
   return '﻿' + [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';

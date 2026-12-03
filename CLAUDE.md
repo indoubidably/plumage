@@ -54,6 +54,7 @@ js/app.js               Boot: first-run welcome, hash router (#today #calendar #
 js/db.js                IndexedDB data layer (the only code that touches storage)
 js/config.js            APP_URL (the public address), RELEASE (version + date), tracked lists (symptoms, feelings, impacts, meds, tags) and bleeding toggles
 js/settings-screen.js   Settings screen UI
+js/meds.js              Medication schedules (pure): Daily / Set days / As needed, AM/PM, summaries, dose-log tokens
 js/support.js           Support card (self-harm rating) + crisis resources shared with Help
 js/entry.js             Rating SCALE (1–6), daily entry shape, bleeding levels, isEmptyEntry (unknown vs recorded)
 js/today-screen.js      Today: daily entry form for any date (#today or #today/YYYY-MM-DD), autosave
@@ -111,8 +112,9 @@ Database `plumage`, version 1:
 - `entries`, keyPath `date`: **one record per calendar day**, key `"YYYY-MM-DD"` in *local* time.
   `{ date, createdAt, updatedAt, ...fields }`. Use `toDateKey()`, never `toISOString()` (that is UTC and shifts days).
   - Fields (see `js/entry.js`): `ratings` `{ [itemId]: 1–6 }` (body + feelings), `bleeding`
-    (`none|spotting|light|medium|heavy`), `bleedingDetails` `{ clots?, flooding?, crampPain? }`, `impacts`, `meds`,
-    `tags` (arrays of item ids, in list order), `note` (string), `cycleStart` (`true`/`false`: a manual override of
+    (`none|spotting|light|medium|heavy`), `bleedingDetails` `{ clots?, flooding?, crampPain? }`, `impacts`,
+    `tags` (arrays of item ids, in list order), `meds` (one token per logged dose, in list order then AM, PM:
+    `"<id>@am"`, `"<id>@pm"`, or a bare `"<id>"` for an as-needed one; see `js/meds.js`), `note` (string), `cycleStart` (`true`/`false`: a manual override of
     cycle-start detection; absent = automatic. Stored only when it differs from auto-detection; counts as recorded data).
   - **Unknown is not none.** A day with no entry, or a missing field/key, means "not recorded". Rating 1 (Not at all)
     and bleeding `'none'` are real answers. Viewing a day never creates an entry; an entry whose data is all cleared is
@@ -133,7 +135,8 @@ Database `plumage`, version 1:
   - `configVersion`: which one-time updates have run (2: new feelings; 3: five new body symptoms; 4: "Poor sleep" renamed
     "Trouble falling or staying asleep" (same id), four new body and four new feelings defaults, and all old 0–10
     ratings, cramp pain and support-card states cleared for the 1–6 scale; 5: "Don't know who I am" renamed "Loss of sense of self"
-    (same id; only if still the old wording)). To change saved data for existing users, add an entry to
+    (same id; only if still the old wording); 6: medication schedules: every saved medication became Daily, AM and each
+    day's bare-id medication logs became AM doses, entry times untouched). To change saved data for existing users, add an entry to
     `MIGRATIONS` in `js/config.js`; each step's version is saved as it finishes. Read entries only after `ensureMigrated()`
     (Today does). **Rename in place (keep the id) rather than adding a new item**, so logged data stays attached.
 
@@ -152,6 +155,15 @@ aside, opening a gap where it will land. Holding it near the top or bottom edge 
 Tab away) cancels. Each row's Edit panel has Move up / Move down / Move to top / Move to bottom (the non-drag
 alternative, WCAG 2.2 Dragging Movements); there are no arrows in the rows. Moves are announced in the card's status
 line ("Hot flashes moved to position 3 of 14."). Saved with `moveItemTo` (archived items keep their slots).
+
+**Medications & supplements** (`MedsCard`; no reminders, ever): each item has an optional dose (≤ 40 characters), a
+schedule (Daily / Set days with Mon–Sun chips, at least one day / As needed) and, for Daily and Set days, AM, PM or
+both (at least one). All are native radios/checkboxes in fieldsets with legends; errors ("Choose at least one day.",
+"Choose AM, PM or both.") go to the status line and focus the field. Stored on the item: `{ dose?, schedule: 'daily' |
+'days' | 'asNeeded', days?: ['mon', …], times?: ['am', 'pm'] }` (`cleanSchedule`, `updateMed`). The list is grouped under
+h3 subheadings "Daily", "Set days", "As needed", each row with a summary ("50 mcg · AM and PM", "Mon, Wed, Fri · AM and
+PM"; as-needed rows show only the dose). Drag, keyboard and Edit-menu moves stay **within the group** ("Magnesium moved to
+position 1 of 2 in Daily."); `ListCard.groups()` / `activeIndex()` map that to the full list's order.
 
 `js/config.js` owns the lists, library and bleeding toggles (add, rename, move, archive, restore, with
 user-facing `ConfigError` messages); `js/settings-screen.js` renders the Settings screen from it.
@@ -182,9 +194,14 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
 - Order: Body, Feelings (each active list item, including Symptom-library items, rated on the 1–6 scale with the rating bar;
   each section starts with "Slide or tap a bar to rate. Tap Clear to undo."),
   support card slot, Bleeding (flow + the optional detail questions enabled in Settings, shown only when bleeding
-  is recorded; cramp pain uses the same bar), Impacts and Medications & supplements (checkboxes), Note (free text),
+  is recorded; cramp pain uses the same bar), Impacts (checkboxes), Medications & supplements (below), Note (free text),
   Tags (toggle chips), then "Mark all unrated as 1 (Not at all)".
 - Archived items are hidden unless that day already has data for them (shown with "(archived)").
+- **Medications:** only what's scheduled for the selected date, under h3 subheadings "AM" and "PM" (an item taken both times
+  appears in both and is logged separately), then a collapsed `<details>` "As needed" group (count of logged ones in its
+  summary). A dose already logged that day always shows, even if the schedule changed. Checkbox names include the time for
+  screen readers ("HRT patch, PM"); dose shown beside the name. **Never imply anything was "missed"**: unchecked only means
+  not logged; the section header counts what's logged ("3 logged"). "Nothing is scheduled for this day." when nothing is.
 - "Clear" beside the name (or Delete/Backspace on the bar) goes back to unrated. Bleeding flow and yes/no answers are
   word chips; tap the selected one again, or Clear, to unset.
 - First-use guide (once ever, setting `todayGuideShown`, after the welcome splash closes): the first unrated bar in an
@@ -274,7 +291,7 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
   solid / dashed / dotted, with sentence legends); Bleeding and cycles (strip with bar height by flow and coral period-start
   marks, starts, cycle lengths, longest stretch without light-or-heavier bleeding, no predictions); By cycle day (one table
   per cycle overlapping the range, true cycle-day numbers, bleeding row on top, split evenly at 35 columns); Medications
-  (days taken + date runs); Notes (date, text, tags). Footer on every page: name, "Prepared on …", "Page N of M",
+  (name and dose, schedule, days logged, "AM 12 · PM 10" days, date runs; never "missed" or a percentage); Notes (date, text, tags). Footer on every page: name, "Prepared on …", "Page N of M",
   "Created with PlumAge, a personal tracking tool. Not a diagnosis."
 - **PDF:** US Letter, written by js/pdf.js with the standard fonts (no embedding), so ~40–80 KB with text selectable.
   Standard fonts only cover Western European characters: anything else becomes "?", and the screen warns first
@@ -298,10 +315,12 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
 - **Backup file (for restoring):** `PlumAge backup YYYY-MM-DD.json`: `{ app, kind: 'backup', format, schema, appVersion,
   exportedAt, scale, days: { count, from, to }, entries, settings }`. Everything: every entry (with cycle-start overrides),
   every setting and list (archived and library items too), `summaryProfile` if remembered. `appVersion` is the offline
-  cache's name (sw.js `VERSION`). Bump `BACKUP_FORMAT` only for an incompatible change.
+  cache's name (sw.js `VERSION`). Bump `BACKUP_FORMAT` only for an incompatible change. Format 2 = medication schedules;
+  a format 1 file is upgraded on import exactly like config update v6 (`upgradeFormat1`), and merges rewrite only the id
+  part of a dose token.
 - **Spreadsheet (for viewing):** `PlumAge data YYYY-MM-DD.csv`, one row per recorded day; Date, each symptom (Body then
   Feelings, archived ones only if rated), Bleeding, the bleeding detail questions that have answers, Impacts, Medications &
-  supplements, Note, Tags. Names, never ids; unrated is blank; UTF-8 mark, CRLF; text starting with = + - @ gets a ' so
+  supplements ("Magnesium (AM); Magnesium (PM); Ibuprofen"), Note, Tags. Names, never ids; unrated is blank; UTF-8 mark, CRLF; text starting with = + - @ gets a ' so
   spreadsheets don't run it.
 - **Saving:** the share sheet where it accepts the file (`navigator.canShare({ files })`), otherwise a download. Both files
   are built when Settings opens (and after list changes) so a tap can share at once (Safari needs that). A shared or
