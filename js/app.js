@@ -106,7 +106,9 @@ function show(route, { focus = true, param } = {}) {
     else tab.removeAttribute('aria-current');
   }
   const pageTitle = $(`[data-screen="${route}"]`)?.dataset.title || capitalize(route);
-  document.title = route === DEFAULT_SCREEN ? 'PlumAge' : `${pageTitle} · PlumAge`;
+  // "PlumAge · Today", "PlumAge · About"… The page's own <title> (the full description) is what link previews
+  // and search use; this only names the screen in the tab, history and the app switcher.
+  document.title = `PlumAge · ${pageTitle}`;
   onEnter[route]?.(from, param);
   syncInstallBanner().catch((err) => console.error('PlumAge: could not check the install banner', err));
   window.scrollTo(0, 0);

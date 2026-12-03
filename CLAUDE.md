@@ -38,6 +38,10 @@ calendar and trend charts, for example to bring to a doctor.
   `MIGRATIONS` (`js/config.js`), schema changes as a new `onupgradeneeded` case (`js/db.js`). Rename and convert in
   place; never drop, clear or reset user data, and never rely on people reinstalling or restoring a backup.
   (Config update v4 cleared old 0–10 test ratings before there were real users. That was a one-off; never again.)
+- **Link previews:** the static `<title>` is "PlumAge: a private perimenopause symptom tracker"; Open Graph and Twitter
+  tags in index.html use absolute URLs on the permanent address (og-image.png). Screens set `document.title` to
+  "PlumAge · <screen>" (About is "PlumAge · About"); "Why PlumAge" is only the About page's heading, never a title.
+  The bare address opens the welcome (first visit) or Today, never About.
 - Use relative paths everywhere (`./`, `css/…`) so the app works from any sub-path (e.g. GitHub Pages).
 - **The public address https://indoubidably.github.io/plumage/ is permanent** (`APP_URL` in `js/config.js`).
   Never suggest renaming the repo, changing the base path, or moving domains: users' on-device data (IndexedDB,
@@ -47,6 +51,7 @@ calendar and trend charts, for example to bring to a doctor.
 ## Layout
 
 ```
+og-image.png            Link-preview image (1200×630, logo in the middle 50% on --bg); not cached, not loaded by the app
 index.html              App shell: welcome, four tab screens + Help, About, Notes and Doctor summary sub-pages, import dialogs (<section data-screen>), tab bar
 style.html              Living style guide: colours, type, buttons, chips, cards. Review looks here first.
 css/style.css           The only stylesheet: tokens, components, app shell, breakpoints
