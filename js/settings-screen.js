@@ -116,6 +116,9 @@ class ListCard {
       'aria-describedby': this.dragHint.id,
     }, gripLines());
     handle.addEventListener('pointerdown', (e) => this.pointerStart(e, item, handle));
+    // iPhone Safari can ignore `touch-action: none` and scroll the page under the finger instead of dragging.
+    // Cancelling the touch's default here stops that; the handle is the only place this applies.
+    handle.addEventListener('touchmove', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
     handle.addEventListener('keydown', (e) => this.keyDrag(e, item, handle));
     handle.addEventListener('blur', () => { if (this.drag?.mode === 'key' && !this.drag.moving) this.cancelDrag(); });
 

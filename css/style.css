@@ -671,6 +671,7 @@ hr, .rule {
   color: var(--ink-muted);
   cursor: grab;
   touch-action: none;            /* the handle drags; the rest of the row scrolls as usual */
+  -webkit-touch-callout: none;   /* no iOS long-press menu on the handle */
   -webkit-user-select: none;
   user-select: none;
 }
