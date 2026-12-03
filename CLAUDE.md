@@ -297,7 +297,7 @@ toggle "Offline" to check offline behaviour.
   - A 48px pill: pale track `--bar-track`; the fill grows from the left to the level and steps light to dark
     (`--bar-1` … `--bar-6`: #F2C9C4, #ECB3AA, #D96F6A, #B54A57, #86304F, #5B1F4A); faint notches mark the six steps.
   - Rated: "4 · Moderate" in the bar and a grip at the end of the fill; the label rolls like a ticker (slight spring) when
-    the level changes. Unrated: a 32px grip with an arrow at the left edge and "Rate →". Number and label are always
+    the level changes. Unrated: a 32px grip with an arrow inside it at the left edge, and "Rate". Number and label are always
     shown, so colour is never the only cue.
   - Contrast: labels for levels 1–3 sit on the track just past the grip in `--bar-ink` (#3D1235, 12.6:1); levels 4–6
     sit inside the fill before the grip in `--bar-cream` (5.0 / 8.0 / 11.7:1). Plum or cream text directly on the

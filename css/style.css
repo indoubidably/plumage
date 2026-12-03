@@ -337,7 +337,7 @@ hr, .rule {
    <div class="rating-row">
      <div class="rating-head"><span class="rating-name">Hot flashes</span><button class="rating-clear">Clear</button></div>
      <div class="rating-bar" role="slider" data-level="4" data-tone="dark" style="--level:4">
-       fill · notches · "Rate →" prompt · label (rolling ticker) · grip
+       fill · notches · "Rate" prompt · label (rolling ticker) · grip
      </div>
    </div>
    Track and fills are tokens (--bar-*). Labels: levels 1–3 sit on the track just past the grip in

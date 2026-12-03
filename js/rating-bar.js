@@ -63,7 +63,7 @@ export function ratingBar({ id, name, nameExtra = null, value = null, onChange =
   for (let k = 1; k < STEPS; k++) notches.append(Object.assign(el('i'), { style: `left: ${(k * 100) / STEPS}%` }));
   const grip = el('span', 'rating-grip', { 'aria-hidden': 'true' });
   const prompt = el('span', 'rating-prompt', { 'aria-hidden': 'true' });
-  prompt.textContent = 'Rate →';
+  prompt.textContent = 'Rate'; // the arrow lives in the grip
   const label = el('span', 'rating-label', { 'aria-hidden': 'true' });
   bar.append(fill, notches, prompt, label, grip);
   row.append(head, bar);
