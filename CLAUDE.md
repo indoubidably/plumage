@@ -28,6 +28,9 @@ calendar and trend charts, for example to bring to a doctor.
   open is enough to see an update. It also re-checks for updates when the app comes back into view. Once the
   Today check-in exists, make sure nothing typed is lost to that reload (save as you go, as Settings does).
 - Use relative paths everywhere (`./`, `css/…`) so the app works from any sub-path (e.g. GitHub Pages).
+- **The public address https://indoubidably.github.io/plumage/ is permanent** (`APP_URL` in `js/config.js`).
+  Never suggest renaming the repo, changing the base path, or moving domains: users' on-device data (IndexedDB,
+  the offline cache, the installed app) is tied to this address, and a new one would start empty.
 - Mobile-first CSS. Base styles target 320px+; breakpoints at `min-width: 768px` and `1024px`.
 
 ## Layout
