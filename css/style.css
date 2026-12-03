@@ -80,6 +80,7 @@
 
   --shadow-soft: 0 1px 2px rgba(42, 30, 36, 0.05), 0 4px 16px rgba(42, 30, 36, 0.06);
   --shadow-raised: 0 2px 4px rgba(42, 30, 36, 0.06), 0 10px 28px rgba(42, 30, 36, 0.10);
+  --backdrop: rgba(42, 30, 36, 0.40);     /* behind modal dialogs */
 
   /* Type */
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
@@ -146,6 +147,7 @@
     --feather-soft: rgba(242, 201, 196, 0.10);
     --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3);
     --shadow-raised: 0 4px 20px rgba(0, 0, 0, 0.45);
+    --backdrop: rgba(0, 0, 0, 0.65);
     color-scheme: dark;
   }
 }
@@ -178,6 +180,7 @@
   --feather-soft: rgba(242, 201, 196, 0.10);
   --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-raised: 0 4px 20px rgba(0, 0, 0, 0.45);
+  --backdrop: rgba(0, 0, 0, 0.65);
   color-scheme: dark;
 }
 
@@ -1407,7 +1410,7 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
 #sum-preview-title { margin-top: var(--space-5); }
 .sum-empty { padding: var(--space-5) var(--space-4); border: 1px dashed var(--line-strong); border-radius: var(--radius); color: var(--ink-muted); text-align: center; }
 
-.sum-confirm {
+.sum-confirm, .dialog {
   max-width: min(26rem, calc(100vw - 2 * var(--gutter)));
   padding: var(--space-5);
   border: 1px solid var(--line-strong);
@@ -1416,7 +1419,7 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
   color: var(--ink);
   box-shadow: var(--shadow-raised);
 }
-.sum-confirm::backdrop { background: color-mix(in srgb, var(--brand-ink) 40%, transparent); }
+.sum-confirm::backdrop, .dialog::backdrop { background: var(--backdrop); }
 .sum-confirm p { margin: 0 0 var(--space-4); font-size: var(--text-lg); line-height: 1.45; }
 .sum-confirm-actions { display: flex; gap: var(--space-2); justify-content: flex-end; }
 .sum-confirm-actions .btn { flex: 1; }
@@ -1661,3 +1664,87 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- Links under a screen heading (Doctor summary, Notes) ---------- */
+.screen-links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: calc(-1 * var(--space-2)) 0 var(--space-5); }
+.screen-links .btn { gap: var(--space-2); }
+.screen-links .trend-summary-link { margin: 0; }
+
+/* ---------- Notes (#notes) ---------- */
+.notes-tools { display: grid; gap: var(--space-4); margin-bottom: var(--space-3); }
+.notes-search .input { width: 100%; }
+.notes-count { margin: 0 0 var(--space-3); }
+.notes-count:empty { display: none; }
+.notes-empty { padding: var(--space-5) var(--space-4); border: 1px dashed var(--line-strong); border-radius: var(--radius); color: var(--ink-muted); text-align: center; }
+.notes-empty .btn { margin-top: var(--space-2); }
+.notes-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.notes-list > li { border-bottom: 1px solid var(--line); }
+.note-item {
+  display: grid;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: var(--space-4) var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  text-decoration: none;
+}
+.note-item:hover { background: var(--feather-soft); }
+.note-item:focus-visible { outline-offset: 0; }
+.note-date { color: var(--heading); font-weight: 600; font-size: var(--text-sm); }
+.note-text { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.55; }
+.note-none { color: var(--ink-muted); font-style: italic; }
+.note-text mark { background: var(--feather); color: var(--ink); border-radius: 3px; padding: 0 1px; }
+.note-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.note-tag {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* ---------- Settings › Your data ---------- */
+.data-card + .data-card { margin-top: var(--space-4); }
+.data-help { margin: var(--space-3) 0 0; }
+.data-help:focus { outline: none; }
+#persist-ask { margin-top: var(--space-3); }
+.data-actions { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+.data-action .btn { width: 100%; }
+.data-action p { margin: var(--space-2) 0 0; }
+.data-status { margin: var(--space-3) 0 0; font-weight: 600; }
+.data-status:empty { display: none; }
+.data-status.is-error { color: var(--coral-text); }
+.file-btn { margin-top: var(--space-2); cursor: pointer; }
+.file-btn:has(+ #import-file:focus-visible) { outline: 3px solid var(--coral); outline-offset: 2px; }
+@media (min-width: 768px) { .data-actions { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- Dialogs (import) ---------- */
+.dialog { width: 100%; }
+.dialog form { margin: 0; }
+.dialog-title { margin: 0 0 var(--space-3); font-size: var(--text-h3); }
+.dialog p { margin: 0 0 var(--space-4); line-height: 1.5; }
+.dialog-facts { display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); }
+.dialog-facts div { display: grid; grid-template-columns: minmax(7rem, auto) 1fr; gap: var(--space-3); }
+.dialog-facts dt { color: var(--ink-muted); font-size: var(--text-sm); padding-top: 2px; }
+.dialog-facts dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 359.98px) {
+  .dialog { padding: var(--space-4); }
+  .dialog-facts div { grid-template-columns: 1fr; gap: 0; }
+}
+.dialog-choices { display: grid; gap: var(--space-2); }
+.dialog-choice { flex-direction: column; align-items: flex-start; gap: 2px; height: auto; padding-block: var(--space-3); text-align: left; white-space: normal; }
+.dialog-choice .small { font-weight: 400; color: var(--ink-muted); }
+.dialog-actions { display: flex; gap: var(--space-2); }
+.dialog-actions .btn { flex: 1; }
+
+/* ---------- Today banners (backup reminder) ---------- */
+.today-banners:empty { display: none; }
+.banner {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--feather-soft);
+}
+.banner-text { margin: 0 0 var(--space-3); }
+.banner-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

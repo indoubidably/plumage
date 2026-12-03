@@ -5,6 +5,7 @@ import {
   getLibraryOn, setLibraryItem,
   getBleedingFields, setBleedingField, cleanName,
 } from './config.js';
+import { dataChanged } from './data-screen.js';
 
 /* ---------- Tiny DOM helper ---------- */
 function h(tag, attrs = {}, ...children) {
@@ -537,8 +538,8 @@ export async function showSettings() {
     let listCards = [];
     const libraryLists = new Set(LIBRARY.map((g) => g.list));
     // Keep the library and its target lists in step when either changes.
-    const onListChange = (key) => { if (libraryLists.has(key)) library.load(); };
-    const onLibraryChange = (key) => listCards.find((c) => c.def.key === key)?.load();
+    const onListChange = (key) => { if (libraryLists.has(key)) library.load(); dataChanged(); };
+    const onLibraryChange = (key) => { listCards.find((c) => c.def.key === key)?.load(); dataChanged(); };
 
     listCards = LISTS.map((def) => new ListCard(def, onListChange));
     library = new LibraryCard(onLibraryChange);

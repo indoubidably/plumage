@@ -33,10 +33,10 @@ calendar and trend charts, for example to bring to a doctor.
 ## Layout
 
 ```
-index.html              App shell: splash, four tab screens + Help, About and Doctor summary sub-pages (<section data-screen>), tab bar
+index.html              App shell: splash, four tab screens + Help, About, Notes and Doctor summary sub-pages, import dialogs (<section data-screen>), tab bar
 style.html              Living style guide: colours, type, buttons, chips, cards. Review looks here first.
 css/style.css           The only stylesheet: tokens, components, app shell, breakpoints
-js/app.js               Boot: first-run splash, hash router (#today #calendar #trends #summary #settings #help #about), SW registration
+js/app.js               Boot: first-run splash, hash router (#today #calendar #trends #summary #notes #settings #help #about), SW registration
 js/db.js                IndexedDB data layer (the only code that touches storage)
 js/config.js            Tracked lists (symptoms, feelings, impacts, meds, tags) and bleeding toggles
 js/settings-screen.js   Settings screen UI
@@ -47,6 +47,10 @@ js/rating-bar.js        The rating bar: the one control for editing any 1–6 ra
 js/cycles.js            Cycle logic (pure): start detection, manual overrides, lengths, min/max/median
 js/calendar-screen.js   Calendar: cycle summary, cycle-history bars, month view (#calendar or #calendar/YYYY-MM)
 js/trends-screen.js     Trends: range picker, line chart / heatmap (hand-built SVG + table), comparison table
+js/notes-screen.js      Notes (#notes, from Calendar and Trends): search notes and tags, filter by tag, open a day
+js/backup.js            Backup file (JSON) and spreadsheet (CSV) export, import validation + merge, backup reminder rule, share-or-download
+js/data-screen.js       Settings › Your data: storage protection, last backup, Export and Import cards (dialogs)
+js/today-banners.js     Today's gentle banners (backup reminder)
 js/summary-screen.js    Doctor summary (#summary, from Trends): setup form, HTML preview, Share / Download PDF / Print
 js/summary-data.js      Doctor summary model (pure): ranges, overview, heatmap, cycles, by-cycle-day, meds, notes, text
 js/summary-draw.js      Doctor summary charts, drawn through one painter API for both SVG (preview) and PDF
@@ -61,6 +65,7 @@ logo.png, icon.png      Original brand artwork (sources; not loaded by the app)
 tests/db.html           Data-layer tests; open in a browser (uses a throwaway "plumage-test" DB)
 tests/cycles.html       Cycle logic tests (pure functions, no storage)
 tests/trends.html       Trends calculations: ranges, medians, default symptoms, change words, by-cycle availability
+tests/backup.html       Backup/CSV/merge/validation/reminder rules, notes search, a real backup round trip (throwaway DB)
 tests/summary.html      Doctor summary model and PDF structure (pages, footer, xref, encoding)
 tests/config.html       Settings-list, migration, symptom library and support-card rule tests (same throwaway DB)
 ```
@@ -99,6 +104,8 @@ Database `plumage`, version 1:
 - `settings`, keyPath `key`: `{ key, value }`. Current keys:
   - `summaryProfile`: `{ name, dob }` for the Doctor summary, only while "Remember on this device" is on (never "Prepared for").
   - `onboardedAt`: ISO time the first-run splash was dismissed.
+  - `lastBackupAt`: ISO time of the last backup file saved or shared (a restored backup counts). `backupReminderSnoozedUntil`:
+    "Not now" on Today's reminder. Both describe the device, so they are never put in a backup or merged (`DEVICE_ONLY`).
   - `list.body`, `list.feelings`, `list.impacts`, `list.meds`, `list.tags`: ordered arrays of
     `{ id, name, archived, support?, library? }`. Defaults are seeded on first read (`js/config.js`). **Items are never deleted, only
     archived, and `id` never changes**, so daily entries must store item *ids*, not names.
@@ -261,6 +268,43 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
   `navigator.share({ files })`. Download PDF and Print are always there (Download is primary when sharing isn't). Print
   uses the preview with print CSS; page footers there come from `@page` margin boxes (Chrome/Edge/Firefox; Safari prints
   without them; the PDF always has them).
+
+## Notes (`#notes`, linked from Calendar and Trends)
+
+- Every day with a note or tags, newest first: date, note (line breaks kept), tags; a tags-only day says "No note".
+  Each row is a link to `#today/YYYY-MM-DD`. Back goes to whichever screen the link was on (Calendar or Trends).
+- Search (visible label) matches note text and tag names, ignoring case and accents; every word must match; matches are
+  `<mark>`ed. "Filter by tag" radio chips (All + tags in use). A live count ("1 of 3 days match.").
+
+## Your data: backups, export, import (`js/backup.js`, `js/data-screen.js`)
+
+- **Backup file (for restoring):** `PlumAge backup YYYY-MM-DD.json`: `{ app, kind: 'backup', format, schema, appVersion,
+  exportedAt, scale, days: { count, from, to }, entries, settings }`. Everything: every entry (with cycle-start overrides),
+  every setting and list (archived and library items too), `summaryProfile` if remembered. `appVersion` is the offline
+  cache's name (sw.js `VERSION`). Bump `BACKUP_FORMAT` only for an incompatible change.
+- **Spreadsheet (for viewing):** `PlumAge data YYYY-MM-DD.csv`, one row per recorded day; Date, each symptom (Body then
+  Feelings, archived ones only if rated), Bleeding, the bleeding detail questions that have answers, Impacts, Medications &
+  supplements, Note, Tags. Names, never ids; unrated is blank; UTF-8 mark, CRLF; text starting with = + - @ gets a ' so
+  spreadsheets don't run it.
+- **Saving:** the share sheet where it accepts the file (`navigator.canShare({ files })`), otherwise a download. Both files
+  are built when Settings opens (and after list changes) so a tap can share at once (Safari needs that). A shared or
+  downloaded backup sets `lastBackupAt`; a cancelled share doesn't.
+- **Import:** a file input labelled "Choose a backup file". `parseBackup` rejects anything that isn't a PlumAge backup
+  (clear message), newer formats ("update first"), and damaged files (bad or duplicate dates): nothing is partly imported.
+  A modal dialog shows the file, date made, range, day count and what else it holds, plus how many days are on the device,
+  then **Merge** (a day only in the backup is added; a day in both keeps the more recently changed entry; device lists
+  and settings win, missing list items are added and same-name items are matched, rewriting the backup's ids) or
+  **Replace everything on this device** (asks again in a second dialog). After importing, the page reloads and shows
+  what happened.
+- **Reminder:** on Today, when there are 7+ recorded days and 30+ days since `lastBackupAt` (or since `onboardedAt`, if
+  never): "It's been a while since your last backup. Your data lives only on this device." with "Back up now"
+  (`#settings/backup`: scrolls to and focuses the Backup button) and "Not now" (hides it for 7 days). Calm feather card,
+  no alert role.
+- **Storage protection:** `saveEntry` asks for `navigator.storage.persist()` once per session after the first save (not at
+  the splash). Settings shows "Protected from clean-up": Yes / Not yet (with a "Turn on protection" button) / Not
+  available, with a short explanation of what it means.
+- Dialogs are native `<dialog>` with `showModal()` (`.dialog`): focus starts on Cancel, Escape cancels, the backdrop uses
+  `--backdrop`.
 
 ## Running locally
 

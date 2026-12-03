@@ -31,6 +31,29 @@
     </div>
   </div>
 
+  <!-- Import confirmations: native modal dialogs (focus stays inside, Escape cancels). -->
+  <dialog class="dialog" id="import-dialog" aria-labelledby="import-dialog-title">
+    <form method="dialog">
+      <h2 class="dialog-title" id="import-dialog-title">Restore this backup?</h2>
+      <dl class="dialog-facts" id="import-summary"></dl>
+      <div class="dialog-choices">
+        <button class="btn btn-secondary dialog-choice" value="merge"><span>Merge</span><span class="small" id="merge-hint">Keep the newer entry when the same day exists in both</span></button>
+        <button class="btn btn-secondary dialog-choice" value="replace"><span>Replace everything on this device</span><span class="small" id="replace-hint">Asks you to confirm first</span></button>
+        <button class="btn btn-quiet" value="cancel" autofocus>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="dialog" id="replace-dialog" aria-labelledby="replace-dialog-title" aria-describedby="replace-dialog-text">
+    <form method="dialog">
+      <h2 class="dialog-title" id="replace-dialog-title">Replace everything?</h2>
+      <p id="replace-dialog-text">This deletes the <span id="replace-count"></span>, lists and settings on this device and puts the backup's in their place. It can't be undone. If you're not sure, cancel and save a backup of this device first.</p>
+      <div class="dialog-actions">
+        <button class="btn btn-secondary" value="cancel" autofocus>Cancel</button>
+        <button class="btn btn-primary" value="replace">Replace everything</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="app" id="app">
     <nav class="tabbar" aria-label="Main">
       <div class="rail-logo"><img src="img/logo-800.png" alt="PlumAge" width="800" height="400"></div>
@@ -61,6 +84,7 @@
             <a class="btn btn-quiet" id="today-jump" href="#today" hidden>Back to today</a>
           </div>
         </header>
+        <div class="today-banners" id="today-banners"></div>
 
         <div class="date-bar" role="group" aria-label="Choose a day">
           <button class="btn btn-secondary icon-btn" id="day-prev" type="button" aria-label="Previous day">
@@ -83,6 +107,9 @@
           <span class="eyebrow">Look back</span>
           <h1 id="h-calendar" tabindex="-1">Calendar</h1>
         </header>
+        <div class="screen-links">
+          <a class="btn btn-secondary" href="#notes"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M9 9h6"/><path d="M9 13h6"/><path d="M9 17h3"/></svg> Notes</a>
+        </div>
         <div class="cycle-summary" id="cycle-summary"></div>
 
         <section class="cal" aria-labelledby="cal-title">
@@ -120,10 +147,13 @@
           <span class="eyebrow">Patterns</span>
           <h1 id="h-trends" tabindex="-1">Trends</h1>
         </header>
+        <div class="screen-links">
         <a class="btn btn-secondary trend-summary-link" href="#summary">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M10 12h5"/><path d="M10 16h5"/><path d="M14 3v4h4"/></svg>
           Doctor summary
         </a>
+        <a class="btn btn-secondary" href="#notes"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M9 9h6"/><path d="M9 13h6"/><path d="M9 17h3"/></svg> Notes</a>
+        </div>
         <div class="trend-controls" id="trend-controls"></div>
         <p class="trend-range-label muted" id="trend-range-label"></p>
         <div class="trend-chart" id="trend-chart"></div>
@@ -203,6 +233,27 @@
         </dialog>
       </section>
 
+      <section class="screen" data-screen="notes" data-parent="calendar" data-title="Notes" aria-labelledby="h-notes" hidden>
+        <header class="screen-header">
+          <a class="back-link" id="notes-back" href="#calendar"><span aria-hidden="true">‹</span> <span id="notes-back-label">Calendar</span></a>
+          <h1 id="h-notes" tabindex="-1">Notes</h1>
+          <p class="muted">Every day you wrote a note or added tags, newest first. Tap one to open that day.</p>
+        </header>
+        <div class="notes-tools">
+          <div class="notes-search">
+            <label class="field-label" for="notes-search">Search notes and tags</label>
+            <input class="input" id="notes-search" type="search" autocomplete="off" enterkeyhint="search" spellcheck="false">
+          </div>
+          <fieldset class="trend-seg notes-tag-filter" id="notes-tag-filter" hidden>
+            <legend class="trend-seg-legend">Filter by tag</legend>
+            <div class="trend-seg-options" id="notes-tag-options"></div>
+          </fieldset>
+        </div>
+        <p class="small muted notes-count" id="notes-count" role="status"></p>
+        <p class="notes-empty" id="notes-empty" hidden></p>
+        <ol class="notes-list" id="notes-list"></ol>
+      </section>
+
       <section class="screen" data-screen="settings" aria-labelledby="h-settings" hidden>
         <header class="screen-header">
           <span class="eyebrow">Your notebook</span>
@@ -231,18 +282,42 @@
 
         <div class="settings-group">
           <span class="eyebrow">Privacy</span>
-          <div class="card">
-            <h2 class="card-title">Your data</h2>
+          <section class="card data-card" aria-labelledby="data-title">
+            <h2 class="card-title" id="data-title">Your data</h2>
             <ul class="list">
               <li><span>Days recorded</span><span class="muted" id="stat-entries">—</span></li>
               <li><span>Stored</span><span class="muted">On this device only</span></li>
               <li><span>Protected from clean-up</span><span class="muted" id="stat-persist">—</span></li>
               <li><span>Works offline</span><span class="muted" id="stat-offline">—</span></li>
+              <li><span>Last backup</span><span class="muted" id="stat-backup">—</span></li>
             </ul>
-          </div>
-          <div class="placeholder">
-            <p>Reminders, export and import will live here.</p>
-          </div>
+            <p class="small muted data-help" id="persist-help" tabindex="-1"></p>
+            <button class="btn btn-secondary" id="persist-ask" type="button" hidden>Turn on protection</button>
+          </section>
+
+          <section class="card data-card" aria-labelledby="export-title">
+            <h2 class="card-title" id="export-title">Export</h2>
+            <p class="muted">Your data lives only on this device. Save a copy somewhere safe<span id="export-share-note">, such as Files, iCloud Drive or an email to yourself</span>.</p>
+            <div class="data-actions">
+              <div class="data-action">
+                <button class="btn btn-primary" id="export-backup" type="button" aria-describedby="export-backup-hint">Backup file (for restoring)</button>
+                <p class="small muted" id="export-backup-hint">Everything, in one file PlumAge can restore from: every day, your lists (archived items too) and settings.</p>
+              </div>
+              <div class="data-action">
+                <button class="btn btn-secondary" id="export-csv" type="button" aria-describedby="export-csv-hint">Spreadsheet (for viewing)</button>
+                <p class="small muted" id="export-csv-hint">One row per day, one column per symptom (1–6; blank means not rated). Opens in Numbers, Excel or Google Sheets. Can't be restored from.</p>
+              </div>
+            </div>
+            <p class="small data-status" id="export-status" role="status"></p>
+          </section>
+
+          <section class="card data-card" aria-labelledby="import-title">
+            <h2 class="card-title" id="import-title">Import</h2>
+            <p class="muted">Restore from a PlumAge backup file, for example on a new phone. You'll see what's in it before anything changes.</p>
+            <label class="btn btn-secondary file-btn" for="import-file">Choose a backup file</label>
+            <input class="visually-hidden" id="import-file" type="file" accept=".json,application/json">
+            <p class="small data-status" id="import-status" role="status"></p>
+          </section>
         </div>
 
         <div class="settings-group">

@@ -349,6 +349,36 @@
     </div>
   </section>
 
+  <section>
+    <span class="eyebrow">15 · Notes, backups and dialogs</span>
+    <h2>Notes list, Your data, backup reminder, confirmation dialog</h2>
+    <p class="muted">Notes rows are whole links (date in plum, the note, tags as outlined pills; search matches are marked in feather). The backup reminder is a calm feather card, never an alert. Confirmations are native modal dialogs: focus starts on Cancel and stays inside.</p>
+    <div style="max-width:36rem">
+      <ol class="notes-list">
+        <li><a class="note-item" href="#"><span class="note-date">Monday, November 30, 2026</span><span class="note-text"><mark>Café</mark> with Sam, felt calm</span><span class="note-tags"><span class="note-tag">Stress</span></span></a></li>
+        <li><a class="note-item" href="#"><span class="note-date">Friday, November 27, 2026</span><span class="note-text note-none">No note</span><span class="note-tags"><span class="note-tag">Travel</span></span></a></li>
+      </ol>
+      <div class="today-banners" style="margin-top:var(--space-5)"><section class="banner" aria-label="Example reminder"><p class="banner-text">It's been a while since your last backup. Your data lives only on this device.</p><div class="banner-actions"><a class="btn btn-primary" href="#">Back up now</a><button class="btn btn-quiet" type="button">Not now</button></div></section></div>
+      <section class="card data-card" aria-label="Example export card">
+        <h3 class="card-title">Export</h3>
+        <div class="data-actions">
+          <div class="data-action"><button class="btn btn-primary" type="button">Backup file (for restoring)</button><p class="small muted">Everything, in one file PlumAge can restore from.</p></div>
+          <div class="data-action"><button class="btn btn-secondary" type="button">Spreadsheet (for viewing)</button><p class="small muted">One row per day, one column per symptom.</p></div>
+        </div>
+        <p class="small data-status">Saved PlumAge backup 2026-12-02.json to your downloads.</p>
+      </section>
+      <div class="dialog" style="position:static;display:block;margin:var(--space-5) 0" aria-label="Example dialog">
+        <h3 class="dialog-title">Restore this backup?</h3>
+        <dl class="dialog-facts"><div><dt>Covers</dt><dd>March 3, 2026 to December 2, 2026</dd></div><div><dt>Days recorded</dt><dd>143</dd></div></dl>
+        <div class="dialog-choices">
+          <button class="btn btn-secondary dialog-choice" type="button"><span>Merge</span><span class="small">Keep the newer entry when the same day exists in both</span></button>
+          <button class="btn btn-secondary dialog-choice" type="button"><span>Replace everything on this device</span><span class="small">Asks you to confirm first</span></button>
+          <button class="btn btn-quiet" type="button">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
 </main>
 <script type="module">
   import { ratingBar } from './js/rating-bar.js';

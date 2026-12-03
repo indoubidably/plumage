@@ -1,13 +1,16 @@
 /* PlumAge — app shell: first-run splash, hash router, service worker. */
-import { getSetting, setSetting, countEntries, requestPersistence } from './db.js';
+import { getSetting, setSetting } from './db.js';
 import { showSettings } from './settings-screen.js';
 import { crisisResources } from './support.js';
 import { showToday, leaveToday } from './today-screen.js';
 import { showCalendar } from './calendar-screen.js';
 import { showTrends } from './trends-screen.js';
 import { showSummary } from './summary-screen.js';
+import { showNotes } from './notes-screen.js';
+import { showDataCard } from './data-screen.js';
+import { syncTodayBanners } from './today-banners.js';
 
-const SCREENS = ['today', 'calendar', 'trends', 'summary', 'settings', 'help', 'about'];
+const SCREENS = ['today', 'calendar', 'trends', 'summary', 'notes', 'settings', 'help', 'about'];
 const DEFAULT_SCREEN = 'today';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -24,6 +27,7 @@ function currentRoute() {
 const onEnter = {
   today(from, param) {
     showToday(param).catch((err) => console.error('PlumAge: could not load the day', err));
+    syncTodayBanners().catch((err) => console.error('PlumAge: could not check reminders', err));
   },
   calendar(from, param) {
     showCalendar(param).catch((err) => console.error('PlumAge: could not load the calendar', err));
@@ -33,6 +37,13 @@ const onEnter = {
   },
   summary() {
     showSummary().catch((err) => console.error('PlumAge: could not load the doctor summary', err));
+  },
+  notes() {
+    // Back goes to the screen the Notes link was on (kept while visiting a day from the list).
+    const parent = $('[data-screen="notes"]').dataset.parent;
+    $('#notes-back').setAttribute('href', `#${parent}`);
+    $('#notes-back-label').textContent = capitalize(parent);
+    showNotes().catch((err) => console.error('PlumAge: could not load notes', err));
   },
   help() {
     const slot = $('#help-resources');
@@ -44,16 +55,9 @@ const onEnter = {
     $('#about-back').setAttribute('href', `#${back}`);
     $('#about-back-label').textContent = capitalize(back);
   },
-  async settings() {
+  settings(from, param) {
     showSettings().catch((err) => console.error('PlumAge: could not load settings', err));
-    try {
-      $('#stat-entries').textContent = String(await countEntries());
-    } catch {
-      $('#stat-entries').textContent = 'Unavailable';
-    }
-    const persisted = navigator.storage?.persisted ? await navigator.storage.persisted() : false;
-    $('#stat-persist').textContent = persisted ? 'Yes' : 'Not yet';
-    $('#stat-offline').textContent = navigator.serviceWorker?.controller ? 'Ready' : 'Preparing…';
+    showDataCard(param).catch((err) => console.error('PlumAge: could not load your data', err));
   },
 };
 
@@ -63,6 +67,7 @@ function show(route, { focus = true, param } = {}) {
   const from = previousRoute;
   previousRoute = route;
   if (from === 'today' && route !== 'today') leaveToday();
+  if (route === 'notes' && (from === 'calendar' || from === 'trends')) $('[data-screen="notes"]').dataset.parent = from;
   for (const section of $$('[data-screen]')) {
     section.hidden = section.dataset.screen !== route;
   }
@@ -107,7 +112,6 @@ async function maybeShowSplash() {
   } catch (err) {
     console.error('PlumAge: could not save first-run flag', err);
   }
-  requestPersistence().catch(() => {});
   splash.hidden = true;
   app.inert = false;
   location.hash = `#${DEFAULT_SCREEN}`;

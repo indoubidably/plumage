@@ -10,7 +10,7 @@
  */
 
 let DB_NAME = 'plumage';
-const DB_VERSION = 1;
+export const DB_VERSION = 1;
 export const STORES = Object.freeze({ entries: 'entries', settings: 'settings' });
 
 let dbPromise = null;
@@ -121,7 +121,7 @@ export async function saveEntry(date, fields = {}) {
     for (const k of Object.keys(record)) if (record[k] === undefined) delete record[k];
     await req(s.put(record));
     return record;
-  });
+  }).then((record) => { persistAfterFirstSave(); return record; });
 }
 
 export async function deleteEntry(date) {
@@ -208,4 +208,18 @@ export async function requestPersistence() {
   if (!navigator.storage || !navigator.storage.persist) return false;
   if (await navigator.storage.persisted()) return true;
   return navigator.storage.persist();
+}
+
+/** Once per session, after an entry is first saved: ask for persistent storage (only worth it once there's data). */
+let persistAsked = false;
+function persistAfterFirstSave() {
+  if (persistAsked) return;
+  persistAsked = true;
+  requestPersistence().catch(() => {});
+}
+
+/** 'yes' | 'no' | 'unsupported': whether the browser has agreed not to clear PlumAge's data. */
+export async function storageProtection() {
+  if (!navigator.storage?.persisted) return 'unsupported';
+  try { return (await navigator.storage.persisted()) ? 'yes' : 'no'; } catch { return 'unsupported'; }
 }
