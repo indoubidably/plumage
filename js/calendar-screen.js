@@ -1,6 +1,7 @@
 /* PlumAge — Calendar: cycle summary, cycle-length history and a month view. Read-only; tap a day to open it in Today. */
-import { getEntries, toDateKey } from './db.js';
-import { summarizeCycles, addDays } from './cycles.js';
+import { getEntries, getEntry, saveEntry, deleteEntry, toDateKey } from './db.js';
+import { summarizeCycles, addDays, daysBetween } from './cycles.js';
+import { isEmptyEntry } from './entry.js';
 
 /* ---------- Helpers ---------- */
 function h(tag, attrs = {}, ...children) {
@@ -141,6 +142,7 @@ function dayLabel(key) {
   const src = data.startSource.get(key);
   if (src) parts.push(src === 'manual' ? 'period start, marked by you' : 'period start');
   if (key === data.today) parts.push('today');
+  if (inSel(key)) parts.push('selected');
   return parts.join(', ');
 }
 
@@ -153,8 +155,10 @@ function dayCell(key) {
     return h('div', { role: 'gridcell', class: 'cal-cell' }, h('span', { class: 'cal-day is-future' }, mark));
   }
   const hasNote = typeof e?.note === 'string' && e.note.trim() !== '';
+  const r = range();
+  const selCls = inSel(key) ? ` is-selected${key === r[0] ? ' is-sel-start' : ''}${key === r[1] ? ' is-sel-end' : ''}` : '';
   const btn = h('button', {
-    type: 'button', class: `cal-day${key === data.today ? ' is-today' : ''}${e ? ' has-entry' : ''}`,
+    type: 'button', class: `cal-day${key === data.today ? ' is-today' : ''}${e ? ' has-entry' : ''}${selCls}`,
     'data-date': key, 'aria-label': dayLabel(key), tabindex: key === focusKey ? '0' : '-1',
     'aria-current': key === data.today ? 'date' : null,
   },
@@ -162,7 +166,7 @@ function dayCell(key) {
   e ? h('span', { class: 'cal-dot', 'aria-hidden': 'true' }) : null,
   hasNote ? svg(NOTE, 'cal-note') : null,
   data.startSource.has(key) ? svg(FLAG, 'cal-start') : null);
-  return h('div', { role: 'gridcell', class: 'cal-cell' }, btn);
+  return h('div', { role: 'gridcell', class: 'cal-cell', 'aria-selected': sel ? String(inSel(key)) : null }, btn);
 }
 
 function renderMonth({ focus = false } = {}) {
@@ -189,6 +193,7 @@ function renderMonth({ focus = false } = {}) {
   const rows = [];
   for (let i = 0; i < cells.length; i += 7) rows.push(h('div', { role: 'row', class: 'cal-row' }, cells.slice(i, i + 7)));
 
+  $('#cal-grid').classList.toggle('is-selecting', !!sel);
   $('#cal-grid').replaceChildren(h('div', { role: 'row', class: 'cal-row cal-head-row' }, weekdays), ...rows);
   if (focus) $(`#cal-grid [data-date="${focusKey}"]`)?.focus();
 
@@ -223,12 +228,14 @@ function wire() {
   grid.addEventListener('click', (e) => {
     const btn = e.target.closest('.cal-day[data-date]');
     if (!btn) return;
+    if (sel) { pickDay(btn.dataset.date); return; }
     location.hash = btn.dataset.date === data.today ? '#today' : `#today/${btn.dataset.date}`;
   });
   grid.addEventListener('keydown', (e) => {
     const btn = e.target.closest('.cal-day[data-date]');
     if (!btn) return;
     const k = btn.dataset.date;
+    if (e.key === 'Escape' && sel) { e.preventDefault(); stopSelecting(); return; }
     const dow = (parseKey(k).getDay() - firstWeekday() % 7 + 7) % 7;
     const moves = {
       ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -dow, End: 6 - dow,
@@ -245,6 +252,9 @@ function wire() {
     e.preventDefault();
     moveTo(target);
   });
+  $('#log-start').addEventListener('click', startSelecting);
+  $('#log-cancel').addEventListener('click', () => stopSelecting());
+  $('#cal-undo').addEventListener('click', doUndo);
   // Keep the roving tabindex on whichever day was focused last.
   grid.addEventListener('focusin', (e) => {
     const btn = e.target.closest('.cal-day[data-date]');
@@ -275,6 +285,17 @@ export async function showCalendar(param) {
   const today = toDateKey(new Date());
   if (/^\d{4}-\d{2}$/.test(param || '') && param <= monthKey(today)) month = param;
   else if (!month || month > monthKey(today)) month = monthKey(today);
+  sel = null; // a half-finished selection doesn't survive leaving the screen
+  closePanel();
+  $('#log-start').hidden = false;
+  $('#cal-select').hidden = true;
+  await loadData();
+  renderLegend();
+}
+
+/** Reads every entry and recalculates cycles, then redraws the summary and the month. */
+async function loadData() {
+  const today = toDateKey(new Date());
   const entries = await getEntries();
   const summary = summarizeCycles(entries, today);
   data = {
@@ -284,5 +305,219 @@ export async function showCalendar(param) {
   };
   renderSummary();
   renderMonth();
-  renderLegend();
+}
+
+/* ---------- Log a period: pick a range, set flow per day, save, undo ---------- */
+
+const MAX_LOG_DAYS = 14;
+const DEFAULT_FLOW = 'medium';
+const FLOWS = [
+  { value: 'spotting', label: 'Spotting' }, { value: 'light', label: 'Light' },
+  { value: 'medium', label: 'Medium' }, { value: 'heavy', label: 'Heavy' },
+];
+const FLOW_WORDS = { none: 'no bleeding', spotting: 'spotting', light: 'light', medium: 'medium', heavy: 'heavy' };
+let sel = null;    // { start, end } while choosing days (keys or null)
+let undo = null;   // { changes: [{ date, before }], timer }
+
+const longDay = (k) => fmt(k, { month: 'long', day: 'numeric' });
+function range() {
+  if (!sel?.start) return null;
+  const end = sel.end || sel.start;
+  return sel.start <= end ? [sel.start, end] : [end, sel.start];
+}
+function inSel(k) { const r = range(); return !!r && k >= r[0] && k <= r[1]; }
+function announce(text) {
+  const live = $('#cal-live');
+  live.textContent = '';
+  setTimeout(() => { live.textContent = text; }, 50); // re-announce even if the text repeats
+}
+const setHint = (text) => { $('#cal-select-hint').textContent = text; };
+
+function startSelecting() {
+  hideUndo();
+  closePanel();
+  sel = { start: null, end: null };
+  $('#log-start').hidden = true;
+  $('#cal-select').hidden = false;
+  setHint('Tap the first day, then the last day.');
+  announce('Choose days to log. Tap the first day, then the last day. With a keyboard, arrow keys move and Enter selects.');
+  renderMonth({ focus: true });
+}
+
+function stopSelecting({ focus = true } = {}) {
+  sel = null;
+  closePanel();
+  $('#log-start').hidden = false;
+  $('#cal-select').hidden = true;
+  renderMonth();
+  if (focus) $('#log-start').focus();
+}
+
+function pickDay(key) {
+  if (!sel.start || sel.end) { // first day (or starting again after a range)
+    closePanel();
+    sel = { start: key, end: null };
+    setHint(`First day: ${longDay(key)}. Now tap the last day.`);
+    announce(`First day ${longDay(key)}. Now choose the last day.`);
+    renderMonth({ focus: true });
+    return;
+  }
+  const [a, b] = sel.start <= key ? [sel.start, key] : [key, sel.start];
+  const n = daysBetween(a, b) + 1;
+  if (n > MAX_LOG_DAYS) {
+    const msg = `That's ${n} days. You can log up to ${MAX_LOG_DAYS} at a time: choose a last day closer to ${longDay(sel.start)}.`;
+    setHint(msg);
+    announce(msg);
+    return;
+  }
+  sel = { start: a, end: b };
+  const msg = n === 1 ? `${longDay(a)} selected, 1 day.` : `${longDay(a)} to ${longDay(b)} selected, ${n} days.`;
+  setHint(msg);
+  announce(msg);
+  renderMonth();
+  openPanel(a, b);
+}
+
+function closePanel() { $('#log-panel').replaceChildren(); }
+
+function openPanel(a, b) {
+  const n = daysBetween(a, b) + 1;
+  const rows = Array.from({ length: n }, (_, i) => {
+    const date = addDays(a, i);
+    const before = data.byDate.get(date)?.bleeding ?? null;
+    return { date, before, logged: before != null, value: before ?? DEFAULT_FLOW };
+  });
+  const loggedCount = rows.filter((r) => r.logged).length;
+
+  const setRow = (row, v) => {
+    row.value = v;
+    row.inputs.forEach((i) => { i.checked = i.value === v; });
+    updateTag(row);
+  };
+  function updateTag(row) {
+    row.li.classList.toggle('is-changed', row.logged && row.value !== row.before);
+    if (!row.logged) { row.tag.textContent = ''; return; }
+    row.tag.textContent = row.value === row.before
+      ? `Already logged${row.before === 'none' ? ': no bleeding' : ''}`
+      : `Was ${FLOW_WORDS[row.before]}`;
+  }
+
+  const list = h('ol', { class: 'log-days' }, rows.map((row) => {
+    row.tag = h('span', { class: 'log-day-tag' });
+    const long = fmt(row.date, { weekday: 'long', month: 'long', day: 'numeric' });
+    row.inputs = FLOWS.map((f) => {
+      const input = h('input', { type: 'radio', name: `log-${row.date}`, value: f.value, 'aria-label': `${long}, ${f.label.toLowerCase()}` });
+      input.checked = row.value === f.value;
+      input.addEventListener('change', () => { if (input.checked) { row.value = f.value; updateTag(row); } });
+      return input;
+    });
+    row.li = h('li', { class: 'log-day-item' },
+      h('fieldset', { class: 'log-day' },
+        h('legend', { class: 'log-day-head' },
+          h('span', { class: 'log-day-date', text: fmt(row.date, { weekday: 'short', month: 'short', day: 'numeric' }) }), row.tag),
+        h('div', { class: 'log-flow' }, row.inputs.map((input, i) => h('label', { class: 'chip' }, input, h('span', { text: FLOWS[i].label }))))));
+    updateTag(row);
+    return row.li;
+  }));
+
+  const setAll = h('div', { class: 'log-all', role: 'group', 'aria-labelledby': 'log-all-label' },
+    h('span', { class: 'log-all-label', id: 'log-all-label', text: 'Set all to' }),
+    h('div', { class: 'log-flow' }, FLOWS.map((f) => h('button', {
+      type: 'button', class: 'btn btn-secondary log-all-btn', 'aria-label': `Set all ${n === 1 ? '' : `${n} `}days to ${f.label.toLowerCase()}`,
+      onclick: () => {
+        rows.forEach((r) => setRow(r, f.value));
+        const changing = rows.filter((r) => r.logged && r.before !== f.value).length;
+        announce(`All ${n === 1 ? '' : `${n} `}days set to ${f.label.toLowerCase()}.${changing ? ` ${changing === 1 ? '1 day' : `${changing} days`} already logged will change when you save.` : ''}`);
+      },
+    }, f.label))));
+
+  const title = h('h2', { class: 'log-title', id: 'log-title', tabindex: '-1', text: `Log ${n === 1 ? '1 day' : `${n} days`}` });
+  const save = h('button', { type: 'button', class: 'btn btn-primary', id: 'log-save', onclick: () => saveRows(rows, save) }, 'Save');
+  const panel = h('section', { class: 'card log-panel', 'aria-labelledby': 'log-title' },
+    title,
+    h('p', { class: 'small muted log-range' },
+      n === 1 ? fmt(a, { weekday: 'long', month: 'long', day: 'numeric' }) : `${fmt(a, { month: 'long', day: 'numeric' })} to ${fmt(b, { month: 'long', day: 'numeric' })}`,
+      loggedCount ? `. ${loggedCount === 1 ? '1 day is' : `${loggedCount} days are`} already logged and won't change unless you change ${loggedCount === 1 ? 'it' : 'them'}.` : '.'),
+    setAll,
+    list,
+    h('div', { class: 'log-actions' }, save,
+      h('button', { type: 'button', class: 'btn btn-secondary', onclick: () => stopSelecting() }, 'Cancel')));
+  panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); stopSelecting(); } });
+  $('#log-panel').replaceChildren(panel);
+  title.focus({ preventScroll: true });
+  panel.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+async function saveRows(rows, btn) {
+  btn.disabled = true;
+  const changed = rows.filter((r) => r.value !== r.before && FLOW_WORDS[r.value]);
+  const changes = [];
+  try {
+    for (const r of changed) {
+      changes.push({ date: r.date, before: await getEntry(r.date) });
+      await saveEntry(r.date, { bleeding: r.value });
+    }
+  } catch (err) {
+    console.error('PlumAge: could not log the period', err);
+    btn.disabled = false;
+    announce("Couldn't save. Please try again.");
+    return;
+  }
+  sel = null;
+  closePanel();
+  $('#log-start').hidden = false;
+  $('#cal-select').hidden = true;
+  await loadData(); // cycles recalculate at once
+  if (!changes.length) {
+    announce('Nothing changed: those days were already logged.');
+    $('#log-start').focus();
+    return;
+  }
+  showUndo(changes);
+}
+
+function showUndo(changes) {
+  hideUndo();
+  const n = changes.length;
+  const text = `Logged ${n === 1 ? '1 day' : `${n} days`}.`;
+  $('#cal-toast-text').textContent = text;
+  const toast = $('#cal-toast');
+  toast.hidden = false;
+  announce(`${text} Undo is available for a few seconds.`);
+  $('#cal-undo').focus();
+  undo = { changes, timer: setTimeout(expireUndo, 8000) };
+}
+function expireUndo() {
+  const toast = $('#cal-toast');
+  // Don't pull the button away from someone who is on it; go once focus leaves.
+  if (toast.contains(document.activeElement)) {
+    toast.addEventListener('focusout', () => setTimeout(expireUndo, 0), { once: true });
+    return;
+  }
+  hideUndo();
+}
+function hideUndo() {
+  if (!undo) return;
+  clearTimeout(undo.timer);
+  const toast = $('#cal-toast');
+  const hadFocus = toast.contains(document.activeElement);
+  toast.hidden = true;
+  undo = null;
+  if (hadFocus) $('#log-start').focus();
+}
+async function doUndo() {
+  if (!undo) return;
+  const { changes } = undo;
+  clearTimeout(undo.timer);
+  for (const c of changes) {
+    if (!c.before) await deleteEntry(c.date);
+    else {
+      await saveEntry(c.date, { bleeding: c.before.bleeding ?? undefined });
+      if (isEmptyEntry(await getEntry(c.date))) await deleteEntry(c.date);
+    }
+  }
+  hideUndo();
+  $('#log-start').focus();
+  await loadData();
+  announce(`Undone. ${changes.length === 1 ? 'That day is' : 'Those days are'} back as before.`);
 }

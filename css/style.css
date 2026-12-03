@@ -50,6 +50,7 @@
   /* Cycle history bars: plum; uncertain cycles lighter (and labelled). */
   --cycle-bar: var(--brand-plum);
   --cycle-bar-uncertain: color-mix(in srgb, var(--brand-plum) 35%, var(--bg));
+  --cal-selected: color-mix(in srgb, var(--brand-plum) 13%, var(--bg)); /* range highlight: a plum tint, distinct from every bleeding pink */
 
   --plum: var(--brand-plum);     /* fills: buttons, selected chips, chart lines */
   --plum-hover: #4A1839;
@@ -118,6 +119,7 @@
     --bar-shadow: color-mix(in srgb, #000 40%, transparent);
     --cycle-bar: #D9A6C9;            /* plum would vanish on the dark surface; 8.9:1 */
     --cycle-bar-uncertain: color-mix(in srgb, #D9A6C9 40%, var(--bg));
+    --cal-selected: color-mix(in srgb, #EBC3DD 20%, var(--bg));
     --plum-hover: #6E2A5B;
     --heading: #EBC3DD;
     --coral-text: #EC948F;
@@ -144,6 +146,7 @@
   --bar-shadow: color-mix(in srgb, #000 40%, transparent);
   --cycle-bar: #D9A6C9;            /* plum would vanish on the dark surface; 8.9:1 */
   --cycle-bar-uncertain: color-mix(in srgb, #D9A6C9 40%, var(--bg));
+  --cal-selected: color-mix(in srgb, #EBC3DD 20%, var(--bg));
   --plum-hover: #6E2A5B;
   --heading: #EBC3DD;
   --coral-text: #EC948F;
@@ -1045,6 +1048,79 @@ button.cal-day:hover { background: var(--feather-soft); }
 .cal-legend-icon { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; }
 .cal-legend-icon > * { position: static; margin: 0; }
 .cal-legend-plain { border: 1px solid var(--line-strong); border-radius: 6px; }
+
+/* Log a period: selection mode, range highlight, panel, undo */
+.cal-actions { display: flex; align-items: center; min-height: var(--tap); margin-bottom: var(--space-3); }
+.cal-select {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--feather-soft);
+}
+.cal-select[hidden] { display: none; }
+.cal-select-hint { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+.cal-select .btn { flex: none; }
+.cal-day.is-selected { background: var(--cal-selected); border-radius: 0; }
+.cal-day.is-sel-start { border-start-start-radius: var(--radius-sm); border-end-start-radius: var(--radius-sm); }
+.cal-day.is-sel-end { border-start-end-radius: var(--radius-sm); border-end-end-radius: var(--radius-sm); }
+.cal-day.is-sel-start, .cal-day.is-sel-end { box-shadow: inset 0 0 0 2px var(--heading); }
+.cal-grid.is-selecting button.cal-day:not(.is-selected):hover { background: var(--feather-soft); }
+
+.log-panel { margin-top: var(--space-4); scroll-margin-top: var(--space-4); }
+.log-title { margin: 0 0 var(--space-1); font-size: var(--text-h2); }
+.log-title:focus { outline: none; }
+.log-range { margin: 0 0 var(--space-4); }
+.log-all { padding-bottom: var(--space-4); border-bottom: 1px solid var(--line); }
+.log-all-label { display: block; margin-bottom: var(--space-2); font-weight: 600; }
+.log-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.log-flow .chip > span, .log-all-btn { min-height: var(--tap); padding-inline: 2px; font-size: var(--text-sm); }
+.log-days { margin: 0; padding: 0; list-style: none; }
+.log-day { margin: 0; padding: var(--space-3) 0; border: 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.log-day-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 600;
+}
+.log-day-tag { font-size: var(--text-sm); font-weight: 400; color: var(--ink-muted); }
+.log-day-item.is-changed .log-day-tag { color: var(--coral-text); font-weight: 600; }
+.log-actions { display: flex; gap: var(--space-2); margin-top: var(--space-4); }
+.log-actions .btn-primary { flex: 1; }
+@media (min-width: 620px) {
+  .log-flow .chip > span, .log-all-btn { padding-inline: var(--space-2); }
+}
+
+.undo-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 12px);
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: calc(100vw - 2 * var(--gutter));
+  padding: 2px 4px 2px var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  box-shadow: var(--shadow-raised);
+  transform: translateX(-50%);
+}
+.undo-toast[hidden] { display: none; }
+.undo-toast .btn { color: var(--bg); text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 1024px) {
+  .undo-toast { bottom: 24px; left: calc(50% + var(--rail-w) / 2); }
+}
 
 /* Today: cycle start control in the Bleeding section */
 .cycle-mark { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: 0 0 var(--space-5); }

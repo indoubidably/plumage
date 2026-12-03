@@ -96,10 +96,23 @@
             </button>
             <button class="btn btn-secondary" id="cal-today" type="button">Today</button>
           </div>
+          <div class="cal-actions">
+            <button class="btn btn-secondary" id="log-start" type="button">Log a period</button>
+            <div class="cal-select" id="cal-select" hidden>
+              <p class="cal-select-hint" id="cal-select-hint"></p>
+              <button class="btn btn-quiet" id="log-cancel" type="button">Cancel</button>
+            </div>
+          </div>
           <div class="cal-grid" id="cal-grid" role="grid" aria-labelledby="cal-title"></div>
+          <div id="log-panel"></div>
+          <p class="visually-hidden" id="cal-live" role="status" aria-live="polite"></p>
           <p class="small muted cal-help">Tap a day to open it. With a keyboard, arrow keys move between days and Enter opens one.</p>
           <div class="cal-legend" id="cal-legend"></div>
         </section>
+        <div class="undo-toast" id="cal-toast" hidden>
+          <span id="cal-toast-text"></span>
+          <button class="btn btn-quiet" id="cal-undo" type="button">Undo</button>
+        </div>
       </section>
 
       <section class="screen" data-screen="trends" aria-labelledby="h-trends" hidden>

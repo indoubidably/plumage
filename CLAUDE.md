@@ -179,6 +179,14 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
 - Each day button's label reads like "December 2, medium bleeding, has a note, period start, today"; unknown days
   say "nothing recorded". `role="grid"` with a roving tab stop: arrows move by day/week, Home/End to the week's
   ends, PageUp/PageDown by month, Enter or tap opens `#today/YYYY-MM-DD`. Week starts on the locale's first day.
+- **Log a period** (bulk bleeding entry): the button turns on selection mode (hint "Tap the first day, then the last
+  day." + Cancel; Escape also cancels). Tap or Enter picks the first and last day (same day twice = 1 day); today or
+  earlier, across months, at most 14 days (`MAX_LOG_DAYS`). The range is announced ("December 3 to December 7 selected,
+  5 days") and cells get `aria-selected`. The "Log N days" panel has "Set all to" (spotting, light, medium, heavy) and
+  one row per day (radio chips labelled "Tuesday, December 3, medium"). New days default to medium; days with bleeding
+  already recorded are pre-filled and tagged "Already logged" (a changed one says "Was light"). Save writes only days
+  whose value changed (only `bleeding`; other fields untouched), recalculates cycles at once and shows Undo for about
+  8 seconds (it waits while focused). Undo restores each day exactly, deleting days that had no entry before.
 
 ## Doctor summary (not built yet)
 
