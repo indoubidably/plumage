@@ -42,6 +42,13 @@ const withArticle = (noun) => `${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`;
 /* Drag auto-scroll: edge zone (px), pause before scrolling (ms), speed range (px per second). */
 const EDGE = 64, EDGE_DELAY = 300, SCROLL_MIN = 60, SCROLL_MAX = 420;
 
+/** Bottom of the usable screen: above the tab bar when it runs along the bottom (phone, tablet), the window's
+ *  bottom when it is the side rail (1024px+), whose top is 0 and must not count. */
+function visibleBottom() {
+  const bar = document.querySelector('.tabbar')?.getBoundingClientRect();
+  return bar && bar.top > window.innerHeight / 2 ? bar.top : window.innerHeight;
+}
+
 /* ---------- One editable list ---------- */
 class ListCard {
   /** `onChange(listKey)` runs after any successful change, so other cards can refresh. */
@@ -336,8 +343,7 @@ class ListCard {
     const tick = (now) => {
       const dt = last ? Math.min(50, now - last) / 1000 : 0;
       last = now;
-      const bottomBar = document.querySelector('.tabbar')?.getBoundingClientRect().top ?? window.innerHeight;
-      const limit = Math.min(window.innerHeight, bottomBar);
+      const limit = visibleBottom();
       const depth = pointerY < EDGE ? (EDGE - pointerY) / EDGE : pointerY > limit - EDGE ? -(pointerY - (limit - EDGE)) / EDGE : 0;
       if (!started || !depth) edgeSince = 0;
       else if (!edgeSince) edgeSince = now;
