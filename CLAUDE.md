@@ -24,9 +24,20 @@ calendar and trend charts, for example to bring to a doctor.
 - **Fully offline.** The service worker precaches the app shell. Every new file the app needs must be
   added to `SHELL` in `sw.js`, and **`VERSION` in `sw.js` must be bumped on every change to a
   cached file**, or installed copies keep serving the old one.
-  When a new version takes over, `js/app.js` reloads the page once automatically (`controllerchange`), so one
-  open is enough to see an update. It also re-checks for updates when the app comes back into view. Once the
-  Today check-in exists, make sure nothing typed is lost to that reload (save as you go, as Settings does).
+  **Updates:** a new version installs in the background and *waits* (no `skipWaiting` on install). `js/app.js` then
+  shows a small banner above every screen, "A new version of PlumAge is ready.", with **Refresh** (saves anything
+  pending via `flushSaves()`, posts `SKIP_WAITING`, reloads once the new version takes over) and **Not now** (hidden
+  for the rest of the visit, sessionStorage). Untouched, the new version starts the next time PlumAge is fully closed.
+  The first install shows no banner. App re-checks for updates when it comes back into view. Never lose typed text to
+  an update reload: save as you go, and flush before reloading.
+- **Releases:** `RELEASE` in `js/config.js` (`{ version, date }`) is the one place the app version lives; Settings
+  shows it at the bottom ("Version 1.0.0 · Released December 3, 2026"). **Bump it with every release** (semver:
+  patch for fixes, minor for features; `date` = release day, YYYY-MM-DD), together with `VERSION` in sw.js.
+- **Never lose user data in an update.** Every change that affects stored data (entry fields, list items, settings,
+  the IndexedDB schema) must ship with a migration that preserves existing user entries: config changes in
+  `MIGRATIONS` (`js/config.js`), schema changes as a new `onupgradeneeded` case (`js/db.js`). Rename and convert in
+  place; never drop, clear or reset user data, and never rely on people reinstalling or restoring a backup.
+  (Config update v4 cleared old 0–10 test ratings before there were real users. That was a one-off; never again.)
 - Use relative paths everywhere (`./`, `css/…`) so the app works from any sub-path (e.g. GitHub Pages).
 - **The public address https://indoubidably.github.io/plumage/ is permanent** (`APP_URL` in `js/config.js`).
   Never suggest renaming the repo, changing the base path, or moving domains: users' on-device data (IndexedDB,
@@ -41,7 +52,7 @@ style.html              Living style guide: colours, type, buttons, chips, cards
 css/style.css           The only stylesheet: tokens, components, app shell, breakpoints
 js/app.js               Boot: first-run welcome, hash router (#today #calendar #trends #summary #notes #settings #help #about), SW registration
 js/db.js                IndexedDB data layer (the only code that touches storage)
-js/config.js            APP_URL (the public address), tracked lists (symptoms, feelings, impacts, meds, tags) and bleeding toggles
+js/config.js            APP_URL (the public address), RELEASE (version + date), tracked lists (symptoms, feelings, impacts, meds, tags) and bleeding toggles
 js/settings-screen.js   Settings screen UI
 js/support.js           Support card (self-harm rating) + crisis resources shared with Help
 js/entry.js             Rating SCALE (1–6), daily entry shape, bleeding levels, isEmptyEntry (unknown vs recorded)
@@ -53,7 +64,7 @@ js/trends-screen.js     Trends: range picker, line chart / heatmap (hand-built S
 js/notes-screen.js      Notes (#notes, from Calendar and Trends): search notes and tags, filter by tag, open a day
 js/backup.js            Backup file (JSON) and spreadsheet (CSV) export, import validation + merge, backup reminder rule, share-or-download
 js/data-screen.js       Settings › Your data: storage protection, last backup, Export and Import cards (dialogs)
-js/today-banners.js     Today's gentle banners (backup reminder, or install)
+js/today-banners.js     Gentle banners: update ready and install (above every screen), backup reminder (Today)
 js/install.js           Installed? platform (iOS / Android / desktop), install steps for this device, beforeinstallprompt
 js/qr.js                QR code generator (byte mode, level M, versions 1–10, up to 213 bytes); no library
 js/welcome.js           Welcome screens (first run; again from Help)

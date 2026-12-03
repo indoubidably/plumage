@@ -3,8 +3,13 @@
  * Strategy: precache the app shell on install, serve same-origin GETs
  * cache-first, and fall back to index.html for navigations.
  * BUMP `VERSION` WHENEVER ANY FILE IN `SHELL` CHANGES, or users keep the old copy.
+ *
+ * Updates: a new version installs in the background and then WAITS. The app shows "A new version of
+ * PlumAge is ready." with Refresh, which saves anything pending and sends SKIP_WAITING; the page reloads
+ * when the new version takes over. If the person never taps it, the new version starts the next time
+ * PlumAge is fully closed and reopened. (The very first install has nothing to replace and starts at once.)
  */
-const VERSION = 'plumage-v26';
+const VERSION = 'plumage-v27';
 
 const SHELL = [
   './',
@@ -48,8 +53,12 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(VERSION)
       .then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' }))))
-      .then(() => self.skipWaiting())
   );
+});
+
+// "Refresh" on the update banner: take over now.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

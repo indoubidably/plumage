@@ -102,6 +102,12 @@ function flushNote() {
     if (ta) saveNote(ta.value);
   }
 }
+/** Saves a note still waiting on its pause, then resolves when every queued save has finished (before an update reload). */
+export function flushSaves() {
+  flushNote();
+  return queue;
+}
+
 function saveNote(value) {
   const current = state.entry?.note ?? '';
   if (value === current) return;

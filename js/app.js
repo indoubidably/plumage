@@ -2,13 +2,14 @@
 import { getSetting, setSetting } from './db.js';
 import { showSettings } from './settings-screen.js';
 import { crisisResources } from './support.js';
-import { showToday, leaveToday } from './today-screen.js';
+import { showToday, leaveToday, flushSaves } from './today-screen.js';
 import { showCalendar } from './calendar-screen.js';
 import { showTrends } from './trends-screen.js';
 import { showSummary } from './summary-screen.js';
 import { showNotes } from './notes-screen.js';
 import { showDataCard } from './data-screen.js';
-import { syncTodayBanners, syncInstallBanner } from './today-banners.js';
+import { syncTodayBanners, syncInstallBanner, showUpdateBanner } from './today-banners.js';
+import { RELEASE } from './config.js';
 import { runWelcome } from './welcome.js';
 import { captureInstallPrompt, installSteps } from './install.js';
 import { SCALE } from './entry.js';
@@ -141,19 +142,39 @@ async function maybeShowWelcome() {
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
 
-  // The page is first served from the old offline copy while the new version downloads.
-  // When the new version takes over, reload once so it's used straight away; otherwise
-  // updates only appear on a later visit. Skipped on first install (nothing to replace).
+  // A new version installs in the background and waits (sw.js). We offer it with the update banner;
+  // "Refresh" saves anything pending, asks it to take over, and the page reloads once it has.
+  // If another window takes the update, this one reloads too (after saving), so old and new code never mix.
+  // The first install has nothing to replace: no banner, no reload.
   const hadController = Boolean(navigator.serviceWorker.controller);
+  let wanted = false;
   let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadController || reloading) return;
+  const reload = async () => {
+    if (reloading) return;
     reloading = true;
+    await flushSaves().catch(() => {});
     location.reload();
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController || wanted) reload();
   });
+  const applyUpdate = async (worker) => {
+    wanted = true;
+    await flushSaves().catch(() => {});
+    worker.postMessage({ type: 'SKIP_WAITING' });
+    setTimeout(reload, 5000); // in case the takeover is never reported
+  };
+  const offer = (worker) => {
+    if (worker && navigator.serviceWorker.controller) showUpdateBanner(() => applyUpdate(worker));
+  };
 
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').then((reg) => {
+      offer(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const worker = reg.installing;
+        worker?.addEventListener('statechange', () => { if (worker.state === 'installed') offer(worker); });
+      });
       // An installed app can stay open for days: check again whenever it comes back into view.
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') reg.update().catch(() => {});
@@ -185,8 +206,18 @@ function addHelpButtons() {
   }
 }
 
+/** "Version 1.0.0 · Released December 3, 2026" at the foot of Settings (RELEASE in config.js). */
+function showVersion() {
+  const el = $('#app-version');
+  if (!el) return;
+  const [y, m, d] = RELEASE.date.split('-').map(Number);
+  const released = new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+  el.textContent = `Version ${RELEASE.version} · Released ${released}`;
+}
+
 function start() {
   addHelpButtons();
+  showVersion();
   const go = (opts) => { const r = currentRoute(); show(r.name, { ...opts, param: r.param }); };
   window.addEventListener('hashchange', () => go());
   go({ focus: false });

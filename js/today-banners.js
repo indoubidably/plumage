@@ -2,6 +2,8 @@
  * PlumAge — gentle banners (Today's backup reminder; the install banner above every screen). Calm card, never an alert role, never blocks entry.
  *  - Backup reminder: 30+ days since the last backup (or first use) and 7+ recorded days (backup.js
  *    reminderDue). "Back up now" goes to Settings › Your data; "Not now" hides it for 7 days.
+ *  - Update banner: above every screen when a new version has installed and is waiting. "Refresh" switches to it
+ *    and reloads (after saving anything pending); "Not now" hides it for the rest of this visit.
  *  - Install banner: above every screen (#app-banners) whenever PlumAge isn't running installed. "Show me how"
  *    opens the steps for this device in a dialog; "Not now" hides it for 7 days; never shown once installed.
  */
@@ -94,6 +96,40 @@ export async function syncTodayBanners() {
   const have = slot.querySelector('#backup-banner');
   if (due && !have) slot.append(backupBanner(() => document.getElementById('h-today')?.focus()));
   if (!due && have) have.remove();
+}
+
+export const UPDATE_MESSAGE = 'A new version of PlumAge is ready.';
+const UPDATE_DISMISSED = 'plumage-update-dismissed';
+
+/** Shows the update banner (first in #app-banners) unless it's already there or was put off this visit. */
+export function showUpdateBanner(onRefresh) {
+  const slot = document.getElementById('app-banners');
+  if (!slot || slot.querySelector('#update-banner')) return;
+  try { if (sessionStorage.getItem(UPDATE_DISMISSED)) return; } catch { /* private mode */ }
+  // The message sits in a status region (filled after insertion) so screen readers hear it once, politely.
+  const text = h('p', { class: 'banner-text', id: 'update-banner-text', role: 'status' });
+  const banner = h('section', { class: 'banner banner-compact', id: 'update-banner', 'aria-labelledby': 'update-banner-text' },
+    text,
+    h('div', { class: 'banner-actions' },
+      h('button', {
+        class: 'btn btn-primary', type: 'button',
+        onclick: (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          btn.textContent = 'Refreshing…';
+          onRefresh();
+        },
+      }, 'Refresh'),
+      h('button', {
+        class: 'btn btn-quiet', type: 'button', 'aria-describedby': 'update-banner-text',
+        onclick: () => {
+          try { sessionStorage.setItem(UPDATE_DISMISSED, '1'); } catch { /* private mode */ }
+          banner.remove();
+          document.querySelector('[data-screen]:not([hidden]) h1')?.focus();
+        },
+      }, 'Not now')));
+  slot.prepend(banner);
+  requestAnimationFrame(() => { text.textContent = UPDATE_MESSAGE; });
 }
 
 let watching = false;

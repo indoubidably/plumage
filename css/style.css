@@ -1864,6 +1864,13 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
 @media (prefers-reduced-motion: reduce) { .help-topic > summary::after { transition: none; } }
 
 .banner-title { margin: 0 0 var(--space-2); font-size: var(--text-h3); }
+/* Small banner (update ready): message and buttons share a row when there's room. */
+.banner-compact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); }
+.banner-compact .banner-text { margin: 0; }
+.app-banners .banner + .banner { margin-top: var(--space-3); }
+
+/* Version and release date at the foot of Settings. */
+.app-version { margin: var(--space-6) 0 0; text-align: center; color: var(--ink-muted); font-size: var(--text-sm); }
 
 /* ---------- Help on every screen ---------- */
 /* Phones and tablets: a ? button at the top right of each screen (after the heading in reading order). */
