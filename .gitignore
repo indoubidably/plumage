@@ -1,1 +1,34 @@
+# macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+Icon?
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local tool settings (may hold personal paths or permissions)
+.claude/settings.local.json
+
+# PlumAge files you might save while testing: never publish personal data
+PlumAge backup *.json
+PlumAge data *.csv
+PlumAge summary *.pdf

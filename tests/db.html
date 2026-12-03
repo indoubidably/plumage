@@ -75,7 +75,7 @@
   document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
   document.body.dataset.done = failed ? 'fail' : 'pass';
   // For headless runs: a dev server may accept this report; a plain static server just 404s.
-  fetch('/__report', { method: 'POST', body: results.innerText + '\n' + document.getElementById('summary').textContent }).catch(() => {});
+  fetch('../__report', { method: 'POST', body: results.innerText + '\n' + document.getElementById('summary').textContent }).catch(() => {});
 </script>
 </body>
 </html>

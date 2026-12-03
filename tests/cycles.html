@@ -83,7 +83,7 @@
     ok(false, 'uncaught: ' + err);
   }
   document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
-  fetch('/__report', { method: 'POST', body: results.innerText + '\n' + document.getElementById('summary').textContent }).catch(() => {});
+  fetch('../__report', { method: 'POST', body: results.innerText + '\n' + document.getElementById('summary').textContent }).catch(() => {});
 </script>
 </body>
 </html>

@@ -18,7 +18,7 @@ import { isEmptyEntry } from './entry.js';
  * The app's public address: shown on computers (link, Copy link, QR code) so the person can open PlumAge on
  * their phone. Change it here only. Shown without "index.html" (see displayUrl in install.js).
  */
-export const APP_URL = 'https://USERNAME.github.io/plumage/';
+export const APP_URL = 'https://indoubidably.github.io/plumage/';
 
 export const LISTS = Object.freeze([
   {
