@@ -2,7 +2,8 @@
 import { getEntry, saveEntry, deleteEntry, toDateKey, fromDateKey, getSetting, setSetting } from './db.js';
 import { getList, getBleedingFields, BLEEDING_FIELDS, ensureMigrated } from './config.js';
 import { syncSupportCard } from './support.js';
-import { BLEEDING_LEVELS, IS_BLEEDING, isEmptyEntry, SCALE, isRating } from './entry.js';
+import { BLEEDING_LEVELS, IS_BLEEDING, isEmptyEntry, isRating } from './entry.js';
+import { ratingBar } from './rating-bar.js';
 
 /* ---------- DOM helpers ---------- */
 function h(tag, attrs = {}, ...children) {
@@ -109,15 +110,15 @@ function saveNote(value) {
 /* ---------- Shared controls ---------- */
 
 /**
- * A radio group whose selected option can be tapped again (or "Clear"ed) to go back to unset.
- * `layout`: 'scale' (the 1–6 rating scale: one row of six number + label chips) or 'words' (wrapping chips).
+ * A radio group of word chips (bleeding flow, yes/no) whose selected option can be tapped again,
+ * or "Clear"ed, to go back to unset. 1–6 ratings use the rating bar instead (js/rating-bar.js).
  */
-function choiceGroup({ id, legend, legendExtra, options = SCALE, value, onChange, layout = 'scale', describedBy }) {
-  const fs = h('fieldset', { class: `rating entry-choice${layout === 'words' ? ' is-words' : ''}`, 'data-value': value ?? '' });
+function choiceGroup({ id, legend, options, value, onChange }) {
+  const fs = h('fieldset', { class: 'rating entry-choice is-words', 'data-value': value ?? '' });
   const name = `c-${id}`;
   const inputs = [];
   const clearBtn = h('button', {
-    class: 'btn btn-quiet choice-clear', type: 'button', hidden: value == null,
+    class: 'rating-clear', type: 'button', hidden: value == null,
     'aria-label': `Clear ${legend}`,
     onclick: () => {
       inputs.forEach((i) => { i.checked = false; });
@@ -147,28 +148,15 @@ function choiceGroup({ id, legend, legendExtra, options = SCALE, value, onChange
     });
     input.addEventListener('change', sync);
     inputs.push(input);
-    if (layout !== 'scale') return h('label', { class: 'chip' }, input, h('span', { text: opt.label }));
-    // Number + label; the label shortens on narrow screens, but screen readers always hear the full one.
-    input.setAttribute('aria-label', `${opt.value}, ${opt.label}`);
-    return h('label', { class: 'chip scale-chip' }, input,
-      h('span', { class: 'scale-face', 'aria-hidden': 'true' },
-        h('span', { class: 'scale-num', text: String(opt.value) }),
-        h('span', { class: 'scale-word scale-long', text: opt.label }),
-        h('span', { class: 'scale-word scale-short', text: opt.short })));
+    return h('label', { class: 'chip' }, input, h('span', { text: opt.label }));
   });
 
-  // Clear sits in the legend row; the group's accessible name is just the item name.
   const nameId = `${name}-name`;
   fs.setAttribute('aria-labelledby', nameId);
   fs.append(
-    h('legend', {}, h('span', { class: 'choice-name' }, h('span', { id: nameId, text: legend }), legendExtra || null), clearBtn),
-    h('div', { class: layout === 'scale' ? 'chips scale-chips' : 'choice-chips', ...(describedBy ? { 'aria-describedby': describedBy } : {}) }, chips),
+    h('legend', { class: 'rating-head' }, h('span', { class: 'rating-name', id: nameId, text: legend }), clearBtn),
+    h('div', { class: 'choice-chips' }, chips),
   );
-  fs.setValue = (v) => {
-    inputs.forEach((i) => { i.checked = v != null && i.value === String(v); });
-    fs.dataset.value = v == null ? '' : String(v);
-    clearBtn.hidden = v == null;
-  };
   return fs;
 }
 
@@ -201,15 +189,14 @@ function ratingSection(key, items) {
     return [h('p', { class: 'muted', text: 'Nothing to rate here. Add items in Settings.' })];
   }
   const rows = shown.map((item) => {
-    const fs = choiceGroup({
+    const fs = ratingBar({
       id: `${key}-${safeId(item.id)}`,
-      legend: item.name,
-      legendExtra: archivedNote(item),
+      name: item.name,
+      nameExtra: archivedNote(item),
       value: isRating(ratings()[item.id]) ? ratings()[item.id] : null,
-      describedBy: `${key}-scale`,
       onChange: (v) => {
         const next = { ...ratings() };
-        if (v == null) delete next[item.id]; else next[item.id] = Number(v);
+        if (v == null) delete next[item.id]; else next[item.id] = v;
         commit({ ratings: Object.keys(next).length ? next : undefined }, {
           afterSave: key === 'feelings' ? refreshSupport : null,
         });
@@ -222,8 +209,7 @@ function ratingSection(key, items) {
   state.refs.rated[key] = shown;
 
   return [
-    h('p', { class: 'small muted entry-scale', id: `${key}-scale`,
-      text: `${SCALE.map((s) => `${s.value}\u00a0${s.label}`).join(' · ')}. Tap a selected rating again to clear it.` }),
+    h('p', { class: 'small muted entry-scale', text: 'Slide or tap a bar to rate. Tap Clear to undo.' }),
     rows,
   ];
 }
@@ -232,7 +218,7 @@ function bleedingSection() {
   const e = () => state.entry || {};
   const details = h('div', { class: 'bleeding-details' });
   const flow = choiceGroup({
-    id: 'bleeding', legend: 'Flow', layout: 'words', options: BLEEDING_LEVELS, value: e().bleeding,
+    id: 'bleeding', legend: 'Flow', options: BLEEDING_LEVELS, value: e().bleeding,
     onChange: (v) => { commit({ bleeding: v ?? undefined }); details.hidden = !IS_BLEEDING(v); },
   });
 
@@ -246,14 +232,14 @@ function bleedingSection() {
   const yesNo = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }];
   for (const f of enabled) {
     if (f.key === 'crampPain') {
-      details.append(choiceGroup({
-        id: 'cramp', legend: 'Cramp pain', value: isRating(det().crampPain) ? det().crampPain : null,
-        onChange: (v) => setDetail('crampPain', v == null ? null : Number(v)),
+      details.append(ratingBar({
+        id: 'cramp', name: 'Cramp pain', value: isRating(det().crampPain) ? det().crampPain : null,
+        onChange: (v) => setDetail('crampPain', v),
       }));
     } else {
       const cur = det()[f.key];
       details.append(choiceGroup({
-        id: f.key, legend: f.label, layout: 'words', options: yesNo,
+        id: f.key, legend: f.label, options: yesNo,
         value: cur == null ? null : (cur ? 'yes' : 'no'),
         onChange: (v) => setDetail(f.key, v == null ? null : v === 'yes'),
       }));
@@ -404,6 +390,7 @@ async function render(date) {
     getEntry(date), getList('body'), getList('feelings'), getList('impacts'), getList('meds'), getList('tags'),
     getBleedingFields(), getSetting('todaySections', null),
   ]);
+  if (guideShown === null) guideShown = !!(await getSetting('todayGuideShown', null));
   state = {
     date, entry, bleedingFields,
     open: { ...SECTION_DEFAULT_OPEN, ...(open || {}) },
@@ -438,6 +425,27 @@ async function render(date) {
   );
   updateSummaries();
   await syncSupportCard(support, date, entry);
+  maybeShowGuide();
+}
+
+/**
+ * First-use guide, shown once ever: the first unrated bar in an open section fills to 3 and back
+ * (skipped with reduced motion), with a caption underneath. Waits for the welcome splash to close.
+ */
+let guideShown = null;
+function maybeShowGuide() {
+  if (guideShown) return;
+  const row = [...document.querySelectorAll('#entry-form .entry-section[open] .rating-row')]
+    .find((r) => r.dataset.value === '');
+  if (!row) return; // try again on a later visit
+  guideShown = true;
+  setSetting('todayGuideShown', new Date().toISOString()).catch(() => {});
+  row.after(h('p', { class: 'rating-guide', id: 'rating-guide', text: 'Slide or tap to rate how you felt.' }));
+  const splash = $('#splash');
+  const play = () => setTimeout(() => row.preview(), 500);
+  if (!splash || splash.hidden) { play(); return; }
+  const mo = new MutationObserver(() => { if (splash.hidden) { mo.disconnect(); play(); } });
+  mo.observe(splash, { attributes: true, attributeFilter: ['hidden'] });
 }
 
 function goTo(date) {

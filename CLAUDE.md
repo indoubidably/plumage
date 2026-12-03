@@ -28,8 +28,7 @@ calendar and trend charts, for example to bring to a doctor.
   open is enough to see an update. It also re-checks for updates when the app comes back into view. Once the
   Today check-in exists, make sure nothing typed is lost to that reload (save as you go, as Settings does).
 - Use relative paths everywhere (`./`, `css/…`) so the app works from any sub-path (e.g. GitHub Pages).
-- Mobile-first CSS. Base styles target 320px+; breakpoints at `min-width: 768px` and `1024px`
-  (rating chips adapt with a container query, see below).
+- Mobile-first CSS. Base styles target 320px+; breakpoints at `min-width: 768px` and `1024px`.
 
 ## Layout
 
@@ -44,6 +43,7 @@ js/settings-screen.js   Settings screen UI
 js/support.js           Support card (self-harm rating) + crisis resources shared with Help
 js/entry.js             Rating SCALE (1–6), daily entry shape, bleeding levels, isEmptyEntry (unknown vs recorded)
 js/today-screen.js      Today: daily entry form for any date (#today or #today/YYYY-MM-DD), autosave
+js/rating-bar.js        The rating bar: the one control for editing any 1–6 rating (slider semantics)
 sw.js                   Service worker (cache-first app shell)
 manifest.webmanifest    PWA manifest, name "PlumAge"
 icons/                  App icons generated from icon.png (any + maskable), favicon, apple-touch-icon
@@ -65,7 +65,8 @@ tests/config.html       Settings-list, migration, symptom library and support-ca
   Always import `SCALE` / `isRating` / `scaleLabel`; never hard-code numbers or labels, and never reintroduce 0–10.
 - **There is no 0.** "Unrated" is the absence of a value and is never the same as 1 (Not at all).
   Charts and tables show unrated days as gaps or blanks, never as 1. Axes run 1–6, labelled with the words.
-- Short labels for narrow spaces: None, Min, Mild, Mod, Sev, Ext. Screen readers always get the full label.
+- Short labels (None, Min, Mild, Mod, Sev, Ext) exist in `SCALE` for very tight spaces such as table headers; the
+  rating bar always shows the full label. Screen readers always get the full label.
 - Ratings stored before the switch were on 0–10. Config update v4 deleted them all (test data only), so any stored
   rating is 1–6. Treat anything else as unrated (`isRating`).
 
@@ -89,6 +90,7 @@ Database `plumage`, version 1:
     archived, and `id` never changes**, so daily entries must store item *ids*, not names.
     `support: true` marks the feelings item that triggers the support card ("Thoughts of self-harm"); it follows the id through renames.
     `library: <key>` marks an item that came from the Symptom library (see below).
+  - `todaySections`: which Today sections are open. `todayGuideShown`: ISO time the first-use rating guide played.
   - `bleedingFields`: `{ clots, flooding, crampPain }`, which optional bleeding questions are on (all off by default).
   - `configVersion`: which one-time updates have run (2: new feelings; 3: five new body symptoms; 4: "Poor sleep" renamed
     "Trouble falling or staying asleep" (same id), four new body and four new feelings defaults, and all old 0–10
@@ -130,13 +132,17 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
 
 ## Today screen (daily entry)
 
-- Order: Body, Feelings (each active list item, including Symptom-library items, rated on the 1–6 scale: one row of
-  six chips showing number and label),
+- Order: Body, Feelings (each active list item, including Symptom-library items, rated on the 1–6 scale with the rating bar;
+  each section starts with "Slide or tap a bar to rate. Tap Clear to undo."),
   support card slot, Bleeding (flow + the optional detail questions enabled in Settings, shown only when bleeding
-  is recorded; cramp pain uses the same scale), Impacts and Medications & supplements (checkboxes), Note (free text),
+  is recorded; cramp pain uses the same bar), Impacts and Medications & supplements (checkboxes), Note (free text),
   Tags (toggle chips), then "Mark all unrated as 1 (Not at all)".
 - Archived items are hidden unless that day already has data for them (shown with "(archived)").
-- A selected chip can be tapped again, or "Clear"ed, to go back to unrated.
+- "Clear" beside the name (or Delete/Backspace on the bar) goes back to unrated. Bleeding flow and yes/no answers are
+  word chips; tap the selected one again, or Clear, to unset.
+- First-use guide (once ever, setting `todayGuideShown`, after the welcome splash closes): the first unrated bar in an
+  open section fills to 3 and back over about 2 seconds, visual only, with the caption "Slide or tap to rate how you
+  felt." With reduced motion, the caption only.
 - "Mark all unrated as 1 (Not at all)", at the bottom, is for quick logging on good days: it fills only active Body and
   Feelings items that have no rating, never overwrites one, and leaves cramp pain alone. It hides when nothing is unrated.
 - Every change autosaves (patches via `saveEntry`, queued in order); the note saves after a short pause, on blur,
@@ -196,11 +202,22 @@ toggle "Offline" to check offline behaviour.
 - **Accessibility:** tap targets at least 44×44px (`--tap`); WCAG AA contrast (checked: ink 15.6:1,
   ink-muted 7.6:1, plum 11.7:1, coral-text 5.8:1 in light mode; all ≥ 8:1 in dark mode); visible coral focus ring;
   moving between screens focuses the screen heading; respects `prefers-reduced-motion`.
-- **Rating inputs (the 1–6 scale) are one row of six tappable chips, never sliders.** Each chip shows the number and
-  the label. Use the `.rating` / `.chips.scale-chips` / `.chip.scale-chip` markup in `style.html` (native radio inputs
-  underneath, each with `aria-label="4, Moderate"`, which gives keyboard and screen-reader support for free).
-  Container queries keep each chip at least 44px wide: one row of six (3 + 3 only in boxes under 284px), with short labels
-  until the row is 500px wide, then the full words.
+- **Every 1–6 rating is edited with the rating bar** (`js/rating-bar.js`, `ratingBar()`), never chips, native range
+  inputs or anything else. Today and any future screen that edits ratings use the same component.
+  - A 48px pill: pale track `--bar-track`; the fill grows from the left to the level and steps light to dark
+    (`--bar-1` … `--bar-6`: #F2C9C4, #ECB3AA, #D96F6A, #B54A57, #86304F, #5B1F4A); faint notches mark the six steps.
+  - Rated: "4 · Moderate" in the bar and a grip at the end of the fill; the label rolls like a ticker (slight spring) when
+    the level changes. Unrated: a 32px grip with an arrow at the left edge and "Rate →". Number and label are always
+    shown, so colour is never the only cue.
+  - Contrast: labels for levels 1–3 sit on the track just past the grip in `--bar-ink` (#3D1235, 12.6:1); levels 4–6
+    sit inside the fill before the grip in `--bar-cream` (5.0 / 8.0 / 11.7:1). Plum or cream text directly on the
+    level 3 coral would fail AA (3.7 / 3.2:1), so never put a label there. Dark mode swaps only the track.
+  - Tap anywhere to set a level (always works on its own, for limited dexterity); horizontal drag changes it;
+    vertical swipes scroll (`touch-action: pan-y`). `navigator.vibrate` per step where supported.
+  - `role="slider"`, labelled by the item name, `aria-valuemin` 1 / `aria-valuemax` 6, `aria-valuenow` and
+    `aria-valuetext` ("4, Moderate"; "not rated" with no valuenow when empty). Arrows step, Home/End = 1/6,
+    Delete/Backspace clear. Coral focus ring. A "Clear" link (44px) beside the name once rated.
+  - Reduced motion: no ticker roll, no fill animation, no first-use animation.
 - **Navigation:** bottom tab bar (Today, Calendar, Trends, Settings) on phone and tablet; it becomes a left rail at 1024px+.
 - **Long-form reading** (e.g. the About page, "Why PlumAge", `#about`, linked from Settings and Help) uses `.prose`:
   serif title, 18px sans body, line height 1.75, column width tuned to about 60–65 characters per line.

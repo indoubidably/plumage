@@ -23,6 +23,23 @@
   --line-strong: #CDB8B3;
   --line-input: #8C7680;         /* form field outlines, 4.1:1 — meets 3:1 for UI components */
   --control-accent: var(--brand-plum); /* native checkboxes */
+  /* Rating bar: pale track, fills step light to dark with the level. Label text: --bar-ink (12.6:1 on the track,
+     >= 4.8:1 on fills 1-3) and --bar-cream on fills 4-6 (5.0 / 8.0 / 11.7:1). */
+  --bar-track: #F7E1DD;
+  --bar-1: #F2C9C4;
+  --bar-2: #ECB3AA;
+  --bar-3: #D96F6A;
+  --bar-4: #B54A57;
+  --bar-5: #86304F;
+  --bar-6: #5B1F4A;
+  --bar-ink: #3D1235;
+  --bar-cream: #FFFBF8;
+  --bar-grip: #FFFBF8;
+  --bar-grip-ring: var(--brand-plum);
+  --bar-prompt: var(--ink-muted);   /* 6.3:1 on the track */
+  --bar-edge: var(--line);
+  --bar-notch: color-mix(in srgb, var(--brand-plum) 22%, transparent);
+  --bar-shadow: color-mix(in srgb, var(--brand-ink) 22%, transparent);
 
   --plum: var(--brand-plum);     /* fills: buttons, selected chips, chart lines */
   --plum-hover: #4A1839;
@@ -84,6 +101,11 @@
     --line-strong: #574452;
     --line-input: #806B79;
     --control-accent: #EBC3DD;
+    --bar-track: #33242D;          /* dark track; fills stay the same */
+    --bar-ink: var(--ink);          /* 12.6:1 on the dark track */
+    --bar-prompt: var(--ink-muted); /* 7.6:1 */
+    --bar-notch: color-mix(in srgb, #F4ECEF 16%, transparent);
+    --bar-shadow: color-mix(in srgb, #000 40%, transparent);
     --plum-hover: #6E2A5B;
     --heading: #EBC3DD;
     --coral-text: #EC948F;
@@ -103,6 +125,11 @@
   --line-strong: #574452;
   --line-input: #806B79;
   --control-accent: #EBC3DD;
+  --bar-track: #33242D;          /* dark track; fills stay the same */
+  --bar-ink: var(--ink);          /* 12.6:1 on the dark track */
+  --bar-prompt: var(--ink-muted); /* 7.6:1 */
+  --bar-notch: color-mix(in srgb, #F4ECEF 16%, transparent);
+  --bar-shadow: color-mix(in srgb, #000 40%, transparent);
   --plum-hover: #6E2A5B;
   --heading: #EBC3DD;
   --coral-text: #EC948F;
@@ -263,34 +290,141 @@ hr, .rule {
 }
 .list > li:last-child { border-bottom: 0; }
 
-/* ---------- Rating chips (the 1–6 scale) ---------- */
-/* Scale: 1 Not at all · 2 Minimal · 3 Mild · 4 Moderate · 5 Severe · 6 Extreme (js/entry.js SCALE).
-   Markup: <fieldset class="rating"><legend>…</legend>
-             <div class="chips scale-chips">
-               <label class="chip scale-chip"><input type="radio" name="x" value="1" aria-label="1, Not at all">
-                 <span class="scale-face" aria-hidden="true"><span class="scale-num">1</span>
-                   <span class="scale-word scale-long">Not at all</span><span class="scale-word scale-short">None</span></span>
-               </label>…
-             </div>
-           </fieldset>
-   Native radios give keyboard arrows + screen-reader semantics for free. One row of six; each chip
-   stays >= 44px wide (a container query drops to 3 + 3 in very narrow boxes). The label is abbreviated
-   until the row is wide enough for the full words. */
-.rating { border: 0; margin: 0 0 var(--space-5); padding: 0; min-width: 0; container-type: inline-size; }
-.rating legend {
+/* ---------- Rating bar (every 1–6 rating) ---------- */
+/* Built by js/rating-bar.js:
+   <div class="rating-row">
+     <div class="rating-head"><span class="rating-name">Hot flashes</span><button class="rating-clear">Clear</button></div>
+     <div class="rating-bar" role="slider" data-level="4" data-tone="dark" style="--level:4">
+       fill · notches · "Rate →" prompt · label (rolling ticker) · grip
+     </div>
+   </div>
+   Track and fills are tokens (--bar-*). Labels: levels 1–3 sit on the track just past the grip in
+   --bar-ink; 4–6 sit inside the fill before the grip in --bar-cream. Both meet WCAG AA. */
+.rating-row { margin: 0 0 var(--space-4); }
+.rating-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: var(--tap);
+  margin: 0 0 var(--space-1);
   padding: 0;
-  margin-bottom: var(--space-3);
   font-weight: 600;
   font-size: var(--text-base);
+  line-height: 1.35;
   color: var(--ink);
 }
-.chips {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 4px;
+.rating-name { min-width: 0; }
+.rating-clear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--heading);
+  font: 600 var(--text-sm)/1 var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
-@container (max-width: 283px) { .chips { grid-template-columns: repeat(3, 1fr); } } /* 6×44 + 5×4 */
-@container (min-width: 380px) { .chips { gap: 6px; } }
+.rating-clear[hidden] { display: none; }
+.rating-clear:focus-visible { outline: 3px solid var(--coral); outline-offset: 0; }
+
+.rating-bar {
+  --level: 0;
+  --bar-pos: calc(var(--level) * 100% / 6);   /* where the fill ends */
+  --bar-ease: cubic-bezier(.34, 1.3, .64, 1); /* a slight spring */
+  position: relative;
+  height: 48px;
+  border-radius: 24px;
+  background: var(--bar-track);
+  box-shadow: inset 0 0 0 1px var(--bar-edge);
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: pan-y;              /* vertical swipes scroll the page; horizontal ones drag */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.rating-bar:focus { outline: none; }
+.rating-bar:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; }
+.rating-bar[data-level="1"] { --bar-fill: var(--bar-1); }
+.rating-bar[data-level="2"] { --bar-fill: var(--bar-2); }
+.rating-bar[data-level="3"] { --bar-fill: var(--bar-3); }
+.rating-bar[data-level="4"] { --bar-fill: var(--bar-4); }
+.rating-bar[data-level="5"] { --bar-fill: var(--bar-5); }
+.rating-bar[data-level="6"] { --bar-fill: var(--bar-6); }
+
+.rating-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--bar-pos);
+  border-radius: inherit;
+  background: var(--bar-fill, transparent);
+  transition: width 320ms var(--bar-ease), background-color 200ms ease;
+}
+.rating-notches i {               /* short ticks along the bottom edge, clear of the label text */
+  position: absolute;
+  bottom: 6px;
+  height: 7px;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--bar-notch);
+}
+.rating-prompt,
+.rating-label {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  font: 600 var(--text-base)/1 var(--font-sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.rating-prompt { left: 52px; color: var(--bar-prompt); }
+.rating-bar:not([data-level=""]) .rating-prompt { display: none; }
+.rating-label {
+  display: grid;
+  overflow: hidden;                 /* the ticker rolls within the bar */
+  font-variant-numeric: tabular-nums;
+  transition: left 320ms var(--bar-ease);
+}
+.rating-tick { grid-area: 1 / 1; align-self: center; }
+.rating-bar[data-tone="light"] .rating-label { left: calc(var(--bar-pos) + 8px); color: var(--bar-ink); }
+.rating-bar[data-tone="dark"] .rating-label { left: calc(var(--bar-pos) - 48px); transform: translateX(-100%); color: var(--bar-cream); }
+.rating-grip {
+  position: absolute;
+  top: 8px;
+  left: max(8px, calc(var(--bar-pos) - 40px));
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bar-grip);
+  color: var(--bar-grip-ring);
+  box-shadow: 0 0 0 1.5px var(--bar-grip-ring), 0 1px 3px var(--bar-shadow);
+  transition: left 320ms var(--bar-ease);
+}
+.rating-bar.is-dragging :is(.rating-fill, .rating-grip, .rating-label) { transition-duration: 90ms; }
+.rating-bar.is-guiding :is(.rating-fill, .rating-grip, .rating-label) { transition: all 850ms ease-in-out; }
+@media (prefers-reduced-motion: reduce) {
+  .rating-bar :is(.rating-fill, .rating-grip, .rating-label) { transition: none; }
+}
+.rating-guide {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--ink-muted);
+}
+
+/* ---------- Word chips (bleeding flow, yes/no) ---------- */
+.rating { border: 0; margin: 0 0 var(--space-5); padding: 0; min-width: 0; }
+.rating > legend { padding: 0; }
 .chip { position: relative; display: block; }
 .chip input {
   position: absolute;
@@ -310,7 +444,6 @@ hr, .rule {
   background: var(--surface);
   color: var(--ink);
   font: 600 var(--text-base)/1 var(--font-sans);
-  font-variant-numeric: tabular-nums;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
   user-select: none;
 }
@@ -325,29 +458,6 @@ hr, .rule {
   :root:not([data-theme="light"]) .chip input:checked + span { border-color: var(--heading); box-shadow: inset 0 0 0 1px var(--heading); }
 }
 .chip input:focus-visible + span { outline: 3px solid var(--coral); outline-offset: 2px; }
-
-.scale-chip > .scale-face {
-  flex-direction: column;
-  gap: 3px;
-  min-height: 60px;
-  padding: 6px 2px;
-  text-align: center;
-}
-.scale-num { font-size: var(--text-base); line-height: 1; }
-.scale-word { font-size: var(--text-sm); font-weight: 500; line-height: 1.15; }
-.scale-long { display: none; }
-@container (min-width: 500px) {
-  .scale-long { display: block; }
-  .scale-short { display: none; }
-}
-
-.rating-anchors {
-  display: flex;
-  justify-content: space-between;
-  margin-top: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--ink-muted);
-}
 
 /* ---------- Tags / status ---------- */
 .tag {
@@ -728,21 +838,9 @@ hr, .rule {
 .entry-section-body { padding-bottom: var(--space-5); }
 .entry-scale { margin-bottom: var(--space-4); }
 
-/* A rating (or choice) row: legend on the left, Clear on the right, chips below. */
+/* A word-choice row (bleeding): name + Clear, chips below. */
 .entry-choice { position: relative; margin-bottom: var(--space-4); }
-.entry-choice legend {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: var(--tap);
-  margin-bottom: var(--space-1);
-  padding: 0;
-  line-height: 1.35;
-}
 .entry-archived { font-weight: 400; }
-.choice-clear { flex: none; font-size: var(--text-sm); font-weight: 600; }
 .choice-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .choice-chips .chip > span { padding-inline: 1rem; }
 .entry-fill { padding-top: var(--space-5); border-top: 1px solid var(--line); }

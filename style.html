@@ -96,33 +96,19 @@
 
   <section id="input">
     <span class="eyebrow">04 · Input</span>
-    <h2>Rating chips (1–6 scale)</h2>
-    <p class="muted">The one rating scale everywhere: 1 Not at all · 2 Minimal · 3 Mild · 4 Moderate · 5 Severe · 6 Extreme. One row of six; the label is abbreviated (None, Min, Mild, Mod, Sev, Ext) until there is room for the full word. Unrated (nothing chosen) is not the same as 1.</p>
+    <h2>Rating bar (1–6 scale)</h2>
+    <p class="muted">The one control for every rating: 1 Not at all · 2 Minimal · 3 Mild · 4 Moderate · 5 Severe · 6 Extreme. Tap anywhere to set a level or drag sideways; the fill steps from feather to plum and the label rolls to the new value. Unrated shows the grip at the left and "Rate →". Clear appears beside the name once rated.</p>
     <div class="card">
-      <fieldset class="rating">
-        <legend>Hot flashes</legend>
-        <div class="chips scale-chips">
-          <label class="chip scale-chip"><input type="radio" name="demo-a" value="1" aria-label="1, Not at all"><span class="scale-face" aria-hidden="true"><span class="scale-num">1</span><span class="scale-word scale-long">Not at all</span><span class="scale-word scale-short">None</span></span></label>
-          <label class="chip scale-chip"><input type="radio" name="demo-a" value="2" aria-label="2, Minimal"><span class="scale-face" aria-hidden="true"><span class="scale-num">2</span><span class="scale-word scale-long">Minimal</span><span class="scale-word scale-short">Min</span></span></label>
-          <label class="chip scale-chip"><input type="radio" name="demo-a" value="3" aria-label="3, Mild"><span class="scale-face" aria-hidden="true"><span class="scale-num">3</span><span class="scale-word scale-long">Mild</span><span class="scale-word scale-short">Mild</span></span></label>
-          <label class="chip scale-chip"><input type="radio" name="demo-a" value="4" aria-label="4, Moderate" checked><span class="scale-face" aria-hidden="true"><span class="scale-num">4</span><span class="scale-word scale-long">Moderate</span><span class="scale-word scale-short">Mod</span></span></label>
-          <label class="chip scale-chip"><input type="radio" name="demo-a" value="5" aria-label="5, Severe"><span class="scale-face" aria-hidden="true"><span class="scale-num">5</span><span class="scale-word scale-long">Severe</span><span class="scale-word scale-short">Sev</span></span></label>
-          <label class="chip scale-chip"><input type="radio" name="demo-a" value="6" aria-label="6, Extreme"><span class="scale-face" aria-hidden="true"><span class="scale-num">6</span><span class="scale-word scale-long">Extreme</span><span class="scale-word scale-short">Ext</span></span></label>
-        </div>
-      </fieldset>
-      <fieldset class="rating">
-        <legend>Sleep quality</legend>
-        <div class="chips scale-chips">
-          <label class="chip scale-chip"><input type="radio" name="demo-b" value="1" aria-label="1, Not at all"><span class="scale-face" aria-hidden="true"><span class="scale-num">1</span><span class="scale-word scale-long">Not at all</span><span class="scale-word scale-short">None</span></span></label>
-          <label class="chip scale-chip"><input type="radio" name="demo-b" value="2" aria-label="2, Minimal"><span class="scale-face" aria-hidden="true"><span class="scale-num">2</span><span class="scale-word scale-long">Minimal</span><span class="scale-word scale-short">Min</span></span></label>
-          <label class="chip scale-chip"><input type="radio" name="demo-b" value="3" aria-label="3, Mild"><span class="scale-face" aria-hidden="true"><span class="scale-num">3</span><span class="scale-word scale-long">Mild</span><span class="scale-word scale-short">Mild</span></span></label>
-          <label class="chip scale-chip"><input type="radio" name="demo-b" value="4" aria-label="4, Moderate"><span class="scale-face" aria-hidden="true"><span class="scale-num">4</span><span class="scale-word scale-long">Moderate</span><span class="scale-word scale-short">Mod</span></span></label>
-          <label class="chip scale-chip"><input type="radio" name="demo-b" value="5" aria-label="5, Severe"><span class="scale-face" aria-hidden="true"><span class="scale-num">5</span><span class="scale-word scale-long">Severe</span><span class="scale-word scale-short">Sev</span></span></label>
-          <label class="chip scale-chip"><input type="radio" name="demo-b" value="6" aria-label="6, Extreme"><span class="scale-face" aria-hidden="true"><span class="scale-num">6</span><span class="scale-word scale-long">Extreme</span><span class="scale-word scale-short">Ext</span></span></label>
-        </div>
-      </fieldset>
+      <p class="small muted entry-scale">Slide or tap a bar to rate. Tap Clear to undo.</p>
+      <div data-bar data-name="Hot flashes" data-value=""></div>
+      <div data-bar data-name="Night sweats" data-value="1"></div>
+      <div data-bar data-name="Fatigue" data-value="2"></div>
+      <div data-bar data-name="Headache" data-value="3"></div>
+      <div data-bar data-name="Brain fog" data-value="4"></div>
+      <div data-bar data-name="Joint/muscle aches" data-value="5"></div>
+      <div data-bar data-name="Bloating" data-value="6"></div>
     </div>
-    <p class="note">Native radio buttons underneath: arrow keys move between values, screen readers announce "4 of 11". Every chip stays at least 44px wide: rows of 4 below 360px, 6 + 5 on most phones, one row from 620px.</p>
+    <p class="note">A real slider for screen readers: role="slider", values 1–6, announced as "4, Moderate" or "not rated". Arrow keys step, Home/End jump to 1/6, Delete or Backspace clears. Labels on levels 1–3 sit on the track in deep plum (12.6:1); on 4–6 they sit inside the fill in cream (5.0 / 8.0 / 11.7:1). Bar 48px tall; Clear 44px.</p>
     <div class="row" style="margin-top:var(--space-4)">
       <span class="tag"><span class="dot"></span>Period</span>
       <span class="tag">Night sweats</span>
@@ -252,18 +238,18 @@
   <section>
     <span class="eyebrow">11 · Daily entry</span>
     <h2>Entry sections</h2>
-    <p class="muted">Collapsible sections with a summary on the right. Unrated is different from 1 (Not at all); Clear, or tapping the selected rating again, goes back to unrated. "Mark all unrated as 1" sits at the bottom of the form.</p>
+    <p class="muted">Collapsible sections with a summary on the right. Unrated is different from 1 (Not at all); Clear goes back to unrated. "Mark all unrated as 1" sits at the bottom of the form.</p>
     <div style="max-width:36rem">
       <details class="entry-section" open>
         <summary><h2 class="entry-section-title">Body</h2><span class="entry-section-meta">1 of 15 rated</span></summary>
         <div class="entry-section-body">
-          <fieldset class="rating entry-choice"><legend><span class="choice-name"><span>Hot flashes</span></span><button class="btn btn-quiet choice-clear" type="button">Clear</button></legend><div class="chips scale-chips"><label class="chip scale-chip"><input type="radio" name="demo-e" value="1" aria-label="1, Not at all"><span class="scale-face" aria-hidden="true"><span class="scale-num">1</span><span class="scale-word scale-long">Not at all</span><span class="scale-word scale-short">None</span></span></label><label class="chip scale-chip"><input type="radio" name="demo-e" value="2" aria-label="2, Minimal"><span class="scale-face" aria-hidden="true"><span class="scale-num">2</span><span class="scale-word scale-long">Minimal</span><span class="scale-word scale-short">Min</span></span></label><label class="chip scale-chip"><input type="radio" name="demo-e" value="3" aria-label="3, Mild" checked><span class="scale-face" aria-hidden="true"><span class="scale-num">3</span><span class="scale-word scale-long">Mild</span><span class="scale-word scale-short">Mild</span></span></label><label class="chip scale-chip"><input type="radio" name="demo-e" value="4" aria-label="4, Moderate"><span class="scale-face" aria-hidden="true"><span class="scale-num">4</span><span class="scale-word scale-long">Moderate</span><span class="scale-word scale-short">Mod</span></span></label><label class="chip scale-chip"><input type="radio" name="demo-e" value="5" aria-label="5, Severe"><span class="scale-face" aria-hidden="true"><span class="scale-num">5</span><span class="scale-word scale-long">Severe</span><span class="scale-word scale-short">Sev</span></span></label><label class="chip scale-chip"><input type="radio" name="demo-e" value="6" aria-label="6, Extreme"><span class="scale-face" aria-hidden="true"><span class="scale-num">6</span><span class="scale-word scale-long">Extreme</span><span class="scale-word scale-short">Ext</span></span></label></div></fieldset>
+          <p class="small muted entry-scale">Slide or tap a bar to rate. Tap Clear to undo.</p><div data-bar data-name="Hot flashes" data-value="3"></div><div data-bar data-name="Night sweats" data-value=""></div>
         </div>
       </details>
       <details class="entry-section" open>
         <summary><h2 class="entry-section-title">Bleeding</h2><span class="entry-section-meta">Light</span></summary>
         <div class="entry-section-body">
-          <fieldset class="rating entry-choice is-words"><legend><span class="choice-name"><span>Flow</span></span><button class="btn btn-quiet choice-clear" type="button">Clear</button></legend><div class="choice-chips"><label class="chip"><input type="radio" name="demo-f" value="None"><span>None</span></label><label class="chip"><input type="radio" name="demo-f" value="Spotting"><span>Spotting</span></label><label class="chip"><input type="radio" name="demo-f" value="Light" checked><span>Light</span></label><label class="chip"><input type="radio" name="demo-f" value="Medium"><span>Medium</span></label><label class="chip"><input type="radio" name="demo-f" value="Heavy"><span>Heavy</span></label></div></fieldset>
+          <fieldset class="rating entry-choice is-words"><legend class="rating-head"><span class="rating-name">Flow</span><button class="rating-clear" type="button">Clear</button></legend><div class="choice-chips"><label class="chip"><input type="radio" name="demo-f" value="None"><span>None</span></label><label class="chip"><input type="radio" name="demo-f" value="Spotting"><span>Spotting</span></label><label class="chip"><input type="radio" name="demo-f" value="Light" checked><span>Light</span></label><label class="chip"><input type="radio" name="demo-f" value="Medium"><span>Medium</span></label><label class="chip"><input type="radio" name="demo-f" value="Heavy"><span>Heavy</span></label></div></fieldset>
         </div>
       </details>
       <details class="entry-section" open>
@@ -284,6 +270,13 @@
   </section>
 
 </main>
+<script type="module">
+  import { ratingBar } from './js/rating-bar.js';
+  document.querySelectorAll('[data-bar]').forEach((slot, i) => {
+    const v = slot.dataset.value ? Number(slot.dataset.value) : null;
+    slot.replaceWith(ratingBar({ id: `demo-${i}`, name: slot.dataset.name, value: v }));
+  });
+</script>
 <script>
   document.querySelectorAll('.toggle-chip').forEach(function (b) { b.addEventListener('click', function () { var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.querySelector('.toggle-chip-icon').innerHTML = on ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'; }); });
   // Preview-only theme switch; the app itself follows prefers-color-scheme.
