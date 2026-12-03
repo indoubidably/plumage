@@ -392,6 +392,13 @@
         <details class="help-topic" open><summary><h3 style="margin:0;font:600 var(--text-base)/1.35 var(--font-sans)">What “unknown” days mean</h3></summary><div class="help-body"><p>A day you didn't record is unknown, not “nothing happened”.</p></div></details>
         <details class="help-topic"><summary><h3 style="margin:0;font:600 var(--text-base)/1.35 var(--font-sans)">Privacy</h3></summary><div class="help-body"><p>Stored only on this device.</p></div></details>
       </div>
+      <p class="small muted" style="margin-top:var(--space-5)">QR code (computers: the public address from <code>APP_URL</code>; always dark on a light plate so cameras read it, in both modes):</p>
+      <figure class="install-qr"><div class="install-qr-code" id="sg-qr"></div><figcaption class="small muted">Point your phone's camera here to open PlumAge.</figcaption></figure>
+      <script type="module">
+        import { qrSvg } from './js/qr.js';
+        import { APP_URL } from './js/config.js';
+        document.getElementById('sg-qr').innerHTML = qrSvg(APP_URL, { label: 'QR code linking to PlumAge' });
+      </script>
       <p class="small muted" style="margin-top:var(--space-5)">Help button (phones and tablets, top right of every screen):</p>
       <div style="position:relative;height:48px"><a class="help-btn" href="#help" aria-label="Help" style="position:static;display:grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/></svg></a></div>
       <div class="welcome-dots" aria-hidden="true" style="margin-top:var(--space-5)"><span></span><span class="is-current"></span><span></span><span></span></div>

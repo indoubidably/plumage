@@ -22,6 +22,9 @@ function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+import { APP_URL } from './config.js';
+import { qrSvg } from './qr.js';
+
 /* ---------- Detection ---------- */
 
 export function isInstalled() {
@@ -96,8 +99,14 @@ function steps(items) {
       detail ? h('span', { class: 'small muted', text: detail }) : null))));
 }
 
-/** The address to open on a phone (this page without the #route). */
-export const appUrl = () => location.href.split('#')[0].replace(/\?.*$/, '');
+/** Pure: an address as people should see and copy it: no "index.html", no query or #route. */
+export const displayUrl = (url) => String(url).split('#')[0].split('?')[0].replace(/index\.html$/i, '');
+
+/** The public address to open on a phone (APP_URL in config.js), never this page's own address. */
+export const appUrl = () => displayUrl(APP_URL);
+
+export const QR_ALT = 'QR code linking to PlumAge';
+export const QR_CAPTION = "Point your phone's camera here to open PlumAge.";
 
 /** The steps for this device. `compact` (welcome screen) drops the longer notes. */
 export function installSteps({ compact = false } = {}) {
@@ -147,6 +156,9 @@ export function installSteps({ compact = false } = {}) {
       h('div', { class: 'install-desktop' }, art('phone'),
         h('p', { text: 'PlumAge is designed for phones. Open this link on your phone, then add it to your home screen from there:' })),
       h('p', { class: 'install-url' }, h('a', { href: url, text: url })),
+      h('figure', { class: 'install-qr' },
+        h('div', { class: 'install-qr-code', html: qrSvg(url, { label: QR_ALT }) }),
+        h('figcaption', { class: 'small muted', text: QR_CAPTION })),
       navigator.clipboard ? h('button', {
         class: 'btn btn-secondary', type: 'button',
         onclick: async () => {

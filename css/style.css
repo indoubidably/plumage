@@ -1814,6 +1814,13 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
 .install-desktop .install-art { margin-top: 2px; }
 .install-desktop p { margin: 0; }
 .install-url { margin: var(--space-3) 0; overflow-wrap: anywhere; font-weight: 600; }
+/* QR code: always dark modules on a light plate (phone cameras need that), in both colour modes. */
+.install-qr { margin: 0 0 var(--space-3); display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.install-qr-code { width: 10.5rem; padding: var(--space-1); background: var(--brand-white); border: 1px solid var(--line); border-radius: var(--radius-sm); line-height: 0; }
+.qr-svg { display: block; width: 100%; height: auto; }
+.qr-bg { fill: var(--brand-white); }
+.qr-dark { fill: var(--brand-ink); }
+.install-qr figcaption { margin: 0; }
 .install-done { margin: 0; }
 .install-dialog { max-width: min(30rem, calc(100vw - 2 * var(--gutter))); }
 .install-dialog .install-box { margin-bottom: var(--space-4); }

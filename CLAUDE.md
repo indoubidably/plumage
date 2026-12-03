@@ -38,7 +38,7 @@ style.html              Living style guide: colours, type, buttons, chips, cards
 css/style.css           The only stylesheet: tokens, components, app shell, breakpoints
 js/app.js               Boot: first-run welcome, hash router (#today #calendar #trends #summary #notes #settings #help #about), SW registration
 js/db.js                IndexedDB data layer (the only code that touches storage)
-js/config.js            Tracked lists (symptoms, feelings, impacts, meds, tags) and bleeding toggles
+js/config.js            APP_URL (the public address), tracked lists (symptoms, feelings, impacts, meds, tags) and bleeding toggles
 js/settings-screen.js   Settings screen UI
 js/support.js           Support card (self-harm rating) + crisis resources shared with Help
 js/entry.js             Rating SCALE (1–6), daily entry shape, bleeding levels, isEmptyEntry (unknown vs recorded)
@@ -52,6 +52,7 @@ js/backup.js            Backup file (JSON) and spreadsheet (CSV) export, import 
 js/data-screen.js       Settings › Your data: storage protection, last backup, Export and Import cards (dialogs)
 js/today-banners.js     Today's gentle banners (backup reminder, or install)
 js/install.js           Installed? platform (iOS / Android / desktop), install steps for this device, beforeinstallprompt
+js/qr.js                QR code generator (byte mode, level M, versions 1–10, up to 213 bytes); no library
 js/welcome.js           Welcome screens (first run; again from Help)
 js/summary-screen.js    Doctor summary (#summary, from Trends): setup form, HTML preview, Share / Download PDF / Print
 js/summary-data.js      Doctor summary model (pure): ranges, overview, heatmap, cycles, by-cycle-day, meds, notes, text
@@ -319,7 +320,10 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
   from the user agent (iPadOS = Mac with touch). Only that platform's steps: iOS illustrated Safari › Share › Add to
   Home Screen ("has to be Safari"; a note if in another iOS browser); Android a real Install button from
   `beforeinstallprompt` (captured at start-up) with menu steps as the fallback; desktop "designed for phones" with the
-  link and Copy link (plus Install on this computer if the browser offers it). Illustrations are original line drawings,
+  link, Copy link and a QR code (alt "QR code linking to PlumAge", caption "Point your phone's camera here to open
+  PlumAge."), plus Install on this computer if the browser offers it. All three use **`APP_URL` in `js/config.js`** (the
+  one place the public address lives), shown without "index.html"; never the current page's address, and nothing in
+  the app hard-codes localhost. The QR is always dark modules on a light plate (`--brand-ink` on `--brand-white`). Illustrations are original line drawings,
   `role="img"` with an `aria-label`.
 - **Install banner** above every screen (`#app-banners`, re-checked on each screen change) whenever PlumAge isn't running
   installed, on any device. "Show me how" opens `#install-dialog`; "Not now" hides it for 7 days
