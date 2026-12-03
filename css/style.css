@@ -1935,6 +1935,10 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
 .qr-bg { fill: var(--brand-white); }
 .qr-dark { fill: var(--brand-ink); }
 .install-qr figcaption { margin: 0; }
+/* Help › Share PlumAge: address, Copy link + its confirmation on one line (wraps on narrow phones), QR. */
+.share-copy { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-4); }
+.share-status { margin: 0; color: var(--ink-muted); min-height: 1.4em; }
+.share-status:empty { min-height: 0; }
 .install-done { margin: 0; }
 .install-dialog { max-width: min(30rem, calc(100vw - 2 * var(--gutter))); }
 .install-dialog .install-box { margin-bottom: var(--space-4); }

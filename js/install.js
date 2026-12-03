@@ -109,6 +109,48 @@ export const appUrl = () => displayUrl(APP_URL);
 
 export const QR_ALT = 'QR code linking to PlumAge';
 export const QR_CAPTION = "Point your phone's camera here to open PlumAge.";
+export const SHARE_QR_CAPTION = "Have someone point their phone's camera here to open PlumAge.";
+
+/** Copies text: the Clipboard API where allowed, else a hidden field and execCommand. Resolves true/false. */
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* try the older way */ }
+  try {
+    const field = h('textarea', { class: 'visually-hidden', readonly: true, 'aria-hidden': 'true' });
+    field.value = text;
+    document.body.append(field);
+    field.select();
+    const ok = document.execCommand('copy');
+    field.remove();
+    return ok;
+  } catch { return false; }
+}
+
+/**
+ * Help › Share PlumAge, on every device (installed or not): the public address (APP_URL), Copy link with a
+ * short "Link copied" confirmation, and a QR code for someone else's phone. No share sheet, by design.
+ */
+export function shareCard() {
+  const url = appUrl();
+  const status = h('p', { class: 'small share-status', role: 'status' });
+  let timer = 0;
+  return h('div', { class: 'share-box' },
+    // Break opportunities after each "/", so a narrow screen wraps "…github.io/" + "plumage/", not a lone "/".
+    h('p', { class: 'install-url' }, h('a', { href: url }, url.split(/(?<=\/)/).flatMap((part, i) => (i ? [document.createElement('wbr'), part] : [part])))),
+    h('div', { class: 'share-copy' },
+      h('button', {
+        class: 'btn btn-secondary', type: 'button',
+        onclick: async () => {
+          clearTimeout(timer);
+          const copied = await copyText(url);
+          status.textContent = copied ? 'Link copied' : "Couldn't copy. Press and hold the link above to copy it.";
+          if (copied) timer = setTimeout(() => { status.textContent = ''; }, 4000);
+        },
+      }, 'Copy link'),
+      status),
+    h('figure', { class: 'install-qr' },
+      h('div', { class: 'install-qr-code', html: qrSvg(url, { label: QR_ALT }) }),
+      h('figcaption', { class: 'small muted', text: SHARE_QR_CAPTION })));
+}
 
 /** The steps for this device. `compact` (welcome screen) drops the longer notes. */
 export function installSteps({ compact = false } = {}) {

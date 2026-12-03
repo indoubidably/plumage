@@ -12,7 +12,7 @@ import { syncTodayBanners, syncInstallBanner, showUpdateBanner } from './today-b
 import { RELEASE } from './config.js';
 import { wireFeedback } from './feedback.js';
 import { runWelcome } from './welcome.js';
-import { captureInstallPrompt, installSteps } from './install.js';
+import { captureInstallPrompt, installSteps, isInstalled, shareCard } from './install.js';
 import { SCALE } from './entry.js';
 
 // Before anything else: the browser may offer installing at any moment.
@@ -58,6 +58,10 @@ const onEnter = {
     if (!slot.firstChild) slot.append(crisisResources());
     const steps = $('#help-install-steps');
     if (!steps.firstChild) steps.append(installSteps());
+    // Installed: the steps box says so in one line; the "how to" intro goes.
+    $('#help-install-intro').hidden = isInstalled();
+    const share = $('#help-share-card');
+    if (!share.firstChild) share.append(shareCard());
     const scale = $('#help-scale');
     if (!scale.firstChild) {
       for (const s of SCALE) {
@@ -68,9 +72,9 @@ const onEnter = {
         scale.append(tr);
       }
     }
-    // #help/install opens straight to the install topic.
-    if (param === 'install') {
-      const topic = $('#help-install');
+    // #help/install and #help/share open straight to that topic.
+    if (param === 'install' || param === 'share') {
+      const topic = $(`#help-${param}`);
       topic.open = true;
       requestAnimationFrame(() => { topic.scrollIntoView({ block: 'start' }); topic.querySelector('summary').focus(); });
     }

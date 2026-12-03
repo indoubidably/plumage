@@ -377,6 +377,7 @@
             <ul class="list">
               <li><a class="link-row" href="#help"><span>Help and support</span><span class="link-row-arrow" aria-hidden="true">›</span></a></li>
               <li><a class="link-row" href="#about"><span>Why PlumAge</span><span class="link-row-arrow" aria-hidden="true">›</span></a></li>
+              <li><a class="link-row" href="#help/share"><span>Share PlumAge</span><span class="link-row-arrow" aria-hidden="true">›</span></a></li>
               <li><button class="link-row" type="button" data-feedback><span>Send feedback</span><span class="link-row-arrow link-row-ext" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span></button></li>
             </ul>
           </div>
@@ -406,9 +407,17 @@
             <details class="help-topic" id="help-install">
               <summary><h2>Installing PlumAge</h2></summary>
               <div class="help-body">
-                <p>Adding PlumAge to your home screen makes it open like an app, work offline and keep its data better protected. Here's how on this device:</p>
+                <p id="help-install-intro">Adding PlumAge to your home screen makes it open like an app, work offline and keep its data better protected. Here's how on this device:</p>
                 <div id="help-install-steps"></div>
                 <p><button class="btn btn-secondary" id="help-welcome" type="button">Show the welcome again</button></p>
+              </div>
+            </details>
+            <!-- Share PlumAge: on every device, installed or not. Filled by shareCard() (js/install.js). #help/share opens it. -->
+            <details class="help-topic" id="help-share">
+              <summary><h2>Share PlumAge</h2></summary>
+              <div class="help-body">
+                <p>Know someone who might find PlumAge useful? Send them this link. Nothing of yours is shared: they start with their own empty notebook on their own phone.</p>
+                <div id="help-share-card"></div>
               </div>
             </details>
             <details class="help-topic">

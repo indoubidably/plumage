@@ -382,8 +382,13 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
 - **Install banner** above every screen (`#app-banners`, re-checked on each screen change) whenever PlumAge isn't running
   installed, on any device. "Show me how" opens `#install-dialog`; "Not now" hides it for 7 days
   (`installBannerDismissedAt`); never shown once installed. Today's backup reminder is separate (in Today).
-- **Help** (`#help`, from Settings; `#help/install` opens that topic): "If you're struggling" first (`crisisResources()`),
-  then `<details>` topics: Installing (+ Show the welcome again), Logging a day and editing past days, The 1–6 scale (table
+- **Help** (`#help`, from Settings; `#help/install` and `#help/share` open those topics): "If you're struggling" first
+  (`crisisResources()`), then `<details>` topics: Installing (+ Show the welcome again; when installed, the intro is
+  hidden and the topic says only "PlumAge is installed on this device. Open it from your home screen any time, even
+  offline."), Share PlumAge (every device, installed or not: `shareCard()` in install.js shows the public address from
+  `APP_URL`, a Copy link button with a brief "Link copied" status, and the QR code captioned "Have someone point their
+  phone's camera here to open PlumAge."; copy only, never a share sheet; Settings has a "Share PlumAge" row linking
+  to `#help/share`), Logging a day and editing past days, The 1–6 scale (table
   from `SCALE`), Logging a period across several days, Unknown days, Cycle starts and overriding them, Trends and the
   heatmap, Doctor summary, Backups/export/new phone, Privacy; then a link to About and "Send feedback".
 - **Send feedback** (`js/feedback.js`): a row on Help (with About), at the bottom of Settings (above the version line), and
