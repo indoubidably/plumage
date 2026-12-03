@@ -8,7 +8,7 @@ import { showTrends } from './trends-screen.js';
 import { showSummary } from './summary-screen.js';
 import { showNotes } from './notes-screen.js';
 import { showDataCard } from './data-screen.js';
-import { syncTodayBanners } from './today-banners.js';
+import { syncTodayBanners, syncInstallBanner } from './today-banners.js';
 import { runWelcome } from './welcome.js';
 import { captureInstallPrompt, installSteps } from './install.js';
 import { SCALE } from './entry.js';
@@ -96,7 +96,8 @@ function show(route, { focus = true, param } = {}) {
     section.hidden = section.dataset.screen !== route;
   }
   // Sub-pages (e.g. Help) keep their parent tab marked, as aria-current="true" rather than "page".
-  const parent = $(`[data-screen="${route}"]`)?.dataset.parent;
+  // (Not when the screen has its own tab, as Help does in the side rail.)
+  const parent = $$('[data-tab]').some((t) => t.dataset.tab === route) ? null : $(`[data-screen="${route}"]`)?.dataset.parent;
   for (const tab of $$('[data-tab]')) {
     if (tab.dataset.tab === route) tab.setAttribute('aria-current', 'page');
     else if (tab.dataset.tab === parent) tab.setAttribute('aria-current', 'true');
@@ -105,6 +106,7 @@ function show(route, { focus = true, param } = {}) {
   const pageTitle = $(`[data-screen="${route}"]`)?.dataset.title || capitalize(route);
   document.title = route === DEFAULT_SCREEN ? 'PlumAge' : `${pageTitle} · PlumAge`;
   onEnter[route]?.(from, param);
+  syncInstallBanner().catch((err) => console.error('PlumAge: could not check the install banner', err));
   window.scrollTo(0, 0);
   // Move focus to the new screen's heading so screen readers announce the change.
   if (focus) $(`#h-${route}`)?.focus({ preventScroll: true });
@@ -164,7 +166,27 @@ function registerServiceWorker() {
 
 /* ---------- Boot ---------- */
 
+/* ---------- Help on every screen (phones and tablets; the side rail has its own Help item) ---------- */
+
+const HELP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/></svg>';
+
+/** A ? button pinned to the top right of each screen, placed after the heading so focus order stays natural. */
+function addHelpButtons() {
+  for (const section of $$('[data-screen]')) {
+    if (section.dataset.screen === 'help') continue;
+    const header = section.querySelector('.screen-header, .prose');
+    const link = document.createElement('a');
+    link.className = 'help-btn';
+    link.href = '#help';
+    link.setAttribute('aria-label', 'Help');
+    link.innerHTML = HELP_ICON;
+    const h1 = header.querySelector('h1');
+    h1.closest('.today-title-row') ? h1.closest('.today-title-row').after(link) : h1.after(link);
+  }
+}
+
 function start() {
+  addHelpButtons();
   const go = (opts) => { const r = currentRoute(); show(r.name, { ...opts, param: r.param }); };
   window.addEventListener('hashchange', () => go());
   go({ focus: false });

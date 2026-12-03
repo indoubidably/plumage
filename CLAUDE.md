@@ -321,8 +321,9 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
   `beforeinstallprompt` (captured at start-up) with menu steps as the fallback; desktop "designed for phones" with the
   link and Copy link (plus Install on this computer if the browser offers it). Illustrations are original line drawings,
   `role="img"` with an `aria-label`.
-- **Install banner** on Today: phone, not installed, not on the welcome day, not dismissed. "Show me how" opens
-  `#install-dialog`; "Not now" hides it for good. One banner at a time; the backup reminder wins.
+- **Install banner** above every screen (`#app-banners`, re-checked on each screen change) whenever PlumAge isn't running
+  installed, on any device. "Show me how" opens `#install-dialog`; "Not now" hides it for 7 days
+  (`installBannerDismissedAt`); never shown once installed. Today's backup reminder is separate (in Today).
 - **Help** (`#help`, from Settings; `#help/install` opens that topic): "If you're struggling" first (`crisisResources()`),
   then `<details>` topics: Installing (+ Show the welcome again), Logging a day and editing past days, The 1–6 scale (table
   from `SCALE`), Logging a period across several days, Unknown days, Cycle starts and overriding them, Trends and the
@@ -385,6 +386,9 @@ toggle "Offline" to check offline behaviour.
     Delete/Backspace clear. Coral focus ring. A "Clear" link (44px) beside the name once rated.
   - Reduced motion: no ticker roll, no fill animation, no first-use animation.
 - **Navigation:** bottom tab bar (Today, Calendar, Trends, Settings) on phone and tablet; it becomes a left rail at 1024px+.
+  **Help on every screen:** below 1024px a 44px ? button (`.help-btn`, labelled "Help") at the top right of every screen but
+  Help, added by `addHelpButtons()` after each heading (reading order); from 1024px a "Help" item with a ? icon pinned to
+  the foot of the rail (`.rail-foot`, hairline above). Settings keeps its Help link.
 - **Long-form reading** (e.g. the About page, "Why PlumAge", `#about`, linked from Settings and Help) uses `.prose`:
   serif title, 18px sans body, line height 1.75, column width tuned to about 60–65 characters per line.
   The About copy is the owner's own text: keep it word for word, with its paragraph breaks.

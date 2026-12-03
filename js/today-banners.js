@@ -1,12 +1,11 @@
 /**
- * PlumAge — gentle banners at the top of Today. Calm card, never an alert role, never blocks entry.
+ * PlumAge — gentle banners (Today's backup reminder; the install banner above every screen). Calm card, never an alert role, never blocks entry.
  *  - Backup reminder: 30+ days since the last backup (or first use) and 7+ recorded days (backup.js
  *    reminderDue). "Back up now" goes to Settings › Your data; "Not now" hides it for 7 days.
- *  - Install banner: on a phone (iOS / Android) not running PlumAge installed, from the day after the welcome
- *    (which covers installing). "Show me how" opens the steps for this device in a dialog; "Not now" hides it
- *    for good (the steps stay in Help). Only one banner at a time; the backup reminder comes first.
+ *  - Install banner: above every screen (#app-banners) whenever PlumAge isn't running installed. "Show me how"
+ *    opens the steps for this device in a dialog; "Not now" hides it for 7 days; never shown once installed.
  */
-import { countEntries, getSetting, getEntries, setSetting, toDateKey } from './db.js';
+import { countEntries, getSetting, getEntries, setSetting } from './db.js';
 import { reminderDue, snoozeReminder } from './backup.js';
 import { isInstalled, platform, installSteps, onInstallChange } from './install.js';
 
@@ -55,12 +54,13 @@ function backupBanner(onDismiss) {
 }
 
 export const INSTALL_TITLE = 'Add PlumAge to your home screen';
+export const INSTALL_SNOOZE_DAYS = 7;
 
-/** Pure: show the install banner? */
-export function installBannerDue({ installed, which, dismissedAt, onboardedAt, today }) {
-  if (installed || which === 'desktop' || dismissedAt) return false;
-  if (!onboardedAt) return false;
-  return toDateKey(new Date(onboardedAt)) !== today;
+/** Pure: show the install banner? Never once installed; otherwise unless "Not now" was tapped in the last 7 days. */
+export function installBannerDue({ installed, dismissedAt, now = new Date() }) {
+  if (installed) return false;
+  if (!dismissedAt || Number.isNaN(Date.parse(dismissedAt))) return true;
+  return now - new Date(dismissedAt) >= INSTALL_SNOOZE_DAYS * 86400000;
 }
 
 function openInstallDialog() {
@@ -86,23 +86,31 @@ function installBanner(onDismiss) {
   return banner;
 }
 
-async function wantedBanner() {
-  if (await backupReminderDue().catch(() => false)) return 'backup';
-  const [dismissedAt, onboardedAt] = await Promise.all([getSetting('installBannerDismissedAt', null), getSetting('onboardedAt', null)]);
-  if (installBannerDue({ installed: isInstalled(), which: platform(), dismissedAt, onboardedAt, today: toDateKey() })) return 'install';
-  return null;
+/** Today's own slot: the backup reminder. Keeps one that's already showing (no flash on day changes). */
+export async function syncTodayBanners() {
+  const slot = document.getElementById('today-banners');
+  if (!slot) return;
+  const due = await backupReminderDue().catch(() => false);
+  const have = slot.querySelector('#backup-banner');
+  if (due && !have) slot.append(backupBanner(() => document.getElementById('h-today')?.focus()));
+  if (!due && have) have.remove();
 }
 
 let watching = false;
 
-/** Fills Today's banner slot. Keeps a banner that's already showing (no flash on day changes). */
-export async function syncTodayBanners() {
-  const slot = document.getElementById('today-banners');
+/**
+ * The install banner, above every screen (#app-banners), whenever PlumAge isn't running installed.
+ * Called on every screen change and when installing finishes. "Not now" hides it for 7 days.
+ */
+export async function syncInstallBanner() {
+  const slot = document.getElementById('app-banners');
   if (!slot) return;
-  if (!watching) { watching = true; onInstallChange(() => syncTodayBanners()); }
-  const want = await wantedBanner().catch(() => null);
-  const focusHeading = () => document.getElementById('h-today')?.focus();
-  for (const el of [...slot.children]) if (el.id !== `${want}-banner`) el.remove();
-  if (want === 'backup' && !slot.querySelector('#backup-banner')) slot.append(backupBanner(focusHeading));
-  if (want === 'install' && !slot.querySelector('#install-banner')) slot.append(installBanner(focusHeading));
+  if (!watching) { watching = true; onInstallChange(() => syncInstallBanner()); }
+  const dismissedAt = await getSetting('installBannerDismissedAt', null).catch(() => null);
+  const due = installBannerDue({ installed: isInstalled(), dismissedAt });
+  const have = slot.querySelector('#install-banner');
+  // After "Not now", focus goes to the heading of the screen that's showing.
+  const focusHeading = () => document.querySelector('[data-screen]:not([hidden]) h1')?.focus();
+  if (due && !have) slot.append(installBanner(focusHeading));
+  if (!due && have) have.remove();
 }

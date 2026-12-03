@@ -74,9 +74,17 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg>
         <span>Settings</span>
       </a>
+      <div class="rail-foot">
+        <a class="tab tab-help" href="#help" data-tab="help">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/></svg>
+          <span>Help</span>
+        </a>
+      </div>
     </nav>
 
     <main>
+      <!-- Shown above every screen: the install banner (js/today-banners.js). -->
+      <div class="app-banners" id="app-banners"></div>
       <section class="screen" data-screen="today" aria-labelledby="h-today" hidden>
         <header class="screen-header today-header">
           <span class="eyebrow" id="today-date"></span>

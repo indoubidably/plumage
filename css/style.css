@@ -1486,7 +1486,7 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
 .report-foot p { margin: 0; }
 
 @media print {
-  .tabbar, .splash, .save-toast, .undo-toast, .sum-setup, .sum-header, .sum-actions, .sum-filename, .sum-charset,
+  .tabbar, .splash, .app-banners, .help-btn, .save-toast, .undo-toast, .sum-setup, .sum-header, .sum-actions, .sum-filename, .sum-charset,
   .sum-status, #sum-preview-title, .sum-confirm, [data-screen]:not([data-screen="summary"]) { display: none !important; }
   html, body, .app { background: #FFFFFF !important; padding: 0 !important; margin: 0 !important; }
   .screen { max-width: none !important; padding: 0 !important; }
@@ -1524,9 +1524,11 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
 }
 
 .screen {
+  --screen-top: calc(var(--space-5) + env(safe-area-inset-top, 0px));
+  position: relative;
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: calc(var(--space-5) + env(safe-area-inset-top, 0px)) var(--gutter) var(--space-6);
+  padding: var(--screen-top) var(--gutter) var(--space-6);
 }
 .screen:focus { outline: none; }
 
@@ -1855,3 +1857,43 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
 @media (prefers-reduced-motion: reduce) { .help-topic > summary::after { transition: none; } }
 
 .banner-title { margin: 0 0 var(--space-2); font-size: var(--text-h3); }
+
+/* ---------- Help on every screen ---------- */
+/* Phones and tablets: a ? button at the top right of each screen (after the heading in reading order). */
+.help-btn {
+  position: absolute;
+  top: calc(var(--screen-top) - 8px);
+  right: calc(var(--gutter) - 10px);
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  color: var(--heading);
+}
+.help-btn svg { width: 26px; height: 26px; }
+.help-btn:hover { background: var(--feather-soft); }
+.screen > .screen-header { padding-right: calc(var(--tap) - 4px); }
+/* Wide screens: Help sits at the foot of the side rail, below a hairline, apart from the main tabs. */
+.rail-foot { display: none; }
+@media (min-width: 1024px) {
+  .help-btn { display: none; }
+  .screen > .screen-header { padding-right: 0; }
+  .rail-foot {
+    display: block;
+    margin-top: auto;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line);
+  }
+  .rail-foot .tab { width: 100%; }
+}
+
+/* ---------- Install banner above every screen ---------- */
+.app-banners:empty { display: none; }
+.app-banners {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: calc(var(--space-4) + env(safe-area-inset-top, 0px)) var(--gutter) 0;
+}
+.app-banners .banner { margin-bottom: 0; }
+.app-banners:not(:empty) ~ .screen { --screen-top: var(--space-5); }
