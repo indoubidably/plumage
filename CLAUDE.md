@@ -19,8 +19,8 @@ calendar and trend charts, for example to bring to a doctor.
   (`<script type="module">`) loaded straight by the browser.
 - **No backend. All data stays on the device**, in IndexedDB. No analytics, no third-party
   requests, no CDNs, no web fonts. The app must make zero network requests beyond its own files.
-  (The one exception is a user-tapped link out, such as findahelpline.com on the support card and Help page.
-  That's a navigation the person chooses, not a request the app makes.)
+  (The one exception is a user-tapped link out, such as findahelpline.com on the support card and Help page, or the
+  "Send feedback" Google Form. That's a navigation the person chooses, not a request the app makes.)
 - **Fully offline.** The service worker precaches the app shell. Every new file the app needs must be
   added to `SHELL` in `sw.js`, and **`VERSION` in `sw.js` must be bumped on every change to a
   cached file**, or installed copies keep serving the old one.
@@ -69,6 +69,7 @@ js/today-banners.js     Gentle banners: update ready and install (above every sc
 js/install.js           Installed? platform (iOS / Android / desktop), install steps for this device, beforeinstallprompt
 js/qr.js                QR code generator (byte mode, level M, versions 1–10, up to 213 bytes); no library
 js/welcome.js           Welcome screens (first run; again from Help)
+js/feedback.js          "Send feedback": note dialog, then the Google Form in a new tab with the version pre-filled
 js/summary-screen.js    Doctor summary (#summary, from Trends): setup form, HTML preview, Share / Download PDF / Print
 js/summary-data.js      Doctor summary model (pure): ranges, overview, heatmap, cycles, by-cycle-day, meds, notes, text
 js/summary-draw.js      Doctor summary charts, drawn through one painter API for both SVG (preview) and PDF
@@ -369,7 +370,12 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
 - **Help** (`#help`, from Settings; `#help/install` opens that topic): "If you're struggling" first (`crisisResources()`),
   then `<details>` topics: Installing (+ Show the welcome again), Logging a day and editing past days, The 1–6 scale (table
   from `SCALE`), Logging a period across several days, Unknown days, Cycle starts and overriding them, Trends and the
-  heatmap, Doctor summary, Backups/export/new phone, Privacy; then a link to About. Plain, friendly words; keep them true to
+  heatmap, Doctor summary, Backups/export/new phone, Privacy; then a link to About and "Send feedback".
+- **Send feedback** (`js/feedback.js`): a row on Help (with About), at the bottom of Settings (above the version line), and
+  under Help in the rail from 1024px (any `[data-feedback]`). It first shows `#feedback-dialog`: "This opens a Google Form.
+  Nothing from your entries is sent. Please don't include personal health details." with Cancel (focused) and Continue.
+  Continue is a real `target="_blank"` link to `FEEDBACK_FORM` with `VERSION` replaced by `RELEASE.version`
+  (URL-encoded, `feedbackUrl()`). Only the version is ever put in the link; never entries, settings or names. Plain, friendly words; keep them true to
   the rules above (no predictions, unknown is not none).
 
 ## Running locally

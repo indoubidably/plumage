@@ -10,6 +10,7 @@ import { showNotes } from './notes-screen.js';
 import { showDataCard } from './data-screen.js';
 import { syncTodayBanners, syncInstallBanner, showUpdateBanner } from './today-banners.js';
 import { RELEASE } from './config.js';
+import { wireFeedback } from './feedback.js';
 import { runWelcome } from './welcome.js';
 import { captureInstallPrompt, installSteps } from './install.js';
 import { SCALE } from './entry.js';
@@ -217,6 +218,7 @@ function showVersion() {
 
 function start() {
   addHelpButtons();
+  wireFeedback();
   showVersion();
   const go = (opts) => { const r = currentRoute(); show(r.name, { ...opts, param: r.param }); };
   window.addEventListener('hashchange', () => go());

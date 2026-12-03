@@ -858,6 +858,9 @@ hr, .rule {
   text-decoration: none;
 }
 .link-row:hover { color: var(--heading); }
+/* A link row that does something (Send feedback) is a <button>: same look as the <a> rows. */
+button.link-row { padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.link-row-ext { display: inline-flex; }
 .link-row-arrow { color: var(--heading); font-size: var(--text-h3); line-height: 1; }
 .back-link {
   display: inline-flex;
@@ -1849,6 +1852,7 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
 .dialog-choice .small { font-weight: 400; color: var(--ink-muted); }
 .dialog-actions { display: flex; gap: var(--space-2); }
 .dialog-actions .btn { flex: 1; }
+.dialog-actions a.btn { text-decoration: none; }
 
 /* ---------- Today banners (backup reminder) ---------- */
 .today-banners:empty { display: none; }
@@ -2010,6 +2014,9 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
     border-top: 1px solid var(--line);
   }
   .rail-foot .tab { width: 100%; }
+  /* Send feedback sits under Help: a <button> styled like the rail's links. */
+  .rail-foot button.tab { border: 0; background: none; font-family: inherit; cursor: pointer; text-align: left; }
+  .rail-foot button.tab:hover { background: var(--feather-soft); }
 }
 
 /* ---------- Install banner above every screen ---------- */

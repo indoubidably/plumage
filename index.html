@@ -55,6 +55,18 @@
     </form>
   </dialog>
 
+  <!-- Send feedback: a short note first; Continue opens the Google Form in a new tab (js/feedback.js). -->
+  <dialog class="dialog" id="feedback-dialog" aria-labelledby="feedback-dialog-title" aria-describedby="feedback-dialog-text">
+    <form method="dialog">
+      <h2 class="dialog-title" id="feedback-dialog-title">Send feedback</h2>
+      <p id="feedback-dialog-text">This opens a Google Form. Nothing from your entries is sent. Please don't include personal health details.</p>
+      <div class="dialog-actions">
+        <button class="btn btn-secondary" value="cancel" autofocus>Cancel</button>
+        <a class="btn btn-primary" id="feedback-go" href="#" target="_blank" rel="noopener noreferrer">Continue<span class="visually-hidden"> (opens in a new tab)</span></a>
+      </div>
+    </form>
+  </dialog>
+
   <div class="app" id="app">
     <nav class="tabbar" aria-label="Main">
       <div class="rail-logo"><img src="img/logo-800.png" alt="PlumAge" width="800" height="400"></div>
@@ -79,6 +91,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/></svg>
           <span>Help</span>
         </a>
+        <button class="tab tab-feedback" type="button" data-feedback>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 9h7"/><path d="M8.5 12h4.5"/></svg>
+          <span>Send feedback</span>
+        </button>
       </div>
     </nav>
 
@@ -340,6 +356,7 @@
             <ul class="list">
               <li><a class="link-row" href="#help"><span>Help and support</span><span class="link-row-arrow" aria-hidden="true">›</span></a></li>
               <li><a class="link-row" href="#about"><span>Why PlumAge</span><span class="link-row-arrow" aria-hidden="true">›</span></a></li>
+              <li><button class="link-row" type="button" data-feedback><span>Send feedback</span><span class="link-row-arrow link-row-ext" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span></button></li>
             </ul>
           </div>
         </div>
@@ -443,6 +460,7 @@
               <div class="help-body">
                 <p>PlumAge has no account, no server, no analytics and no ads. What you record is stored only on this device and never sent anywhere. Once loaded, it works without an internet connection.</p>
                 <p>A file leaves the device only when you share or save one yourself: a backup, a spreadsheet or a Doctor summary. After you send it, it's no longer only on your phone.</p>
+                <p>“Send feedback” opens a Google Form in your browser. Only the PlumAge version number is filled in for you; nothing from your entries is sent. Google's own privacy terms apply to that form.</p>
                 <p>Deleting PlumAge or clearing this browser's website data deletes everything in it, so keep a backup.</p>
               </div>
             </details>
@@ -456,6 +474,7 @@
             <p class="muted small">PlumAge is not a medical device and doesn't give medical advice. Bring what you notice to your doctor.</p>
             <ul class="list">
               <li><a class="link-row" href="#about"><span>Why PlumAge</span><span class="link-row-arrow" aria-hidden="true">›</span></a></li>
+              <li><button class="link-row" type="button" data-feedback><span>Send feedback</span><span class="link-row-arrow link-row-ext" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span></button></li>
             </ul>
           </div>
         </div>
