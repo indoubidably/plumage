@@ -8,6 +8,8 @@
  *   meds             [itemId]             checked medications / supplements
  *   tags             [itemId]             chosen tags
  *   note             string
+ *   cycleStart       true | false         manual override of cycle-start detection (see js/cycles.js);
+ *                                          absent = follow auto-detection
  *   supportCard      'shown' | 'dismissed'   (see js/support.js)
  *
  * UNKNOWN IS NOT NONE. A missing entry, or a missing field/key, means "not recorded".
@@ -57,5 +59,6 @@ export function isEmptyEntry(entry) {
     || nonEmptyArray(entry.meds)
     || nonEmptyArray(entry.tags)
     || (typeof entry.note === 'string' && entry.note.trim() !== '')
+    || typeof entry.cycleStart === 'boolean'
   );
 }

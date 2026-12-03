@@ -44,12 +44,15 @@ js/support.js           Support card (self-harm rating) + crisis resources share
 js/entry.js             Rating SCALE (1–6), daily entry shape, bleeding levels, isEmptyEntry (unknown vs recorded)
 js/today-screen.js      Today: daily entry form for any date (#today or #today/YYYY-MM-DD), autosave
 js/rating-bar.js        The rating bar: the one control for editing any 1–6 rating (slider semantics)
+js/cycles.js            Cycle logic (pure): start detection, manual overrides, lengths, min/max/median
+js/calendar-screen.js   Calendar: cycle summary, cycle-history bars, month view (#calendar or #calendar/YYYY-MM)
 sw.js                   Service worker (cache-first app shell)
 manifest.webmanifest    PWA manifest, name "PlumAge"
 icons/                  App icons generated from icon.png (any + maskable), favicon, apple-touch-icon
 img/logo-800.png        Web-sized wordmark generated from logo.png
 logo.png, icon.png      Original brand artwork (sources; not loaded by the app)
 tests/db.html           Data-layer tests; open in a browser (uses a throwaway "plumage-test" DB)
+tests/cycles.html       Cycle logic tests (pure functions, no storage)
 tests/config.html       Settings-list, migration, symptom library and support-card rule tests (same throwaway DB)
 ```
 
@@ -78,7 +81,8 @@ Database `plumage`, version 1:
   `{ date, createdAt, updatedAt, ...fields }`. Use `toDateKey()`, never `toISOString()` (that is UTC and shifts days).
   - Fields (see `js/entry.js`): `ratings` `{ [itemId]: 1–6 }` (body + feelings), `bleeding`
     (`none|spotting|light|medium|heavy`), `bleedingDetails` `{ clots?, flooding?, crampPain? }`, `impacts`, `meds`,
-    `tags` (arrays of item ids, in list order), `note` (string).
+    `tags` (arrays of item ids, in list order), `note` (string), `cycleStart` (`true`/`false`: a manual override of
+    cycle-start detection; absent = automatic. Stored only when it differs from auto-detection; counts as recorded data).
   - **Unknown is not none.** A day with no entry, or a missing field/key, means "not recorded". Rating 1 (Not at all)
     and bleeding `'none'` are real answers. Viewing a day never creates an entry; an entry whose data is all cleared is
     deleted (`isEmptyEntry`). Calendar and Trends must show unknown days as gaps, never as 1 or zero.
@@ -150,6 +154,32 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
 - Sections are collapsible `<details>`; open/closed state persists in setting `todaySections`.
 - Dates: ‹ / › buttons and a native date picker (max = today); past days live at `#today/YYYY-MM-DD`.
 
+## Cycles (`js/cycles.js`; written for very irregular perimenopause cycles)
+
+- **Auto start:** the first day of light, medium or heavy bleeding when neither of the 2 days before had
+  light-or-heavier bleeding. Spotting never starts a cycle; spotting, `'none'` and unknown days all count as
+  "without bleeding" for the gap.
+- **Manual override** from Today's Bleeding section: "Mark as period start" / "Not a new cycle" set `entry.cycleStart`
+  (via `overrideFor`, so choosing what auto would say removes the override). Works on any day, even one with no
+  bleeding recorded. Calendar recalculates from all entries every time it opens.
+- A cycle runs from one start to the day before the next; length = days between starts. A cycle is **uncertain** when
+  any day in it has no entry (unknown is not none).
+- Calendar summary: days since the last start (hero number) and cycle day; the last 6 completed cycle lengths with
+  **shortest, longest and median only**; a history bar chart of every completed cycle, oldest first, plum, uncertain
+  bars lighter and labelled "uncertain", with a text summary.
+- **Never:** predict a next period, say "late" or "overdue", show a mean or average, or call any cycle abnormal,
+  irregular or long. Gaps of 60+ days are shown plainly like any other cycle.
+
+## Calendar screen
+
+- Month view with ‹ / › (no months after this one) and "Today". Day cells ≥ 44px (the grid uses the gutters below
+  480px). Unknown days stay plain; future days aren't buttons.
+- Markers: bleeding circle (spotting: pale ring with a 3:1 hairline edge; light / medium / heavy fills, tokens
+  `--bleed-*`), dot = any entry, note icon = has a note, coral flag = period start. A legend names each in words.
+- Each day button's label reads like "December 2, medium bleeding, has a note, period start, today"; unknown days
+  say "nothing recorded". `role="grid"` with a roving tab stop: arrows move by day/week, Home/End to the week's
+  ends, PageUp/PageDown by month, Enter or tap opens `#today/YYYY-MM-DD`. Week starts on the locale's first day.
+
 ## Doctor summary (not built yet)
 
 When the Doctor summary is built, include an **optional "By cycle day" table**, in the layout clinicians commonly
@@ -159,8 +189,7 @@ use for daily symptom records (e.g. the DRSP):
 - Columns are cycle days 1, 2, 3 … counted from the most recent cycle start, up to today.
 - Cells hold the 1–6 rating (number; full label in a key). Unrated cells stay blank, never 1.
 - A bleeding row at the top helps a clinician read the cycle.
-- Proposed definition, **to confirm with the owner before building**: cycle day 1 is the first day of light, medium or
-  heavy flow (spotting doesn't count) after a day without such flow; the most recent such day is the cycle start.
+- Cycle starts come from `js/cycles.js` (auto-detection plus manual overrides); cycle day 1 is the most recent start.
   If no cycle start is recorded, say so instead of showing the table.
 
 ## Running locally

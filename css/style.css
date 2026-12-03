@@ -40,6 +40,16 @@
   --bar-edge: var(--line);
   --bar-notch: color-mix(in srgb, var(--brand-plum) 22%, transparent);
   --bar-shadow: color-mix(in srgb, var(--brand-ink) 22%, transparent);
+  /* Calendar bleeding markers (same in both modes; numbers on them use fixed inks: 8.9 / 4.9 / 8.0:1) */
+  --bleed-spotting: #F2C9C4;     /* outlined ring */
+  --bleed-light: #ECB3AA;
+  --bleed-medium: #D96F6A;
+  --bleed-heavy: #86304F;
+  --bleed-on-fill: #2A1E24;
+  --bleed-on-heavy: #FFFBF8;
+  /* Cycle history bars: plum; uncertain cycles lighter (and labelled). */
+  --cycle-bar: var(--brand-plum);
+  --cycle-bar-uncertain: color-mix(in srgb, var(--brand-plum) 35%, var(--bg));
 
   --plum: var(--brand-plum);     /* fills: buttons, selected chips, chart lines */
   --plum-hover: #4A1839;
@@ -106,6 +116,8 @@
     --bar-prompt: var(--ink-muted); /* 7.6:1 */
     --bar-notch: color-mix(in srgb, #F4ECEF 16%, transparent);
     --bar-shadow: color-mix(in srgb, #000 40%, transparent);
+    --cycle-bar: #D9A6C9;            /* plum would vanish on the dark surface; 8.9:1 */
+    --cycle-bar-uncertain: color-mix(in srgb, #D9A6C9 40%, var(--bg));
     --plum-hover: #6E2A5B;
     --heading: #EBC3DD;
     --coral-text: #EC948F;
@@ -130,6 +142,8 @@
   --bar-prompt: var(--ink-muted); /* 7.6:1 */
   --bar-notch: color-mix(in srgb, #F4ECEF 16%, transparent);
   --bar-shadow: color-mix(in srgb, #000 40%, transparent);
+  --cycle-bar: #D9A6C9;            /* plum would vanish on the dark surface; 8.9:1 */
+  --cycle-bar-uncertain: color-mix(in srgb, #D9A6C9 40%, var(--bg));
   --plum-hover: #6E2A5B;
   --heading: #EBC3DD;
   --coral-text: #EC948F;
@@ -893,6 +907,150 @@ hr, .rule {
 @media (min-width: 1024px) {
   .save-toast { bottom: 24px; left: calc(50% + var(--rail-w) / 2); }
 }
+
+/* ---------- Calendar ---------- */
+.cycle-summary { margin-bottom: var(--space-6); }
+.cycle-hero { margin-bottom: var(--space-5); }
+.cycle-hero-figure { margin: var(--space-1) 0 0; color: var(--heading); font-family: var(--font-serif); line-height: 1; }
+.cycle-hero-number { font-size: 4rem; font-variant-numeric: lining-nums tabular-nums; }
+.cycle-hero-unit { font-size: var(--text-h2); }
+.cycle-hero-note { margin: var(--space-2) 0 0; }
+.cycle-subtitle { margin: 0 0 var(--space-3); font-size: var(--text-h3); }
+.cycle-recent { margin-bottom: var(--space-5); }
+.cycle-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+.cycle-stat {
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.cycle-stat dt { font-size: var(--text-sm); color: var(--ink-muted); }
+.cycle-stat dd { margin: var(--space-1) 0 0; font: var(--text-h3)/1.2 var(--font-serif); color: var(--heading); }
+.cycle-lengths { margin: 0; }
+.cycle-chart { margin: 0; }
+.cycle-chart figcaption { margin-bottom: var(--space-3); }
+.cycle-bars { list-style: none; margin: 0; padding: 0; }
+.cycle-bar-row {
+  display: grid;
+  grid-template-columns: 4.5em 1fr minmax(4.5em, auto);
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 36px;
+  padding-block: 2px;                      /* 2px surface gap between bars */
+  font-size: var(--text-sm);
+}
+.cycle-bar-date { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.cycle-bar-track { display: block; }
+.cycle-bar {
+  display: block;
+  width: max(4px, var(--w));
+  height: 16px;
+  border-radius: 0 4px 4px 0;              /* rounded data end, square at the baseline */
+  background: var(--cycle-bar);
+}
+.cycle-bar-row.is-uncertain .cycle-bar { background: var(--cycle-bar-uncertain); }
+.cycle-bar-value { display: flex; flex-direction: column; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cycle-bar-flag { color: var(--ink-muted); }
+.cycle-empty p { margin-bottom: 0; }
+
+.cal { margin-top: var(--space-2); }
+.cal-head {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px auto;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.cal-title { margin: 0; text-align: center; font-size: var(--text-h3); }
+.cal-grid { display: grid; }
+@media (max-width: 479px) {
+  /* 7 columns of >= 44px need 308px: let the grid use the gutters on small phones. */
+  .cal-grid { margin-inline: calc(6px - var(--gutter)); }
+}
+.cal-row { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); }
+.cal-weekday { padding-block: var(--space-1); text-align: center; font-size: var(--text-sm); color: var(--ink-muted); }
+.cal-weekday abbr { text-decoration: none; }
+.cal-cell { display: flex; }
+.cal-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 48px;
+  aspect-ratio: 1;
+  max-height: 68px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: 500 var(--text-sm)/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+button.cal-day:hover { background: var(--feather-soft); }
+.cal-day:focus-visible { outline: 3px solid var(--coral); outline-offset: -3px; }
+.cal-day.is-today { box-shadow: inset 0 0 0 1.5px var(--heading); }
+.cal-day.is-today .cal-num { font-weight: 700; }
+.cal-day.is-future { cursor: default; color: var(--ink-muted); }
+.cal-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+/* The pale ring is only 1.5:1 on the light page, so a 3:1 hairline edges it. */
+.cal-mark[data-bleeding="spotting"] { box-shadow: inset 0 0 0 3px var(--bleed-spotting), 0 0 0 1px var(--line-input); }
+.cal-mark[data-bleeding="light"] { background: var(--bleed-light); color: var(--bleed-on-fill); }
+.cal-mark[data-bleeding="medium"] { background: var(--bleed-medium); color: var(--bleed-on-fill); }
+.cal-mark[data-bleeding="heavy"] { background: var(--bleed-heavy); color: var(--bleed-on-heavy); }
+.cal-dot {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--heading);
+}
+.cal-note { position: absolute; top: 3px; right: 3px; width: 13px; height: 13px; color: var(--ink-muted); }
+.cal-start { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; color: var(--coral); }
+@media (min-width: 400px) {
+  .cal-mark { width: 36px; height: 36px; }
+  .cal-day { font-size: var(--text-base); }
+  .cal-note, .cal-start { top: 5px; }
+  .cal-note { right: 5px; }
+  .cal-start { left: 5px; }
+}
+.cal-help { margin: var(--space-3) 0; }
+.cal-legend-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+.cal-legend-list li { display: flex; align-items: center; gap: var(--space-2); }
+.cal-swatch { width: 22px; height: 22px; }
+.cal-legend-icon { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; }
+.cal-legend-icon > * { position: static; margin: 0; }
+.cal-legend-plain { border: 1px solid var(--line-strong); border-radius: 6px; }
+
+/* Today: cycle start control in the Bleeding section */
+.cycle-mark { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: 0 0 var(--space-5); }
+.cycle-status { display: flex; align-items: center; gap: var(--space-2); margin: 0; flex-basis: 100%; }
+.cycle-status svg { flex: none; color: var(--coral); }
+.cycle-status svg path:last-child { fill: currentColor; }
 
 /* Settings screen grouping */
 .settings-group { margin-bottom: var(--space-6); }
