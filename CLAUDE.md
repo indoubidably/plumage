@@ -1,7 +1,7 @@
 # PlumAge
 
 A personal perimenopause symptom tracker, built as an installable Progressive Web App (PWA).
-One person logs how they feel each day (symptoms rated 0–10, sleep, mood, notes) and looks back over a
+One person logs how they feel each day (symptoms and feelings rated on a 1–6 scale, bleeding, notes) and looks back over a
 calendar and trend charts, for example to bring to a doctor.
 
 ## Working agreement: terminal commands
@@ -29,7 +29,7 @@ calendar and trend charts, for example to bring to a doctor.
   Today check-in exists, make sure nothing typed is lost to that reload (save as you go, as Settings does).
 - Use relative paths everywhere (`./`, `css/…`) so the app works from any sub-path (e.g. GitHub Pages).
 - Mobile-first CSS. Base styles target 320px+; breakpoints at `min-width: 768px` and `1024px`
-  (plus small chip-layout steps at 360px and 620px, see below).
+  (rating chips adapt with a container query, see below).
 
 ## Layout
 
@@ -42,7 +42,7 @@ js/db.js                IndexedDB data layer (the only code that touches storage
 js/config.js            Tracked lists (symptoms, feelings, impacts, meds, tags) and bleeding toggles
 js/settings-screen.js   Settings screen UI
 js/support.js           Support card (self-harm rating) + crisis resources shared with Help
-js/entry.js             Daily entry shape, bleeding levels, isEmptyEntry (unknown vs recorded)
+js/entry.js             Rating SCALE (1–6), daily entry shape, bleeding levels, isEmptyEntry (unknown vs recorded)
 js/today-screen.js      Today: daily entry form for any date (#today or #today/YYYY-MM-DD), autosave
 sw.js                   Service worker (cache-first app shell)
 manifest.webmanifest    PWA manifest, name "PlumAge"
@@ -53,18 +53,34 @@ tests/db.html           Data-layer tests; open in a browser (uses a throwaway "p
 tests/config.html       Settings-list, migration, symptom library and support-card rule tests (same throwaway DB)
 ```
 
+## Rating scale (use this everywhere)
+
+**Every rating in PlumAge uses one 1–6 clinical severity scale**, defined once as `SCALE` in `js/entry.js`:
+
+| 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|
+| Not at all | Minimal | Mild | Moderate | Severe | Extreme |
+
+- It applies to body symptoms, feelings, cramp pain and anything rated in future (charts, summaries, exports).
+  Always import `SCALE` / `isRating` / `scaleLabel`; never hard-code numbers or labels, and never reintroduce 0–10.
+- **There is no 0.** "Unrated" is the absence of a value and is never the same as 1 (Not at all).
+  Charts and tables show unrated days as gaps or blanks, never as 1. Axes run 1–6, labelled with the words.
+- Short labels for narrow spaces: None, Min, Mild, Mod, Sev, Ext. Screen readers always get the full label.
+- Ratings stored before the switch were on 0–10. Config update v4 deleted them all (test data only), so any stored
+  rating is 1–6. Treat anything else as unrated (`isRating`).
+
 ## Data model (`js/db.js`)
 
 Database `plumage`, version 1:
 
 - `entries`, keyPath `date`: **one record per calendar day**, key `"YYYY-MM-DD"` in *local* time.
   `{ date, createdAt, updatedAt, ...fields }`. Use `toDateKey()`, never `toISOString()` (that is UTC and shifts days).
-  - Fields (see `js/entry.js`): `ratings` `{ [itemId]: 0–10 }` (body + feelings), `bleeding`
+  - Fields (see `js/entry.js`): `ratings` `{ [itemId]: 1–6 }` (body + feelings), `bleeding`
     (`none|spotting|light|medium|heavy`), `bleedingDetails` `{ clots?, flooding?, crampPain? }`, `impacts`, `meds`,
     `tags` (arrays of item ids, in list order), `note` (string).
-  - **Unknown is not none.** A day with no entry, or a missing field/key, means "not recorded". Rating 0 and
-    bleeding `'none'` are real answers. Viewing a day never creates an entry; an entry whose data is all cleared is
-    deleted (`isEmptyEntry`). Calendar and Trends must show unknown days as gaps, never as zero.
+  - **Unknown is not none.** A day with no entry, or a missing field/key, means "not recorded". Rating 1 (Not at all)
+    and bleeding `'none'` are real answers. Viewing a day never creates an entry; an entry whose data is all cleared is
+    deleted (`isEmptyEntry`). Calendar and Trends must show unknown days as gaps, never as 1 or zero.
   - `supportCard`: `'shown' | 'dismissed'`, the support-card state for that day (see below).
 - `settings`, keyPath `key`: `{ key, value }`. Current keys:
   - `onboardedAt`: ISO time the first-run splash was dismissed.
@@ -74,8 +90,11 @@ Database `plumage`, version 1:
     `support: true` marks the feelings item that triggers the support card ("Thoughts of self-harm"); it follows the id through renames.
     `library: <key>` marks an item that came from the Symptom library (see below).
   - `bleedingFields`: `{ clots, flooding, crampPain }`, which optional bleeding questions are on (all off by default).
-  - `configVersion`: which one-time list updates have run (2: new feelings; 3: five new body symptoms). To change saved lists for existing users, add an entry to
-    `MIGRATIONS` in `js/config.js`. **Rename in place (keep the id) rather than adding a new item**, so logged data stays attached.
+  - `configVersion`: which one-time updates have run (2: new feelings; 3: five new body symptoms; 4: "Poor sleep" renamed
+    "Trouble falling or staying asleep" (same id), four new body and four new feelings defaults, and all old 0–10
+    ratings, cramp pain and support-card states cleared for the 1–6 scale). To change saved data for existing users, add an entry to
+    `MIGRATIONS` in `js/config.js`; each step's version is saved as it finishes. Read entries only after `ensureMigrated()`
+    (Today does). **Rename in place (keep the id) rather than adding a new item**, so logged data stays attached.
 
 **Symptom library** (`LIBRARY` in `js/config.js`): optional symptoms in groups, turned on and off with one tap in
 Settings. A library item is an ordinary list item: turning it on adds it to its group's list (`body`, or `feelings`
@@ -95,7 +114,7 @@ Schema changes: bump `DB_VERSION` and add a new `case` to the `onupgradeneeded` 
 
 ## Support card (safety-critical; keep these rules)
 
-When a feelings item with `support: true` is rated **1 or higher** for a day, Today shows the support card
+When a feelings item with `support: true` is rated **2 (Minimal) or higher** for a day (`SUPPORT_THRESHOLD`; 1 = Not at all), Today shows the support card
 (`js/support.js`): "If you're having thoughts of hurting yourself, you don't have to handle it alone." with
 Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com for other countries, and
 "Consider telling your doctor."
@@ -111,16 +130,32 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
 
 ## Today screen (daily entry)
 
-- Order: Body, Feelings (each active list item, including Symptom-library items, rated 0–10 with number chips),
+- Order: Body, Feelings (each active list item, including Symptom-library items, rated on the 1–6 scale: one row of
+  six chips showing number and label),
   support card slot, Bleeding (flow + the optional detail questions enabled in Settings, shown only when bleeding
-  is recorded), Impacts and Medications & supplements (checkboxes), Note (free text), Tags (toggle chips).
+  is recorded; cramp pain uses the same scale), Impacts and Medications & supplements (checkboxes), Note (free text),
+  Tags (toggle chips), then "Mark all unrated as 1 (Not at all)".
 - Archived items are hidden unless that day already has data for them (shown with "(archived)").
-- A selected chip can be tapped again, or "Clear"ed, to go back to unrated. "Set unrated to 0" fills the rest of a
-  rating section in one tap.
+- A selected chip can be tapped again, or "Clear"ed, to go back to unrated.
+- "Mark all unrated as 1 (Not at all)", at the bottom, is for quick logging on good days: it fills only active Body and
+  Feelings items that have no rating, never overwrites one, and leaves cramp pain alone. It hides when nothing is unrated.
 - Every change autosaves (patches via `saveEntry`, queued in order); the note saves after a short pause, on blur,
   on day change and when the app is hidden. A small "Saved" pill confirms.
 - Sections are collapsible `<details>`; open/closed state persists in setting `todaySections`.
 - Dates: ‹ / › buttons and a native date picker (max = today); past days live at `#today/YYYY-MM-DD`.
+
+## Doctor summary (not built yet)
+
+When the Doctor summary is built, include an **optional "By cycle day" table**, in the layout clinicians commonly
+use for daily symptom records (e.g. the DRSP):
+
+- Rows are symptoms (Body, then Feelings, in list order; include archived items only if they have data in range).
+- Columns are cycle days 1, 2, 3 … counted from the most recent cycle start, up to today.
+- Cells hold the 1–6 rating (number; full label in a key). Unrated cells stay blank, never 1.
+- A bleeding row at the top helps a clinician read the cycle.
+- Proposed definition, **to confirm with the owner before building**: cycle day 1 is the first day of light, medium or
+  heavy flow (spotting doesn't count) after a day without such flow; the most recent such day is the cycle start.
+  If no cycle start is recorded, say so instead of showing the table.
 
 ## Running locally
 
@@ -161,9 +196,11 @@ toggle "Offline" to check offline behaviour.
 - **Accessibility:** tap targets at least 44×44px (`--tap`); WCAG AA contrast (checked: ink 15.6:1,
   ink-muted 7.6:1, plum 11.7:1, coral-text 5.8:1 in light mode; all ≥ 8:1 in dark mode); visible coral focus ring;
   moving between screens focuses the screen heading; respects `prefers-reduced-motion`.
-- **Rating inputs (0–10) are a row of tappable number chips, never sliders.** Use the `.rating` /
-  `.chips` / `.chip` markup in `style.html` (native radio inputs underneath, which gives keyboard and screen-reader support for free).
-  The grid has 4 columns below 360px, 6 (0–5 / 6–10) up to 620px, then 11, so each chip stays at least 44px wide.
+- **Rating inputs (the 1–6 scale) are one row of six tappable chips, never sliders.** Each chip shows the number and
+  the label. Use the `.rating` / `.chips.scale-chips` / `.chip.scale-chip` markup in `style.html` (native radio inputs
+  underneath, each with `aria-label="4, Moderate"`, which gives keyboard and screen-reader support for free).
+  Container queries keep each chip at least 44px wide: one row of six (3 + 3 only in boxes under 284px), with short labels
+  until the row is 500px wide, then the full words.
 - **Navigation:** bottom tab bar (Today, Calendar, Trends, Settings) on phone and tablet; it becomes a left rail at 1024px+.
 - **Long-form reading** (e.g. the About page, "Why PlumAge", `#about`, linked from Settings and Help) uses `.prose`:
   serif title, 18px sans body, line height 1.75, column width tuned to about 60–65 characters per line.

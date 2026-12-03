@@ -35,9 +35,11 @@
 
     // Seeding
     const body = await cfg.getList('body');
-    ok(body.length === 15 && body[0].name === 'Hot flashes' && body[0].id === 'hot-flashes', 'body defaults seeded with stable ids');
+    ok(body.length === 19 && body[0].name === 'Hot flashes' && body[0].id === 'hot-flashes', 'body defaults seeded with stable ids');
+    ok(names(body).includes('Trouble falling or staying asleep') && !names(body).includes('Poor sleep') && names(body).includes('Brain fog'), 'new users: renamed sleep item, Brain fog separate');
+    ok(names(body).slice(15).join() === 'Difficulty concentrating,Increased appetite,Food cravings,Sleeping more than usual', 'new users: 4 new body defaults at the end');
     const NEW_FEELINGS = "Depression,Thoughts of self-harm,Feeling hopeless,Lost joy or interest (anhedonia),Don't know who I am,Depersonalization";
-    ok(names(await cfg.getList('feelings')).join() === 'Anxious,Low mood,Irritable,Mood swings,Overwhelmed,' + NEW_FEELINGS, 'feelings defaults (11, sentence case)');
+    ok(names(await cfg.getList('feelings')).join() === 'Anxious,Low mood,Irritable,Mood swings,Overwhelmed,' + NEW_FEELINGS + ',Worthless or guilty,Sensitive to rejection,Conflicts with people,Out of control', 'feelings defaults (15, sentence case)');
     ok(JSON.stringify(await cfg.getSupportItemIds()) === '["thoughts-of-self-harm"]', 'new users: self-harm item flagged for support');
     ok((await cfg.getList('impacts')).length === 4, 'impacts defaults');
     ok((await cfg.getList('meds')).length === 0, 'medications start empty');
@@ -71,7 +73,7 @@
 
     // Archive / restore
     const feelings = await cfg.getList('feelings');
-    ok(feelings.length === 11 && feelings.find((i) => i.id === 'irritable').archived, 'archive keeps the item');
+    ok(feelings.length === 15 && feelings.find((i) => i.id === 'irritable').archived, 'archive keeps the item');
     const re = await cfg.addItem('feelings', 'irritable');
     ok(re.restored && re.item.id === 'irritable', 'adding an archived name restores it');
     await cfg.archiveItem('feelings', 'irritable');
@@ -97,15 +99,15 @@
       { id: 'u-aaa6', name: 'Depersonalization', archived: false },
     ];
     await db.setSetting('list.feelings', userList);
-    await db.saveEntry('2026-11-20', { ratings: { 'u-aaa2': 3, 'u-aaa4': 6 } });
+    await db.saveEntry('2026-11-20', { ratings: { 'u-aaa2': 3, 'u-aaa4': 6 }, note: 'kept' });
     const migrated = await cfg.getList('feelings');
-    ok(migrated.length === 11, 'migration: no duplicates added (still 11)');
-    ok(names(migrated).slice(5).join() === NEW_FEELINGS, 'migration: renamed to new wording, same order');
-    ok(migrated.slice(5).map((i) => i.id).join() === 'u-aaa1,u-aaa2,u-aaa3,u-aaa4,u-aaa5,u-aaa6', 'migration: ids unchanged');
+    ok(migrated.length === 15, 'migration: no duplicates added (11 + 4 new in v4)');
+    ok(names(migrated).slice(5).join() === NEW_FEELINGS + ',Worthless or guilty,Sensitive to rejection,Conflicts with people,Out of control', 'migration: renamed to new wording, same order, v4 appended');
+    ok(migrated.slice(5, 11).map((i) => i.id).join() === 'u-aaa1,u-aaa2,u-aaa3,u-aaa4,u-aaa5,u-aaa6', 'migration: ids unchanged');
     ok(JSON.stringify(await cfg.getSupportItemIds()) === '["u-aaa2"]', 'migration: user\'s self-harm item flagged');
     const logged = await db.getEntry('2026-11-20');
-    ok(logged.ratings['u-aaa2'] === 3 && logged.ratings['u-aaa4'] === 6, 'migration: logged ratings still attached');
-    ok((await db.getSetting('configVersion')) === 3, 'migration: version recorded');
+    ok(logged.note === 'kept' && !('ratings' in logged), 'migration: old 0–10 ratings cleared (v4), other data kept');
+    ok((await db.getSetting('configVersion')) === 4, 'migration: version recorded');
     await cfg.renameItem('feelings', 'u-aaa1', 'Deep Depression');
     ok(names(await cfg.getList('feelings')).includes('Deep Depression'), 'migration runs only once (later renames stick)');
 
@@ -116,7 +118,7 @@
       { id: 'u-b1', name: 'anhedonia', archived: true },
     ]);
     const partial = await cfg.getList('feelings');
-    ok(partial.length === 7, 'migration: missing items appended');
+    ok(partial.length === 11, 'migration: missing items appended');
     const anh = partial.find((i) => i.id === 'u-b1');
     ok(anh.name === 'Lost joy or interest (anhedonia)' && anh.archived, 'migration: archived item renamed, stays archived');
     ok(partial.find((i) => i.name === 'Thoughts of self-harm').support === true, 'migration: appended self-harm item flagged');
@@ -124,7 +126,7 @@
     // ---- Body defaults v3 ----
     const NEW_BODY = 'Lightheaded or floaty,Moving slowly,Clumsy,Ear pressure or tinnitus,Ocular migraine (aura)';
     await db.clearAllData();
-    ok(names(await cfg.getList('body')).slice(10).join() === NEW_BODY, 'new users: 5 new body defaults, on');
+    ok(names(await cfg.getList('body')).slice(10, 15).join() === NEW_BODY, 'new users: 5 v3 body defaults, on');
     await db.clearAllData();
     await db.setSetting('configVersion', 2); // a user who already had the v2 feelings update
     await db.setSetting('list.body', [
@@ -135,8 +137,42 @@
     const b3 = await cfg.getList('body');
     ok(b3.find((i) => i.id === 'u-c1').name === 'Clumsy', 'v3: own "clumsy" adopted and sentence-cased, same id');
     ok(b3.filter((i) => i.name === 'Clumsy').length === 1, 'v3: no duplicate Clumsy');
-    ok(names(b3).join() === 'Hot flashes,Clumsy,Lightheaded or floaty,Moving slowly,Ear pressure or tinnitus,Ocular migraine (aura)', 'v3: missing defaults appended');
-    ok((await db.getSetting('configVersion')) === 3, 'v3: version recorded');
+    ok(names(b3).join() === 'Hot flashes,Clumsy,Lightheaded or floaty,Moving slowly,Ear pressure or tinnitus,Ocular migraine (aura),Trouble falling or staying asleep,Difficulty concentrating,Increased appetite,Food cravings,Sleeping more than usual', 'v3 then v4: missing defaults appended');
+    ok((await db.getSetting('configVersion')) === 4, 'v3: version recorded');
+
+    // ---- v4: sleep rename, new defaults, ratings cleared for the 1–6 scale ----
+    await db.clearAllData();
+    await db.setSetting('configVersion', 3);
+    await db.setSetting('list.body', [
+      { id: 'hot-flashes', name: 'Hot flashes', archived: false },
+      { id: 'poor-sleep', name: 'Poor sleep', archived: false },
+      { id: 'brain-fog', name: 'Brain fog', archived: false },
+      { id: 'u-d1', name: 'food cravings', archived: true },     // own item, archived: adopted, stays archived
+    ]);
+    await db.setSetting('list.feelings', [{ id: 'anxious', name: 'Anxious', archived: false }]);
+    await db.setSetting('list.tags', [{ id: 'poor-sleep', name: 'Poor sleep', archived: false }]);
+    await db.saveEntry('2026-11-01', { ratings: { 'poor-sleep': 8 }, supportCard: 'shown' });       // ratings only
+    await db.saveEntry('2026-11-02', { ratings: { 'poor-sleep': 0 }, bleeding: 'light',
+      bleedingDetails: { clots: true, crampPain: 7 }, tags: ['poor-sleep'], supportCard: 'dismissed' });
+    await db.saveEntry('2026-11-03', { bleeding: 'medium', bleedingDetails: { crampPain: 4 } });
+    const b4 = await cfg.getList('body');
+    const sleep = b4.find((i) => i.id === 'poor-sleep');
+    ok(sleep.name === 'Trouble falling or staying asleep', 'v4: "Poor sleep" renamed in place (same id)');
+    ok(b4.find((i) => i.id === 'brain-fog').name === 'Brain fog' && b4.length === 7, 'v4: Brain fog kept separate; 3 new appended');
+    ok(b4.find((i) => i.id === 'u-d1').name === 'Food cravings' && b4.find((i) => i.id === 'u-d1').archived, 'v4: own archived item adopted, stays archived');
+    ok(names(await cfg.getList('feelings')).join() === 'Anxious,Worthless or guilty,Sensitive to rejection,Conflicts with people,Out of control', 'v4: 4 new feelings appended');
+    ok((await cfg.getList('tags'))[0].name === 'Poor sleep', 'v4: the "Poor sleep" tag is untouched');
+    ok((await db.getEntry('2026-11-01')) === null, 'v4: a day with only ratings goes back to unknown');
+    const d2 = await db.getEntry('2026-11-02');
+    ok(!('ratings' in d2) && !('supportCard' in d2) && d2.bleeding === 'light' && d2.tags.join() === 'poor-sleep'
+      && JSON.stringify(d2.bleedingDetails) === '{"clots":true}', 'v4: ratings, cramp pain and card state cleared; the rest kept');
+    const d3 = await db.getEntry('2026-11-03');
+    ok(d3.bleeding === 'medium' && !('bleedingDetails' in d3), 'v4: empty bleeding details removed');
+    ok((await db.getSetting('configVersion')) === 4, 'v4: version recorded');
+    await db.saveEntry('2026-11-04', { ratings: { 'poor-sleep': 3 } });
+    await cfg.ensureMigrated();
+    await cfg.getList('body');
+    ok((await db.getEntry('2026-11-04'))?.ratings['poor-sleep'] === 3, 'v4: runs once; new ratings are never cleared'); 
 
     // ---- Symptom library ----
     await db.clearAllData();
@@ -167,7 +203,12 @@
     // ---- Entry emptiness (unknown vs recorded) ----
     const { isEmptyEntry, IS_BLEEDING } = await import('../js/entry.js');
     ok(isEmptyEntry(null) && isEmptyEntry({ date: 'x', supportCard: 'dismissed', createdAt: 'y' }), 'entry: nothing recorded = empty (unknown)');
-    ok(!isEmptyEntry({ ratings: { a: 0 } }), 'entry: a 0 rating is data, not empty');
+    ok(!isEmptyEntry({ ratings: { a: 1 } }), 'entry: a 1 (Not at all) rating is data, not empty');
+    const { SCALE, isRating, scaleLabel } = await import('../js/entry.js');
+    ok(SCALE.map((x) => `${x.value} ${x.label}`).join() === '1 Not at all,2 Minimal,3 Mild,4 Moderate,5 Severe,6 Extreme', 'scale: 1–6 with clinical labels');
+    ok(SCALE.every((x) => x.short && x.short.length <= 4), 'scale: short labels for small screens');
+    ok(isRating(1) && isRating(6) && !isRating(0) && !isRating(7) && !isRating('3') && !isRating(null), 'scale: only whole numbers 1–6 are ratings');
+    ok(scaleLabel(4) === 'Moderate' && scaleLabel(0) === '', 'scale: labels');
     ok(isEmptyEntry({ ratings: {} , impacts: [], note: '   ' }), 'entry: empty objects, arrays, blank note = empty');
     ok(!isEmptyEntry({ bleeding: 'none' }), "entry: bleeding 'none' is data");
     ok(!IS_BLEEDING('none') && IS_BLEEDING('spotting') && !IS_BLEEDING(undefined), 'entry: which flows count as bleeding');
@@ -176,12 +217,13 @@
     const { supportState } = await import('../js/support.js');
     const ids = ['sh'];
     ok(!supportState(null, ids).show, 'support: no entry, no card');
-    ok(!supportState({ ratings: { sh: 0 } }, ids).show, 'support: rating 0, no card');
-    const first = supportState({ ratings: { sh: 1 } }, ids);
-    ok(first.show && first.markShown, 'support: rating 1 shows and marks shown');
-    ok(supportState({ ratings: { sh: 0 }, supportCard: 'shown' }, ids).show, 'support: stays for the day once shown');
-    ok(!supportState({ ratings: { sh: 9 }, supportCard: 'dismissed' }, ids).show, 'support: dismissed never returns that day');
-    ok(!supportState({ ratings: { other: 9 } }, ids).show, 'support: other ratings do not trigger');
+    ok(!supportState({ ratings: { sh: 1 } }, ids).show, 'support: rating 1 (Not at all), no card');
+    const first = supportState({ ratings: { sh: 2 } }, ids);
+    ok(first.show && first.markShown, 'support: rating 2 (Minimal) shows and marks shown');
+    ok(supportState({ ratings: { sh: 6 } }, ids).show, 'support: rating 6 shows');
+    ok(supportState({ ratings: { sh: 1 }, supportCard: 'shown' }, ids).show, 'support: stays for the day once shown');
+    ok(!supportState({ ratings: { sh: 6 }, supportCard: 'dismissed' }, ids).show, 'support: dismissed never returns that day');
+    ok(!supportState({ ratings: { other: 6 } }, ids).show, 'support: other ratings do not trigger');
 
     await db.clearAllData();
   } catch (err) {

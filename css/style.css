@@ -263,13 +263,20 @@ hr, .rule {
 }
 .list > li:last-child { border-bottom: 0; }
 
-/* ---------- Rating chips (0–10) ---------- */
-/* Markup: <fieldset class="rating"><legend>…</legend>
-             <div class="chips"><label class="chip"><input type="radio" name="x" value="0"><span>0</span></label>…</div>
-             <div class="rating-anchors"><span>None</span><span>Severe</span></div>
+/* ---------- Rating chips (the 1–6 scale) ---------- */
+/* Scale: 1 Not at all · 2 Minimal · 3 Mild · 4 Moderate · 5 Severe · 6 Extreme (js/entry.js SCALE).
+   Markup: <fieldset class="rating"><legend>…</legend>
+             <div class="chips scale-chips">
+               <label class="chip scale-chip"><input type="radio" name="x" value="1" aria-label="1, Not at all">
+                 <span class="scale-face" aria-hidden="true"><span class="scale-num">1</span>
+                   <span class="scale-word scale-long">Not at all</span><span class="scale-word scale-short">None</span></span>
+               </label>…
+             </div>
            </fieldset>
-   Native radios give keyboard arrows + screen-reader semantics for free. */
-.rating { border: 0; margin: 0 0 var(--space-5); padding: 0; min-width: 0; }
+   Native radios give keyboard arrows + screen-reader semantics for free. One row of six; each chip
+   stays >= 44px wide (a container query drops to 3 + 3 in very narrow boxes). The label is abbreviated
+   until the row is wide enough for the full words. */
+.rating { border: 0; margin: 0 0 var(--space-5); padding: 0; min-width: 0; container-type: inline-size; }
 .rating legend {
   padding: 0;
   margin-bottom: var(--space-3);
@@ -279,11 +286,11 @@ hr, .rule {
 }
 .chips {
   display: grid;
-  /* Column counts are chosen so every chip stays >= 44px wide:
-     4 cols < 360px, 6 cols (0–5 / 6–10) to 620px, then one row of 11. */
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 4px;
 }
+@container (max-width: 283px) { .chips { grid-template-columns: repeat(3, 1fr); } } /* 6×44 + 5×4 */
+@container (min-width: 380px) { .chips { gap: 6px; } }
 .chip { position: relative; display: block; }
 .chip input {
   position: absolute;
@@ -292,7 +299,7 @@ hr, .rule {
   margin: 0;
   cursor: pointer;
 }
-.chip span {
+.chip > span {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -318,6 +325,21 @@ hr, .rule {
   :root:not([data-theme="light"]) .chip input:checked + span { border-color: var(--heading); box-shadow: inset 0 0 0 1px var(--heading); }
 }
 .chip input:focus-visible + span { outline: 3px solid var(--coral); outline-offset: 2px; }
+
+.scale-chip > .scale-face {
+  flex-direction: column;
+  gap: 3px;
+  min-height: 60px;
+  padding: 6px 2px;
+  text-align: center;
+}
+.scale-num { font-size: var(--text-base); line-height: 1; }
+.scale-word { font-size: var(--text-sm); font-weight: 500; line-height: 1.15; }
+.scale-long { display: none; }
+@container (min-width: 500px) {
+  .scale-long { display: block; }
+  .scale-short { display: none; }
+}
 
 .rating-anchors {
   display: flex;
@@ -708,10 +730,6 @@ hr, .rule {
 
 /* A rating (or choice) row: legend on the left, Clear on the right, chips below. */
 .entry-choice { position: relative; margin-bottom: var(--space-4); }
-/* No card around the Today form, so 6 chips per row fit at >= 44px even at 320px (288px wide). */
-.entry-form .chips { grid-template-columns: repeat(6, 1fr); gap: 4px; }
-@media (min-width: 400px) { .entry-form .chips { gap: 6px; } }
-@media (min-width: 620px) { .entry-form .chips { grid-template-columns: repeat(11, 1fr); } }
 .entry-choice legend {
   display: flex;
   align-items: center;
@@ -726,8 +744,10 @@ hr, .rule {
 .entry-archived { font-weight: 400; }
 .choice-clear { flex: none; font-size: var(--text-sm); font-weight: 600; }
 .choice-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.choice-chips .chip span { padding-inline: 1rem; }
-.entry-rest { margin-top: var(--space-1); }
+.choice-chips .chip > span { padding-inline: 1rem; }
+.entry-fill { padding-top: var(--space-5); border-top: 1px solid var(--line); }
+.entry-fill-hint { margin: var(--space-2) 0 0; text-align: center; }
+.entry-fill-hint:focus { outline: none; }
 .bleeding-details { margin-top: var(--space-2); }
 
 .check-list { border-top: 1px solid var(--line); }
@@ -879,16 +899,6 @@ hr, .rule {
    Breakpoints
    ===================================================================== */
 
-@media (min-width: 360px) {
-  .chips { grid-template-columns: repeat(6, 1fr); }
-}
-@media (min-width: 400px) {
-  .chips { gap: 6px; }
-}
-/* All eleven chips on one row once they fit at >= 44px (11×44 + 10×6 + gutters) */
-@media (min-width: 620px) {
-  .chips { grid-template-columns: repeat(11, 1fr); }
-}
 
 /* Tablet: 768px+ */
 @media (min-width: 768px) {

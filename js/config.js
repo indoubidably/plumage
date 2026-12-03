@@ -11,17 +11,19 @@
  * Items are never deleted, only archived, and their `id` never changes, so daily
  * entries can reference an item by id and survive renames and archiving.
  */
-import { getSetting, setSetting } from './db.js';
+import { getSetting, setSetting, getEntries, saveEntry, deleteEntry } from './db.js';
+import { isEmptyEntry } from './entry.js';
 
 export const LISTS = Object.freeze([
   {
     key: 'body',
     title: 'Body symptoms',
     noun: 'body symptom',
-    hint: 'Physical symptoms you can rate from 0 to 10 each day.',
-    defaults: ['Hot flashes', 'Night sweats', 'Poor sleep', 'Fatigue', 'Brain fog', 'Headache',
+    hint: 'Physical symptoms you rate each day, from 1 (not at all) to 6 (extreme).',
+    defaults: ['Hot flashes', 'Night sweats', 'Trouble falling or staying asleep', 'Fatigue', 'Brain fog', 'Headache',
       'Joint/muscle aches', 'Heart palpitations', 'Breast tenderness', 'Bloating',
-      'Lightheaded or floaty', 'Moving slowly', 'Clumsy', 'Ear pressure or tinnitus', 'Ocular migraine (aura)'],
+      'Lightheaded or floaty', 'Moving slowly', 'Clumsy', 'Ear pressure or tinnitus', 'Ocular migraine (aura)',
+      'Difficulty concentrating', 'Increased appetite', 'Food cravings', 'Sleeping more than usual'],
   },
   {
     key: 'feelings',
@@ -30,7 +32,8 @@ export const LISTS = Object.freeze([
     hint: 'Emotions and moods you want to keep an eye on.',
     defaults: ['Anxious', 'Low mood', 'Irritable', 'Mood swings', 'Overwhelmed',
       'Depression', 'Thoughts of self-harm', 'Feeling hopeless', 'Lost joy or interest (anhedonia)',
-      "Don't know who I am", 'Depersonalization'],
+      "Don't know who I am", 'Depersonalization',
+      'Worthless or guilty', 'Sensitive to rejection', 'Conflicts with people', 'Out of control'],
     supportItem: 'Thoughts of self-harm',
   },
   {
@@ -60,7 +63,7 @@ export const LISTS = Object.freeze([
 export const BLEEDING_FIELDS = Object.freeze([
   { key: 'clots', label: 'Clots', hint: 'Whether you passed any clots.' },
   { key: 'flooding', label: 'Flooding', hint: 'Bleeding through protection, or changing it every hour or two.' },
-  { key: 'crampPain', label: 'Cramp pain', hint: 'How bad cramps were, from 0 to 10.' },
+  { key: 'crampPain', label: 'Cramp pain', hint: 'How bad cramps were, from 1 (not at all) to 6 (extreme).' },
 ]);
 
 /**
@@ -155,8 +158,34 @@ const FEELINGS_V2 = [
 const BODY_V3 = ['Lightheaded or floaty', 'Moving slowly', 'Clumsy', 'Ear pressure or tinnitus', 'Ocular migraine (aura)']
   .map((name) => ({ name, was: [] }));
 
+/** v4: "Poor sleep" renamed in place (same id, data stays attached), plus new body and feelings defaults. */
+const BODY_V4 = [
+  { name: 'Trouble falling or staying asleep', was: ['Poor sleep'] },
+  ...['Difficulty concentrating', 'Increased appetite', 'Food cravings', 'Sleeping more than usual'].map((name) => ({ name, was: [] })),
+];
+const FEELINGS_V4 = ['Worthless or guilty', 'Sensitive to rejection', 'Conflicts with people', 'Out of control']
+  .map((name) => ({ name, was: [] }));
+
 export const mergeFeelingsV2 = (items) => mergeDefaults(items, FEELINGS_V2);
 export const mergeBodyV3 = (items) => mergeDefaults(items, BODY_V3);
+export const mergeBodyV4 = (items) => mergeDefaults(items, BODY_V4);
+export const mergeFeelingsV4 = (items) => mergeDefaults(items, FEELINGS_V4);
+
+/**
+ * v4: ratings moved from 0–10 to the 1–6 scale. Old values can't be converted meaningfully (and were test
+ * data only), so every stored rating and cramp-pain value is removed. The support-card state goes too, since
+ * it was decided on the old scale. Entries left with nothing recorded are deleted (back to unknown).
+ */
+export async function clearOldRatings() {
+  for (const entry of await getEntries('0000-01-01', '9999-12-31')) {
+    const details = { ...(entry.bleedingDetails || {}) };
+    delete details.crampPain;
+    const next = { ...entry, ratings: undefined, supportCard: undefined,
+      bleedingDetails: Object.keys(details).length ? details : undefined };
+    if (isEmptyEntry(next)) await deleteEntry(entry.date);
+    else await saveEntry(entry.date, { ratings: undefined, supportCard: undefined, bleedingDetails: next.bleedingDetails });
+  }
+}
 
 /**
  * Brings new default wordings into a saved list. An existing item matching the new or an
@@ -181,9 +210,19 @@ function mergeDefaults(items, wanted) {
   return out;
 }
 
+/** Each runs once, in order; `configVersion` is saved after each so an interrupted run never repeats a finished step. */
+const listStep = (key, run) => async () => {
+  const items = await getSetting(settingKey(key));
+  if (Array.isArray(items)) await setSetting(settingKey(key), run(items)); // not yet seeded: defaults are current
+};
 const MIGRATIONS = [
-  { version: 2, list: 'feelings', run: mergeFeelingsV2 },
-  { version: 3, list: 'body', run: mergeBodyV3 },
+  { version: 2, run: listStep('feelings', mergeFeelingsV2) },
+  { version: 3, run: listStep('body', mergeBodyV3) },
+  { version: 4, run: async () => {
+    await listStep('body', mergeBodyV4)();
+    await listStep('feelings', mergeFeelingsV4)();
+    await clearOldRatings();
+  } },
 ];
 const CONFIG_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
 
@@ -193,10 +232,14 @@ async function migrate() {
   if (from >= CONFIG_VERSION) return;
   for (const m of MIGRATIONS) {
     if (m.version <= from) continue;
-    const items = await getSetting(settingKey(m.list));
-    if (Array.isArray(items)) await setSetting(settingKey(m.list), m.run(items));
+    await m.run();
+    await setSetting('configVersion', m.version);
   }
-  await setSetting('configVersion', CONFIG_VERSION);
+}
+
+/** Resolves once saved lists and entries are up to date. Read entries only after this (Today does). */
+export function ensureMigrated() {
+  return serial(() => migrate());
 }
 
 /** Unqueued: only call from inside serial(). */

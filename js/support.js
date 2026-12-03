@@ -1,5 +1,5 @@
 /**
- * PlumAge — support card for days when "Thoughts of self-harm" is rated 1 or higher.
+ * PlumAge — support card for days when "Thoughts of self-harm" is rated 2 (Minimal) or higher.
  *
  * Rules (keep these when building the Today check-in):
  *  - Calm, inline card: never a modal, never an alert role, never blocks entry, no alarming colours.
@@ -9,12 +9,12 @@
  *  - Call `syncSupportCard(container, date)` after loading or saving an entry. It does not
  *    re-render a card that is already showing, so edits don't make it flash or re-announce.
  *
- * Entry ratings live at entry.ratings[itemId] (0–10).
+ * Entry ratings live at entry.ratings[itemId] on the 1–6 scale (js/entry.js SCALE); 1 = Not at all.
  */
 import { getEntry, saveEntry } from './db.js';
 import { getSupportItemIds } from './config.js';
 
-export const SUPPORT_THRESHOLD = 1;
+export const SUPPORT_THRESHOLD = 2; // 2 = Minimal: any rating above "Not at all"
 
 /** Pure decision: 'show' | 'hide', plus whether the 'shown' marker needs saving. */
 export function supportState(entry, supportIds) {

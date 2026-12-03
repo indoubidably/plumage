@@ -1,9 +1,9 @@
 /**
  * PlumAge — shape of a daily entry (one record per date in the `entries` store).
  *
- *   ratings          { [itemId]: 0–10 }   body symptoms + feelings, keyed by list item id
+ *   ratings          { [itemId]: 1–6 }    body symptoms + feelings, keyed by list item id (see SCALE)
  *   bleeding         'none' | 'spotting' | 'light' | 'medium' | 'heavy'
- *   bleedingDetails  { clots?: boolean, flooding?: boolean, crampPain?: 0–10 }
+ *   bleedingDetails  { clots?: boolean, flooding?: boolean, crampPain?: 1–6 }
  *   impacts          [itemId]             checked impacts
  *   meds             [itemId]             checked medications / supplements
  *   tags             [itemId]             chosen tags
@@ -11,9 +11,26 @@
  *   supportCard      'shown' | 'dismissed'   (see js/support.js)
  *
  * UNKNOWN IS NOT NONE. A missing entry, or a missing field/key, means "not recorded".
- * Only an explicit value means something: rating 0 = "not at all", bleeding 'none' = no bleeding.
+ * Only an explicit value means something: rating 1 = "not at all", bleeding 'none' = no bleeding.
  * An entry with no data fields left is deleted, so the day goes back to unknown.
  */
+
+/**
+ * The one rating scale used everywhere (symptoms, feelings, cramp pain, summaries).
+ * 1–6 clinical severity scale. There is no 0: "unrated" is the absence of a value.
+ */
+export const SCALE = Object.freeze([
+  { value: 1, label: 'Not at all', short: 'None' },
+  { value: 2, label: 'Minimal', short: 'Min' },
+  { value: 3, label: 'Mild', short: 'Mild' },
+  { value: 4, label: 'Moderate', short: 'Mod' },
+  { value: 5, label: 'Severe', short: 'Sev' },
+  { value: 6, label: 'Extreme', short: 'Ext' },
+]);
+export const SCALE_MIN = 1;
+export const SCALE_MAX = 6;
+export const isRating = (v) => Number.isInteger(v) && v >= SCALE_MIN && v <= SCALE_MAX;
+export const scaleLabel = (v) => SCALE.find((s) => s.value === v)?.label ?? '';
 
 export const BLEEDING_LEVELS = Object.freeze([
   { value: 'none', label: 'None' },

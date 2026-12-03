@@ -1,8 +1,8 @@
 /* PlumAge — Today: the daily entry form, for today or any past date. Autosaves every change. */
 import { getEntry, saveEntry, deleteEntry, toDateKey, fromDateKey, getSetting, setSetting } from './db.js';
-import { getList, getBleedingFields, BLEEDING_FIELDS } from './config.js';
+import { getList, getBleedingFields, BLEEDING_FIELDS, ensureMigrated } from './config.js';
 import { syncSupportCard } from './support.js';
-import { BLEEDING_LEVELS, IS_BLEEDING, isEmptyEntry } from './entry.js';
+import { BLEEDING_LEVELS, IS_BLEEDING, isEmptyEntry, SCALE, isRating } from './entry.js';
 
 /* ---------- DOM helpers ---------- */
 function h(tag, attrs = {}, ...children) {
@@ -110,9 +110,9 @@ function saveNote(value) {
 
 /**
  * A radio group whose selected option can be tapped again (or "Clear"ed) to go back to unset.
- * `layout`: 'numbers' (0–10 grid) or 'words' (wrapping chips).
+ * `layout`: 'scale' (the 1–6 rating scale: one row of six number + label chips) or 'words' (wrapping chips).
  */
-function choiceGroup({ id, legend, legendExtra, options, value, onChange, layout = 'numbers', describedBy }) {
+function choiceGroup({ id, legend, legendExtra, options = SCALE, value, onChange, layout = 'scale', describedBy }) {
   const fs = h('fieldset', { class: `rating entry-choice${layout === 'words' ? ' is-words' : ''}`, 'data-value': value ?? '' });
   const name = `c-${id}`;
   const inputs = [];
@@ -147,7 +147,14 @@ function choiceGroup({ id, legend, legendExtra, options, value, onChange, layout
     });
     input.addEventListener('change', sync);
     inputs.push(input);
-    return h('label', { class: 'chip' }, input, h('span', { text: opt.label }));
+    if (layout !== 'scale') return h('label', { class: 'chip' }, input, h('span', { text: opt.label }));
+    // Number + label; the label shortens on narrow screens, but screen readers always hear the full one.
+    input.setAttribute('aria-label', `${opt.value}, ${opt.label}`);
+    return h('label', { class: 'chip scale-chip' }, input,
+      h('span', { class: 'scale-face', 'aria-hidden': 'true' },
+        h('span', { class: 'scale-num', text: String(opt.value) }),
+        h('span', { class: 'scale-word scale-long', text: opt.label }),
+        h('span', { class: 'scale-word scale-short', text: opt.short })));
   });
 
   // Clear sits in the legend row; the group's accessible name is just the item name.
@@ -155,7 +162,7 @@ function choiceGroup({ id, legend, legendExtra, options, value, onChange, layout
   fs.setAttribute('aria-labelledby', nameId);
   fs.append(
     h('legend', {}, h('span', { class: 'choice-name' }, h('span', { id: nameId, text: legend }), legendExtra || null), clearBtn),
-    h('div', { class: layout === 'numbers' ? 'chips' : 'choice-chips', ...(describedBy ? { 'aria-describedby': describedBy } : {}) }, chips),
+    h('div', { class: layout === 'scale' ? 'chips scale-chips' : 'choice-chips', ...(describedBy ? { 'aria-describedby': describedBy } : {}) }, chips),
   );
   fs.setValue = (v) => {
     inputs.forEach((i) => { i.checked = v != null && i.value === String(v); });
@@ -164,8 +171,6 @@ function choiceGroup({ id, legend, legendExtra, options, value, onChange, layout
   };
   return fs;
 }
-
-const NUMBERS = Array.from({ length: 11 }, (_, i) => ({ value: i, label: String(i) }));
 
 /** Items to show for a date: active ones, plus archived ones that hold data on this entry. */
 function visibleItems(list, hasData) {
@@ -200,8 +205,7 @@ function ratingSection(key, items) {
       id: `${key}-${safeId(item.id)}`,
       legend: item.name,
       legendExtra: archivedNote(item),
-      options: NUMBERS,
-      value: ratings()[item.id],
+      value: isRating(ratings()[item.id]) ? ratings()[item.id] : null,
       describedBy: `${key}-scale`,
       onChange: (v) => {
         const next = { ...ratings() };
@@ -215,23 +219,12 @@ function ratingSection(key, items) {
     return fs;
   });
 
-  const restBtn = h('button', {
-    class: 'btn btn-secondary entry-rest', type: 'button',
-    onclick: () => {
-      const next = { ...ratings() };
-      let n = 0;
-      for (const item of shown) {
-        if (!item.archived && next[item.id] == null) { next[item.id] = 0; state.refs.rows[item.id].setValue(0); n++; }
-      }
-      if (n) commit({ ratings: next }, { afterSave: key === 'feelings' ? refreshSupport : null });
-    },
-  }, 'Set unrated to 0');
-  state.refs.rest[key] = { btn: restBtn, items: shown };
+  state.refs.rated[key] = shown;
 
   return [
-    h('p', { class: 'small muted entry-scale', id: `${key}-scale`, text: '0 is not at all, 10 is severe. Tap a selected number again to clear it.' }),
+    h('p', { class: 'small muted entry-scale', id: `${key}-scale`,
+      text: `${SCALE.map((s) => `${s.value}\u00a0${s.label}`).join(' · ')}. Tap a selected rating again to clear it.` }),
     rows,
-    restBtn,
   ];
 }
 
@@ -254,7 +247,7 @@ function bleedingSection() {
   for (const f of enabled) {
     if (f.key === 'crampPain') {
       details.append(choiceGroup({
-        id: 'cramp', legend: 'Cramp pain', options: NUMBERS, value: det().crampPain,
+        id: 'cramp', legend: 'Cramp pain', value: isRating(det().crampPain) ? det().crampPain : null,
         onChange: (v) => setDetail('crampPain', v == null ? null : Number(v)),
       }));
     } else {
@@ -337,12 +330,18 @@ function updateSummaries() {
   const e = state.entry || {};
   const m = state.refs.meta;
   for (const key of ['body', 'feelings']) {
-    const rest = state.refs.rest[key];
-    if (!rest) { if (m[key]) m[key].textContent = ''; continue; }
-    const active = rest.items.filter((i) => !i.archived);
-    const rated = rest.items.filter((i) => e.ratings?.[i.id] != null).length;
+    const items = state.refs.rated[key];
+    if (!items) { if (m[key]) m[key].textContent = ''; continue; }
+    const active = items.filter((i) => !i.archived);
+    const rated = items.filter((i) => isRating(e.ratings?.[i.id])).length;
     m[key].textContent = rated ? `${rated} of ${active.length} rated` : 'Not rated';
-    rest.btn.hidden = active.every((i) => e.ratings?.[i.id] != null);
+  }
+  const left = unratedItems().length;
+  const fill = state.refs.fill;
+  if (fill) {
+    fill.btn.hidden = left === 0;
+    fill.hint.textContent = left === 0 ? 'Every symptom has a rating for this day.'
+      : `${left} unrated. Fills only those; ratings you've set stay as they are.`;
   }
   const level = BLEEDING_LEVELS.find((l) => l.value === e.bleeding);
   m.bleeding.textContent = level ? level.label : 'Not recorded';
@@ -350,6 +349,34 @@ function updateSummaries() {
   m.meds.textContent = e.meds?.length ? `${e.meds.length} checked` : '';
   m.note.textContent = e.note?.trim() ? 'Added' : '';
   m.tags.textContent = e.tags?.length ? `${e.tags.length} chosen` : '';
+}
+
+/** Active Body and Feelings items with no rating yet on this day. */
+function unratedItems() {
+  const r = state.entry?.ratings || {};
+  return ['body', 'feelings'].flatMap((k) => state.refs.rated[k] || [])
+    .filter((i) => !i.archived && !isRating(r[i.id]));
+}
+
+/** "Mark all unrated as 1 (Not at all)": quick logging on good days. Never overwrites a rating. */
+function quickFill() {
+  const fillBtn = h('button', {
+    class: 'btn btn-secondary btn-block', type: 'button', id: 'fill-unrated', 'aria-describedby': 'fill-unrated-hint',
+    onclick: () => {
+      const todo = unratedItems();
+      if (!todo.length) return;
+      const next = { ...(state.entry?.ratings || {}) };
+      for (const item of todo) {
+        next[item.id] = 1;
+        state.refs.rows[item.id]?.setValue(1);
+      }
+      commit({ ratings: next }, { afterSave: refreshSupport });
+      hint.focus({ preventScroll: true }); // the button hides; keep focus right here
+    },
+  }, 'Mark all unrated as 1\u00a0(Not\u00a0at\u00a0all)');
+  const hint = h('p', { class: 'small muted entry-fill-hint', id: 'fill-unrated-hint', tabindex: '-1' });
+  state.refs.fill = { btn: fillBtn, hint };
+  return h('div', { class: 'entry-fill' }, fillBtn, hint);
 }
 
 function updateDayStatus() {
@@ -372,6 +399,7 @@ async function refreshSupport(date) {
 async function render(date) {
   flushNote();
   await queue; // finish saves for the previous date first
+  await ensureMigrated(); // never show or save ratings from before the 1–6 scale
   const [entry, body, feelings, impacts, meds, tags, bleedingFields, open] = await Promise.all([
     getEntry(date), getList('body'), getList('feelings'), getList('impacts'), getList('meds'), getList('tags'),
     getBleedingFields(), getSetting('todaySections', null),
@@ -379,7 +407,7 @@ async function render(date) {
   state = {
     date, entry, bleedingFields,
     open: { ...SECTION_DEFAULT_OPEN, ...(open || {}) },
-    refs: { meta: {}, rows: {}, rest: {}, note: null, support: null },
+    refs: { meta: {}, rows: {}, rated: {}, fill: null, note: null, support: null },
   };
 
   // Header + date bar
@@ -406,6 +434,7 @@ async function render(date) {
     section('meds', 'Medications & supplements', checkSection('meds', meds, 'No medications or supplements yet.')),
     section('note', 'Note', noteSection()),
     section('tags', 'Tags', tagSection(tags)),
+    quickFill(),
   );
   updateSummaries();
   await syncSupportCard(support, date, entry);
