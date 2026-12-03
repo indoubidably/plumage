@@ -1,0 +1,5 @@
+/* Test pages only (a file, not inline: the pages have a strict CSP). */
+body { padding: 1rem; }
+.test-page { padding: 1rem; }
+.pass { color: var(--ink); }
+.fail { color: var(--coral-text); font-weight: 600; }

@@ -2,28 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>PlumAge — Style guide</title>
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
   <link rel="stylesheet" href="css/style.css">
-  <style>
-    /* Page-only helpers for the style guide; not part of the app. */
-    .sg { max-width: 56rem; margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-7); }
-    .sg section { margin-bottom: var(--space-7); }
-    .sg-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-6); }
-    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr)); gap: var(--space-3); }
-    .swatch { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
-    .swatch-chip { height: 72px; border-bottom: 1px solid var(--line); }
-    .swatch-meta { padding: var(--space-3); font-size: var(--text-sm); line-height: 1.35; }
-    .swatch-meta strong { display: block; font-size: var(--text-base); }
-    .type-row { display: grid; gap: var(--space-1); padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
-    .type-row:last-child { border-bottom: 0; }
-    .type-row code { font-size: var(--text-sm); color: var(--ink-muted); }
-    .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-bottom: var(--space-4); }
-    .grid-2 { display: grid; gap: var(--space-4); }
-    @media (min-width: 768px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
-    .note { font-size: var(--text-sm); color: var(--ink-muted); }
-  </style>
+  <link rel="stylesheet" href="css/styleguide.css">
 </head>
 <body>
 <main class="sg">
@@ -31,9 +15,9 @@
   <div class="sg-top">
     <div>
       <span class="eyebrow">PlumAge · Design review</span>
-      <h1 class="display" style="margin:0">Style guide</h1>
+      <h1 class="sg-m0 display">Style guide</h1>
     </div>
-    <div class="row" role="group" aria-label="Preview theme" style="margin:0">
+    <div class="sg-m0 row" role="group" aria-label="Preview theme">
       <button class="btn btn-secondary" data-theme-set="">System</button>
       <button class="btn btn-secondary" data-theme-set="light">Light</button>
       <button class="btn btn-secondary" data-theme-set="dark">Dark</button>
@@ -41,7 +25,7 @@
   </div>
 
   <section>
-    <div class="logo-plate" style="margin-inline:0"><img src="img/logo-800.png" alt="PlumAge" width="800" height="400"></div>
+    <div class="sg-mi0 logo-plate"><img src="img/logo-800.png" alt="PlumAge" width="800" height="400"></div>
     <p class="muted">Calm, grown-up and warm — a well-made field notebook. Mostly white and ink; plum and coral are accents. Feather pink is only ever a background.</p>
   </section>
 
@@ -49,19 +33,19 @@
     <span class="eyebrow">01 · Colour</span>
     <h2>Palette</h2>
     <div class="swatches">
-      <div class="swatch"><div class="swatch-chip" style="background:var(--bg)"></div><div class="swatch-meta"><strong>Background</strong>--bg<br>#FFFBF8 · dark #1A1218</div></div>
-      <div class="swatch"><div class="swatch-chip" style="background:var(--surface)"></div><div class="swatch-meta"><strong>Surface</strong>--surface<br>#FFFFFF · dark #241A21</div></div>
-      <div class="swatch"><div class="swatch-chip" style="background:var(--ink)"></div><div class="swatch-meta"><strong>Ink</strong>--ink<br>#2A1E24 · dark #F4ECEF</div></div>
-      <div class="swatch"><div class="swatch-chip" style="background:var(--ink-muted)"></div><div class="swatch-meta"><strong>Ink, muted</strong>--ink-muted<br>#5E4D56 · dark #C7B6BF</div></div>
-      <div class="swatch"><div class="swatch-chip" style="background:var(--plum)"></div><div class="swatch-meta"><strong>Plum</strong>--plum<br>#5B1F4A · buttons, lines</div></div>
-      <div class="swatch"><div class="swatch-chip" style="background:var(--heading)"></div><div class="swatch-meta"><strong>Heading</strong>--heading<br>plum · dark #EBC3DD</div></div>
-      <div class="swatch"><div class="swatch-chip" style="background:var(--coral)"></div><div class="swatch-meta"><strong>Coral</strong>--coral<br>#D96F6A · marks, focus</div></div>
-      <div class="swatch"><div class="swatch-chip" style="background:var(--coral-text)"></div><div class="swatch-meta"><strong>Coral, text</strong>--coral-text<br>#A8433F · dark #EC948F</div></div>
-      <div class="swatch"><div class="swatch-chip" style="background:var(--feather)"></div><div class="swatch-meta"><strong>Feather</strong>--feather<br>#F2C9C4 · bg only</div></div>
-      <div class="swatch"><div class="swatch-chip" style="background:var(--feather-soft)"></div><div class="swatch-meta"><strong>Feather, soft</strong>--feather-soft<br>highlight wash</div></div>
-      <div class="swatch"><div class="swatch-chip" style="background:var(--line)"></div><div class="swatch-meta"><strong>Line</strong>--line<br>dividers, borders</div></div>
+      <div class="swatch"><div class="sg-bg-bg swatch-chip"></div><div class="swatch-meta"><strong>Background</strong>--bg<br>#FFFBF8 · dark #1A1218</div></div>
+      <div class="swatch"><div class="sg-bg-surface swatch-chip"></div><div class="swatch-meta"><strong>Surface</strong>--surface<br>#FFFFFF · dark #241A21</div></div>
+      <div class="swatch"><div class="sg-bg-ink swatch-chip"></div><div class="swatch-meta"><strong>Ink</strong>--ink<br>#2A1E24 · dark #F4ECEF</div></div>
+      <div class="swatch"><div class="sg-bg-ink-muted swatch-chip"></div><div class="swatch-meta"><strong>Ink, muted</strong>--ink-muted<br>#5E4D56 · dark #C7B6BF</div></div>
+      <div class="swatch"><div class="sg-bg-plum swatch-chip"></div><div class="swatch-meta"><strong>Plum</strong>--plum<br>#5B1F4A · buttons, lines</div></div>
+      <div class="swatch"><div class="sg-bg-heading swatch-chip"></div><div class="swatch-meta"><strong>Heading</strong>--heading<br>plum · dark #EBC3DD</div></div>
+      <div class="swatch"><div class="sg-bg-coral swatch-chip"></div><div class="swatch-meta"><strong>Coral</strong>--coral<br>#D96F6A · marks, focus</div></div>
+      <div class="swatch"><div class="sg-bg-coral-text swatch-chip"></div><div class="swatch-meta"><strong>Coral, text</strong>--coral-text<br>#A8433F · dark #EC948F</div></div>
+      <div class="swatch"><div class="sg-bg-feather swatch-chip"></div><div class="swatch-meta"><strong>Feather</strong>--feather<br>#F2C9C4 · bg only</div></div>
+      <div class="swatch"><div class="sg-bg-feather-soft swatch-chip"></div><div class="swatch-meta"><strong>Feather, soft</strong>--feather-soft<br>highlight wash</div></div>
+      <div class="swatch"><div class="sg-bg-line swatch-chip"></div><div class="swatch-meta"><strong>Line</strong>--line<br>dividers, borders</div></div>
     </div>
-    <p class="note" style="margin-top:var(--space-4)">Coral (#D96F6A) is 3.2:1 on the background — fine for marks, borders and the focus ring, not for text. Use <code>--coral-text</code> when coral words are needed.</p>
+    <p class="sg-mt4 note">Coral (#D96F6A) is 3.2:1 on the background — fine for marks, borders and the focus ring, not for text. Use <code>--coral-text</code> when coral words are needed.</p>
   </section>
 
   <section>
@@ -70,13 +54,13 @@
     <p class="muted">Headings use a system serif (Iowan Old Style → Palatino → Georgia) to echo the wordmark. Body uses the system sans. Nothing is set below 15px.</p>
     <div class="card">
       <div class="type-row"><span class="display">Tuesday, 2 December</span><code>.display · serif 38px</code></div>
-      <div class="type-row"><h1 style="margin:0">How you've been</h1><code>h1 · serif 30px</code></div>
-      <div class="type-row"><h2 style="margin:0">Sleep this week</h2><code>h2 · serif 24px</code></div>
-      <div class="type-row"><h3 style="margin:0">Hot flashes</h3><code>h3 · serif 20px</code></div>
-      <div class="type-row"><span style="font-size:var(--text-lg)">Lead text for a short introduction.</span><code>lg · sans 19px</code></div>
+      <div class="type-row"><h1 class="sg-m0">How you've been</h1><code>h1 · serif 30px</code></div>
+      <div class="type-row"><h2 class="sg-m0">Sleep this week</h2><code>h2 · serif 24px</code></div>
+      <div class="type-row"><h3 class="sg-m0">Hot flashes</h3><code>h3 · serif 20px</code></div>
+      <div class="type-row"><span class="sg-lg">Lead text for a short introduction.</span><code>lg · sans 19px</code></div>
       <div class="type-row"><span>Body text. Notice what changed today, without judgement.</span><code>base · sans 17px</code></div>
       <div class="type-row"><span class="small muted">Supporting text, captions, anchors.</span><code>sm · sans 15px (floor)</code></div>
-      <div class="type-row"><span class="eyebrow" style="margin:0">Section label</span><code>.eyebrow · sans 15px caps</code></div>
+      <div class="type-row"><span class="sg-m0 eyebrow">Section label</span><code>.eyebrow · sans 15px caps</code></div>
     </div>
   </section>
 
@@ -90,8 +74,8 @@
       <button class="btn btn-danger">Delete entry</button>
       <button class="btn btn-primary" disabled>Disabled</button>
     </div>
-    <div style="max-width:22rem"><button class="btn btn-primary btn-block">Full-width primary</button></div>
-    <p class="note" style="margin-top:var(--space-3)">All buttons are at least 44px tall. Tab through to see the coral focus ring.</p>
+    <div class="sg-w22"><button class="btn btn-primary btn-block">Full-width primary</button></div>
+    <p class="sg-mt3 note">All buttons are at least 44px tall. Tab through to see the coral focus ring.</p>
   </section>
 
   <section id="input">
@@ -109,7 +93,7 @@
       <div data-bar data-name="Bloating" data-value="6"></div>
     </div>
     <p class="note">A real slider for screen readers: role="slider", values 1–6, announced as "4, Moderate" or "not rated". Arrow keys step, Home/End jump to 1/6, Delete or Backspace clears. Labels on levels 1–3 sit on the track in deep plum (12.6:1); on 4–6 they sit inside the fill in cream (5.0 / 8.0 / 11.7:1). Bar 48px tall; Clear 44px.</p>
-    <div class="row" style="margin-top:var(--space-4)">
+    <div class="sg-mt4 row">
       <span class="tag"><span class="dot"></span>Period</span>
       <span class="tag">Night sweats</span>
       <span class="tag">Brain fog</span>
@@ -144,7 +128,7 @@
         </ul>
       </div>
     </div>
-    <div class="placeholder"><p style="margin:0">Dashed placeholder — marks a screen area still to be built.</p></div>
+    <div class="placeholder"><p class="sg-m0">Dashed placeholder — marks a screen area still to be built.</p></div>
   </section>
 
   <section>
@@ -153,7 +137,7 @@
     <div class="grid-2">
       <div class="card">
         <label class="field-label" for="demo-name">Name</label>
-        <input class="input" id="demo-name" type="text" value="Hot flashes" style="margin-bottom:var(--space-4)">
+        <input class="sg-mb4 input" id="demo-name" type="text" value="Hot flashes">
         <label class="field-label" for="demo-add">Add a body symptom</label>
         <div class="inline-field"><input class="input" id="demo-add" type="text"><button class="btn btn-primary" type="button">Add</button></div>
       </div>
@@ -168,7 +152,7 @@
   <section>
     <span class="eyebrow">07 · Editable list</span>
     <h2>Settings lists</h2>
-    <div class="card" style="max-width:32rem">
+    <div class="sg-w32 card">
       <h2 class="card-title">Body symptoms</h2>
       <p class="muted">Physical symptoms you rate each day, from 1 (not at all) to 6 (extreme).</p>
       <ul class="editlist-items">
@@ -184,7 +168,7 @@
         <li class="editlist-item"><div class="editlist-line"><button class="editlist-handle" type="button" aria-label="Reorder Trouble falling or staying asleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14"/><path d="M5 12h14"/><path d="M5 16h14"/></svg></button><button class="editlist-row" type="button" aria-expanded="false"><span class="editlist-name">Trouble falling or staying asleep</span><span class="editlist-edit" aria-hidden="true">Edit <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button></div></li>
       </ul>
       <p class="small muted">Picked up (keyboard Space, or dragging the handle): the row lifts and the other rows slide aside to open a gap where it will land.</p>
-      <ul class="editlist-items is-reordering" style="padding-bottom:4px">
+      <ul class="sg-pb4 editlist-items is-reordering">
         <li class="editlist-item"><div class="editlist-line"><button class="editlist-handle" type="button" aria-label="Reorder Brain fog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14"/><path d="M5 12h14"/><path d="M5 16h14"/></svg></button><button class="editlist-row" type="button" aria-expanded="false"><span class="editlist-name">Brain fog</span><span class="editlist-edit" aria-hidden="true">Edit <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button></div></li>
         <li class="editlist-item is-lifted"><div class="editlist-line"><button class="editlist-handle" type="button" aria-label="Reorder Fatigue" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14"/><path d="M5 12h14"/><path d="M5 16h14"/></svg></button><button class="editlist-row" type="button" aria-expanded="false"><span class="editlist-name">Fatigue</span><span class="editlist-edit" aria-hidden="true">Edit <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button></div></li>
         <li class="editlist-item"><div class="editlist-line"><button class="editlist-handle" type="button" aria-label="Reorder Headache"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14"/><path d="M5 12h14"/><path d="M5 16h14"/></svg></button><button class="editlist-row" type="button" aria-expanded="false"><span class="editlist-name">Headache</span><span class="editlist-edit" aria-hidden="true">Edit <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button></div></li>
@@ -201,7 +185,7 @@
     <span class="eyebrow">08 · Support</span>
     <h2>Support card</h2>
     <p class="muted">Appears on Today when "Thoughts of self-harm" is rated 1 or higher. Inline, calm, dismissible; shown once per day. The same resources are always on the Help page.</p>
-    <section class="card support-card" style="max-width:32rem" aria-labelledby="demo-support">
+    <section class="sg-w32 card support-card" aria-labelledby="demo-support">
       <h2 class="card-title support-title" id="demo-support">If you're having thoughts of hurting yourself, you don't have to handle it alone.</h2>
       <div class="support-resources">
         <div class="support-actions">
@@ -220,8 +204,8 @@
     <span class="eyebrow">09 · Library</span>
     <h2>Toggle chips</h2>
     <p class="muted">Groups are collapsed by default and show how many are on. One tap turns an extra symptom on or off. On: plum fill with a tick. Off: outline with a plus. Different from rating chips, which pick a value.</p>
-    <div class="card" style="max-width:32rem">
-      <details class="library-group" style="border-top:0">
+    <div class="sg-w32 card">
+      <details class="sg-bt0 library-group">
         <summary><span class="library-group-title">Skin, hair, mouth</span><span class="library-group-count"></span></summary>
       </details>
       <details class="library-group" open>
@@ -235,7 +219,7 @@
     <span class="eyebrow">10 · Reading</span>
     <h2>Prose</h2>
     <p class="muted">For long-form pages such as Why PlumAge: serif title, 18px body, line height 1.75, about 60–65 characters per line.</p>
-    <article class="prose" style="margin-inline:0">
+    <article class="sg-mi0 prose">
       <h1>Why PlumAge</h1>
       <p>In most bird species, the males are the flashy ones. But not always.</p>
       <p>The female eclectus parrot wears crimson and deep purple, while the male is plain green. They look so different that naturalists once thought they were two separate species.</p>
@@ -246,7 +230,7 @@
     <span class="eyebrow">11 · Daily entry</span>
     <h2>Entry sections</h2>
     <p class="muted">Collapsible sections with a summary on the right. Unrated is different from 1 (Not at all); Clear goes back to unrated. "Mark all unrated as 1" sits at the bottom of the form.</p>
-    <div style="max-width:36rem">
+    <div class="sg-w36">
       <details class="entry-section" open>
         <summary><h2 class="entry-section-title">Body</h2><span class="entry-section-meta">1 of 15 rated</span></summary>
         <div class="entry-section-body">
@@ -273,56 +257,56 @@
       <div class="entry-fill"><button class="btn btn-secondary btn-block" type="button">Mark all unrated as 1 (Not at all)</button><p class="small muted entry-fill-hint">12 unrated. Fills only those; ratings you've set stay as they are.</p></div>
     </div>
     <p class="note">The "Saved" confirmation is a small ink pill above the tab bar that fades after a moment.</p>
-    <p><span class="save-toast is-visible" style="position:static;transform:none;display:inline-block;box-shadow:none">Saved</span></p>
+    <p><span class="sg-static-inline save-toast is-visible">Saved</span></p>
   </section>
 
   <section>
     <span class="eyebrow">12 · Calendar</span>
     <h2>Cycle summary and month view</h2>
     <p class="muted">Days since the last period start as a hero number; the last 6 cycle lengths with shortest, longest and median (never an average); one plum bar per cycle, lighter and labelled "uncertain" when the cycle has days with nothing recorded. No predictions, no "late", no judgement of any cycle.</p>
-    <div style="max-width:36rem">
+    <div class="sg-w36">
       <div class="cycle-hero"><span class="eyebrow">Since your last period started</span><p class="cycle-hero-figure"><span class="cycle-hero-number">9</span><span class="cycle-hero-unit"> days</span></p><p class="muted cycle-hero-note">Started Monday, November 23 · cycle day 10</p></div>
       <h3 class="cycle-subtitle">Last 4 cycles</h3>
       <dl class="cycle-stats"><div class="cycle-stat"><dt>Shortest</dt><dd>28 days</dd></div><div class="cycle-stat"><dt>Longest</dt><dd>70 days</dd></div><div class="cycle-stat"><dt>Median</dt><dd>36 days</dd></div></dl>
-      <figure class="cycle-chart"><h3 class="cycle-subtitle">Cycle history</h3><figcaption class="small muted">4 cycles. Shortest 28 days, longest 70 days. 2 cycles have days with nothing recorded, marked uncertain.</figcaption><ol class="cycle-bars"><li class="cycle-bar-row is-uncertain"><span class="cycle-bar-date">Feb 15</span><span class="cycle-bar-track" aria-hidden="true"><span class="cycle-bar" style="--w: 40.0%"></span></span><span class="cycle-bar-value"><span>28 days</span><span class=cycle-bar-flag>uncertain</span></span></li><li class="cycle-bar-row is-uncertain"><span class="cycle-bar-date">Apr 23</span><span class="cycle-bar-track" aria-hidden="true"><span class="cycle-bar" style="--w: 100.0%"></span></span><span class="cycle-bar-value"><span>70 days</span><span class=cycle-bar-flag>uncertain</span></span></li><li class="cycle-bar-row"><span class="cycle-bar-date">Aug 5</span><span class="cycle-bar-track" aria-hidden="true"><span class="cycle-bar" style="--w: 50.0%"></span></span><span class="cycle-bar-value"><span>35 days</span></span></li><li class="cycle-bar-row"><span class="cycle-bar-date">Sep 9</span><span class="cycle-bar-track" aria-hidden="true"><span class="cycle-bar" style="--w: 52.9%"></span></span><span class="cycle-bar-value"><span>37 days</span></span></li></ol></figure>
+      <figure class="cycle-chart"><h3 class="cycle-subtitle">Cycle history</h3><figcaption class="small muted">4 cycles. Shortest 28 days, longest 70 days. 2 cycles have days with nothing recorded, marked uncertain.</figcaption><ol class="cycle-bars"><li class="cycle-bar-row is-uncertain"><span class="cycle-bar-date">Feb 15</span><span class="cycle-bar-track" aria-hidden="true"><span class="cycle-bar" data-w="40.0%"></span></span><span class="cycle-bar-value"><span>28 days</span><span class=cycle-bar-flag>uncertain</span></span></li><li class="cycle-bar-row is-uncertain"><span class="cycle-bar-date">Apr 23</span><span class="cycle-bar-track" aria-hidden="true"><span class="cycle-bar" data-w="100.0%"></span></span><span class="cycle-bar-value"><span>70 days</span><span class=cycle-bar-flag>uncertain</span></span></li><li class="cycle-bar-row"><span class="cycle-bar-date">Aug 5</span><span class="cycle-bar-track" aria-hidden="true"><span class="cycle-bar" data-w="50.0%"></span></span><span class="cycle-bar-value"><span>35 days</span></span></li><li class="cycle-bar-row"><span class="cycle-bar-date">Sep 9</span><span class="cycle-bar-track" aria-hidden="true"><span class="cycle-bar" data-w="52.9%"></span></span><span class="cycle-bar-value"><span>37 days</span></span></li></ol></figure>
     </div>
-    <h3 style="margin-top:var(--space-6)">Month view</h3>
+    <h3 class="sg-mt6">Month view</h3>
     <p class="muted">Bleeding: spotting (pale ring with a hairline edge), light, medium, heavy. Dot: something recorded. Note icon: has a note. Coral flag: period start. Unknown days stay plain. Every day button has a full label, such as "November 18, heavy bleeding, has a note". Cells are at least 44px.</p>
-    <div style="max-width:36rem">
+    <div class="sg-w36">
       <div class="cal-grid" role="grid" aria-label="Example week"><div role="row" class="cal-row"><div role="columnheader" class="cal-weekday"><abbr title="Sunday">Sun</abbr></div><div role="columnheader" class="cal-weekday"><abbr title="Monday">Mon</abbr></div><div role="columnheader" class="cal-weekday"><abbr title="Tuesday">Tue</abbr></div><div role="columnheader" class="cal-weekday"><abbr title="Wednesday">Wed</abbr></div><div role="columnheader" class="cal-weekday"><abbr title="Thursday">Thu</abbr></div><div role="columnheader" class="cal-weekday"><abbr title="Friday">Fri</abbr></div><div role="columnheader" class="cal-weekday"><abbr title="Saturday">Sat</abbr></div></div><div role="row" class="cal-row"><div role="gridcell" class="cal-cell"><button type="button" class="cal-day" aria-label="November 15, recorded"><span class="cal-mark" data-bleeding=""><span class="cal-num">15</span></span><span class="cal-dot" aria-hidden="true"></span></button></div><div role="gridcell" class="cal-cell"><button type="button" class="cal-day" aria-label="November 16, spotting"><span class="cal-mark" data-bleeding="spotting"><span class="cal-num">16</span></span><span class="cal-dot" aria-hidden="true"></span></button></div><div role="gridcell" class="cal-cell"><button type="button" class="cal-day" aria-label="November 17, medium bleeding, period start"><span class="cal-mark" data-bleeding="medium"><span class="cal-num">17</span></span><span class="cal-dot" aria-hidden="true"></span><svg class="cal-start" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6z" fill="currentColor"/></svg></button></div><div role="gridcell" class="cal-cell"><button type="button" class="cal-day" aria-label="November 18, heavy bleeding, has a note"><span class="cal-mark" data-bleeding="heavy"><span class="cal-num">18</span></span><span class="cal-dot" aria-hidden="true"></span><svg class="cal-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9.5 12h6"/><path d="M9.5 16h6"/></svg></button></div><div role="gridcell" class="cal-cell"><button type="button" class="cal-day" aria-label="November 19, light bleeding"><span class="cal-mark" data-bleeding="light"><span class="cal-num">19</span></span><span class="cal-dot" aria-hidden="true"></span></button></div><div role="gridcell" class="cal-cell"><button type="button" class="cal-day" aria-label="November 20, nothing recorded"><span class="cal-mark" data-bleeding=""><span class="cal-num">20</span></span></button></div><div role="gridcell" class="cal-cell"><button type="button" class="cal-day is-today" aria-label="November 21, recorded, today"><span class="cal-mark" data-bleeding=""><span class="cal-num">21</span></span><span class="cal-dot" aria-hidden="true"></span></button></div></div></div>
     </div>
-    <h3 style="margin-top:var(--space-5)">Log a period</h3>
+    <h3 class="sg-mt5">Log a period</h3>
     <p class="muted">"Log a period" turns on selection: tap the first day, then the last (up to 14, today or earlier). The range takes a plum tint, distinct from every bleeding colour. Days that already have bleeding are pre-filled and tagged; "Set all to" fills every day, and a changed logged day says what it was. After saving, Undo stays for a few seconds.</p>
-    <div style="max-width:36rem">
+    <div class="sg-w36">
       <div class="cal-actions"><div class="cal-select"><p class="cal-select-hint">Tap the first day, then the last day.</p><button class="btn btn-quiet" type="button">Cancel</button></div></div>
       <section class="card log-panel" aria-label="Example log panel"><h2 class="log-title">Log 3 days</h2><p class="small muted log-range">December 3 to December 5. 1 day is already logged and won't change unless you change it.</p>
         <div class="log-all"><span class="log-all-label">Set all to</span><div class="log-flow"><button type="button" class="btn btn-secondary log-all-btn">Spotting</button><button type="button" class="btn btn-secondary log-all-btn">Light</button><button type="button" class="btn btn-secondary log-all-btn">Medium</button><button type="button" class="btn btn-secondary log-all-btn">Heavy</button></div></div>
         <ol class="log-days"><li class="log-day-item"><fieldset class="log-day"><legend class="log-day-head"><span class="log-day-date">Thu, Dec 3</span><span class="log-day-tag"></span></legend><div class="log-flow"><label class="chip"><input type="radio" name="sg-Thu, Dec 3" value="spotting" aria-label="Thu, Dec 3, spotting"><span>Spotting</span></label><label class="chip"><input type="radio" name="sg-Thu, Dec 3" value="light" aria-label="Thu, Dec 3, light"><span>Light</span></label><label class="chip"><input type="radio" name="sg-Thu, Dec 3" value="medium" aria-label="Thu, Dec 3, medium" checked><span>Medium</span></label><label class="chip"><input type="radio" name="sg-Thu, Dec 3" value="heavy" aria-label="Thu, Dec 3, heavy"><span>Heavy</span></label></div></fieldset></li><li class="log-day-item"><fieldset class="log-day"><legend class="log-day-head"><span class="log-day-date">Fri, Dec 4</span><span class="log-day-tag">Already logged</span></legend><div class="log-flow"><label class="chip"><input type="radio" name="sg-Fri, Dec 4" value="spotting" aria-label="Fri, Dec 4, spotting"><span>Spotting</span></label><label class="chip"><input type="radio" name="sg-Fri, Dec 4" value="light" aria-label="Fri, Dec 4, light" checked><span>Light</span></label><label class="chip"><input type="radio" name="sg-Fri, Dec 4" value="medium" aria-label="Fri, Dec 4, medium"><span>Medium</span></label><label class="chip"><input type="radio" name="sg-Fri, Dec 4" value="heavy" aria-label="Fri, Dec 4, heavy"><span>Heavy</span></label></div></fieldset></li><li class="log-day-item is-changed"><fieldset class="log-day"><legend class="log-day-head"><span class="log-day-date">Sat, Dec 5</span><span class="log-day-tag">Was spotting</span></legend><div class="log-flow"><label class="chip"><input type="radio" name="sg-5" value="spotting"><span>Spotting</span></label><label class="chip"><input type="radio" name="sg-5" value="light"><span>Light</span></label><label class="chip"><input type="radio" name="sg-5" value="medium"><span>Medium</span></label><label class="chip"><input type="radio" name="sg-5" value="heavy" checked><span>Heavy</span></label></div></fieldset></li></ol>
         <div class="log-actions"><button type="button" class="btn btn-primary">Save</button><button type="button" class="btn btn-secondary">Cancel</button></div></section>
-      <div class="undo-toast" style="position:static;transform:none;display:inline-flex;margin-top:var(--space-4)"><span>Logged 3 days.</span><button class="btn btn-quiet" type="button">Undo</button></div>
+      <div class="sg-static-flex undo-toast"><span>Logged 3 days.</span><button class="btn btn-quiet" type="button">Undo</button></div>
     </div>
-    <h3 style="margin-top:var(--space-5)">Period start on Today</h3>
-    <div style="max-width:36rem" class="cycle-mark"><p class="cycle-status small is-start"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></svg><span>Counted as a period start: bleeding after 2 or more days without.</span></p><button class="btn btn-secondary" type="button">Not a new cycle</button></div>
+    <h3 class="sg-mt5">Period start on Today</h3>
+    <div class="sg-w36 cycle-mark"><p class="cycle-status small is-start"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></svg><span>Counted as a period start: bleeding after 2 or more days without.</span></p><button class="btn btn-secondary" type="button">Not a new cycle</button></div>
   </section>
 
   <section>
     <span class="eyebrow">13 · Trends</span>
     <h2>Lines, heatmap and comparison</h2>
     <p class="muted">Up to 4 lines, each with its own colour <em>and</em> dash style, so they differ without colour (dark mode swaps to lighter, validated tints). Unrated days are gaps. Bleeding days are shaded; a coral dot along the top marks a note. The heatmap uses the rating-bar colours with the number in each cell; unrated cells are outlined and empty.</p>
-    <div style="max-width:36rem">
+    <div class="sg-w36">
       <p class="trend-picker-label"><span class="trend-picker-title">Symptoms to show</span><span class="small muted"> · up to 4 at once</span></p>
       <div class="trend-chips"><button type="button" class="toggle-chip trend-chip is-on s1" aria-pressed="true"><svg class="trend-sample" width="26" height="14" viewBox="0 0 26 14" aria-hidden="true"><line x1="3" y1="7" x2="23" y2="7" class="trend-line s1"/></svg><span>Hot flashes</span></button><button type="button" class="toggle-chip trend-chip is-on s2" aria-pressed="true"><svg class="trend-sample" width="26" height="14" viewBox="0 0 26 14" aria-hidden="true"><line x1="3" y1="7" x2="23" y2="7" class="trend-line s2" stroke-dasharray="9 6"/></svg><span>Night sweats</span></button><button type="button" class="toggle-chip trend-chip" aria-pressed="false"><span>Fatigue</span></button><button type="button" class="toggle-chip trend-chip" aria-pressed="false"><span>Low mood</span></button></div>
       <ul class="trend-legend"><li><svg class="trend-sample" width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="3" y1="7" x2="31" y2="7" class="trend-line s1"/></svg><span><span class="trend-legend-name">Plum, solid</span><span class="muted"> · series 1</span></span></li><li><svg class="trend-sample" width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="3" y1="7" x2="31" y2="7" class="trend-line s2" stroke-dasharray="9 6"/></svg><span><span class="trend-legend-name">Coral, dashed</span><span class="muted"> · series 2</span></span></li><li><svg class="trend-sample" width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="3" y1="7" x2="31" y2="7" class="trend-line s3" stroke-dasharray="0.1 6"/></svg><span><span class="trend-legend-name">Teal, dotted</span><span class="muted"> · series 3</span></span></li><li><svg class="trend-sample" width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="3" y1="7" x2="31" y2="7" class="trend-line s4" stroke-dasharray="12 5 0.1 5"/></svg><span><span class="trend-legend-name">Amber, dash-dot</span><span class="muted"> · series 4</span></span></li></ul>
       <div class="trend-key"><p class="trend-key-scale"><span class="trend-key-title">Levels: </span><span class="trend-key-level"><b>1</b> Not at all</span> · <span class="trend-key-level"><b>2</b> Minimal</span> · <span class="trend-key-level"><b>3</b> Mild</span> · <span class="trend-key-level"><b>4</b> Moderate</span> · <span class="trend-key-level"><b>5</b> Severe</span> · <span class="trend-key-level"><b>6</b> Extreme</span></p>
         <ul class="trend-key-marks"><li><span class="trend-key-bleed" aria-hidden="true"></span><span>Shaded: bleeding days</span></li><li><span class="trend-note-dot" aria-hidden="true"></span><span>Coral dot: has a note. Tap to read.</span></li></ul></div>
-      <h3 style="margin-top:var(--space-5)">Heatmap key and cells</h3>
+      <h3 class="sg-mt5">Heatmap key and cells</h3>
       <div class="heat-key"><ul class="heat-key-row"><li><span class="heat-swatch l1" aria-hidden="true">1</span><span><span class="visually-hidden">1 </span>Not at all</span></li><li><span class="heat-swatch l2" aria-hidden="true">2</span><span><span class="visually-hidden">2 </span>Minimal</span></li><li><span class="heat-swatch l3" aria-hidden="true">3</span><span><span class="visually-hidden">3 </span>Mild</span></li><li><span class="heat-swatch l4" aria-hidden="true">4</span><span><span class="visually-hidden">4 </span>Moderate</span></li><li><span class="heat-swatch l5" aria-hidden="true">5</span><span><span class="visually-hidden">5 </span>Severe</span></li><li><span class="heat-swatch l6" aria-hidden="true">6</span><span><span class="visually-hidden">6 </span>Extreme</span></li><li><span class="heat-swatch is-empty" aria-hidden="true"></span><span>Not rated</span></li></ul><ul class="heat-key-row"><li><span class="heat-key-bleed" aria-hidden="true"><span class="heat-bleed b-spotting"></span></span><span>Spotting</span></li><li><span class="heat-key-bleed" aria-hidden="true"><span class="heat-bleed b-light"></span></span><span>Light</span></li><li><span class="heat-key-bleed" aria-hidden="true"><span class="heat-bleed b-medium"></span></span><span>Medium</span></li><li><span class="heat-key-bleed" aria-hidden="true"><span class="heat-bleed b-heavy"></span></span><span>Heavy</span></li></ul></div>
       <div class="heat-scroll"><table class="heat"><tbody><tr><th scope="row" class="heat-name">Hot flashes</th><td class="heat-cell"><span class="heat-swatch l1" aria-hidden="true">1</span></td><td class="heat-cell"><span class="heat-swatch l2" aria-hidden="true">2</span></td><td class="heat-cell"><span class="heat-swatch l3" aria-hidden="true">3</span></td><td class="heat-cell"><span class="heat-swatch is-empty" aria-hidden="true"></span></td><td class="heat-cell"><span class="heat-swatch l4" aria-hidden="true">4</span></td><td class="heat-cell"><span class="heat-swatch l5" aria-hidden="true">5</span></td><td class="heat-cell"><span class="heat-swatch l6" aria-hidden="true">6</span></td></tr></tbody></table></div>
-      <h3 style="margin-top:var(--space-5)">Comparison table</h3>
+      <h3 class="sg-mt5">Comparison table</h3>
       <div class="cmp-scroll"><table class="cmp-table"><thead><tr><th scope="col">Symptom</th><th scope="col">Last cycle (36 days)</th><th scope="col">This cycle (day 10 so far)</th><th scope="col">Change</th></tr></thead>
         <tbody><tr><th scope="row">Hot flashes</th><td class="cmp-level"><span class="cmp-num">3</span> <span class="cmp-word">Mild</span></td><td class="cmp-level"><span class="cmp-num">4.5</span> <span class="cmp-word">Moderate to Severe</span></td><td class="cmp-change"><span class="cmp-arrow" aria-hidden="true">↑</span> Worse</td></tr>
         <tr><th scope="row">Low mood</th><td class="cmp-level"><span class="cmp-num">2</span> <span class="cmp-word">Minimal</span></td><td class="cmp-level"><span class="cmp-num">2</span> <span class="cmp-word">Minimal</span></td><td class="cmp-change"><span class="cmp-arrow" aria-hidden="true">→</span> Same</td></tr></tbody></table></div>
-      <p class="cmp-notice" style="margin-top:var(--space-3)">Not enough recent cycles to compare. Showing by time instead.</p>
+      <p class="sg-mt3 cmp-notice">Not enough recent cycles to compare. Showing by time instead.</p>
     </div>
   </section>
 
@@ -330,11 +314,11 @@
     <span class="eyebrow">14 · Doctor summary</span>
     <h2>Setup, share warning and report</h2>
     <p class="muted">The report is a paper document in every theme (tokens <code>--paper-*</code>): white, ink text, plum headings, a short coral rule. Severity always shows as a number, so it prints legibly in black and white. Charts are drawn once (summary-draw.js) for the preview and the PDF.</p>
-    <div style="max-width:36rem">
+    <div class="sg-w36">
       <div class="sum-field"><label class="field-label" for="sg-sum-for">Prepared for</label><input class="input" id="sg-sum-for" type="text" placeholder="Dr. Lee, Women's Health Clinic"></div>
       <label class="check-row sum-remember" for="sg-sum-rem"><input type="checkbox" id="sg-sum-rem"><span>Remember on this device</span></label>
-      <div class="sum-actions" style="margin-top:var(--space-4)"><button class="btn btn-primary" type="button">Share</button><button class="btn btn-secondary" type="button">Download PDF</button><button class="btn btn-secondary" type="button">Print</button></div>
-      <div class="sum-confirm" style="position:static;display:block;margin:var(--space-4) 0"><p>This creates a file you can send. Once sent, it's no longer only on your phone.</p><div class="sum-confirm-actions"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Continue</button></div></div>
+      <div class="sg-mt4 sum-actions"><button class="btn btn-primary" type="button">Share</button><button class="btn btn-secondary" type="button">Download PDF</button><button class="btn btn-secondary" type="button">Print</button></div>
+      <div class="sg-static-block4 sum-confirm"><p>This creates a file you can send. Once sent, it's no longer only on your phone.</p><div class="sum-confirm-actions"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Continue</button></div></div>
       <article class="report" aria-label="Example report">
         <h3 class="report-title">Symptom summary</h3>
         <dl class="report-meta"><div><dt>Name:</dt><dd>Alex Sample</dd></div><div><dt>Prepared on:</dt><dd>December 2, 2026</dd></div><div><dt>Days logged:</dt><dd>43 of 46</dd></div></dl>
@@ -353,12 +337,12 @@
     <span class="eyebrow">15 · Notes, backups and dialogs</span>
     <h2>Notes list, Your data, backup reminder, confirmation dialog</h2>
     <p class="muted">Notes rows are whole links (date in plum, the note, tags as outlined pills; search matches are marked in feather). The backup reminder is a calm feather card, never an alert. Confirmations are native modal dialogs: focus starts on Cancel and stays inside.</p>
-    <div style="max-width:36rem">
+    <div class="sg-w36">
       <ol class="notes-list">
         <li><a class="note-item" href="#"><span class="note-date">Monday, November 30, 2026</span><span class="note-text"><mark>Café</mark> with Sam, felt calm</span><span class="note-tags"><span class="note-tag">Stress</span></span></a></li>
         <li><a class="note-item" href="#"><span class="note-date">Friday, November 27, 2026</span><span class="note-text note-none">No note</span><span class="note-tags"><span class="note-tag">Travel</span></span></a></li>
       </ol>
-      <div class="today-banners" style="margin-top:var(--space-5)"><section class="banner" aria-label="Example reminder"><p class="banner-text">It's been a while since your last backup. Your data lives only on this device.</p><div class="banner-actions"><a class="btn btn-primary" href="#">Back up now</a><button class="btn btn-quiet" type="button">Not now</button></div></section></div>
+      <div class="sg-mt5 today-banners"><section class="banner" aria-label="Example reminder"><p class="banner-text">It's been a while since your last backup. Your data lives only on this device.</p><div class="banner-actions"><a class="btn btn-primary" href="#">Back up now</a><button class="btn btn-quiet" type="button">Not now</button></div></section></div>
       <section class="card data-card" aria-label="Example export card">
         <h3 class="card-title">Export</h3>
         <div class="data-actions">
@@ -367,7 +351,7 @@
         </div>
         <p class="small data-status">Saved PlumAge backup 2026-12-02.json to your downloads.</p>
       </section>
-      <div class="dialog" style="position:static;display:block;margin:var(--space-5) 0" aria-label="Example dialog">
+      <div class="sg-static-block5 dialog" aria-label="Example dialog">
         <h3 class="dialog-title">Restore this backup?</h3>
         <dl class="dialog-facts"><div><dt>Covers</dt><dd>March 3, 2026 to December 2, 2026</dd></div><div><dt>Days recorded</dt><dd>143</dd></div></dl>
         <div class="dialog-choices">
@@ -383,39 +367,34 @@
     <span class="eyebrow">16 · Welcome, install steps and Help</span>
     <h2>Welcome step, illustrated install steps, Help topic</h2>
     <p class="muted">Welcome steps are centred with a picture, a serif heading (focus moves there on each step) and Back / Next. Install illustrations are original line drawings in a small tile, each with a text alternative. Help topics are <code>&lt;details&gt;</code> with a heading in the summary.</p>
-    <div style="max-width:26rem">
+    <div class="sg-w26">
       <ol class="install-steps">
         <li><span class="install-art" role="img" aria-label="Safari icon: a compass"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="M24 9v3M24 36v3M9 24h3M36 24h3"/><path d="M29.5 18.5l-3.5 7.5-7.5 3.5 3.5-7.5z" fill="currentColor"/></svg></span><span class="install-step-text"><span class="install-step-title"><span class="install-step-num">1. </span>Open PlumAge in Safari</span><span class="small muted">This has to be Safari.</span></span></li>
         <li><span class="install-art" role="img" aria-label="Share button: a square with an arrow pointing up"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 19h-4v19h20V19h-4"/><path d="M24 29V8"/><path d="M18 14l6-6 6 6"/></svg></span><span class="install-step-text"><span class="install-step-title"><span class="install-step-num">2. </span>Tap the Share button</span></span></li>
       </ol>
-      <div class="card help-topics" style="margin-top:var(--space-5)">
-        <details class="help-topic" open><summary><h3 style="margin:0;font:600 var(--text-base)/1.35 var(--font-sans)">What “unknown” days mean</h3></summary><div class="help-body"><p>A day you didn't record is unknown, not “nothing happened”.</p></div></details>
-        <details class="help-topic"><summary><h3 style="margin:0;font:600 var(--text-base)/1.35 var(--font-sans)">Privacy</h3></summary><div class="help-body"><p>Stored only on this device.</p></div></details>
+      <div class="sg-mt5 card help-topics">
+        <details class="help-topic" open><summary><h3 class="sg-m0-strong">What “unknown” days mean</h3></summary><div class="help-body"><p>A day you didn't record is unknown, not “nothing happened”.</p></div></details>
+        <details class="help-topic"><summary><h3 class="sg-m0-strong">Privacy</h3></summary><div class="help-body"><p>Stored only on this device.</p></div></details>
       </div>
-      <p class="small muted" style="margin-top:var(--space-5)">Medication schedule fields (Settings) and AM / PM groups (Today):</p>
+      <p class="sg-mt5 small muted">Medication schedule fields (Settings) and AM / PM groups (Today):</p>
       <div class="med-fields">
         <fieldset class="med-field"><legend class="field-label">Schedule</legend><div class="choice-chips med-chips"><label class="chip"><input type="radio" name="sg-sch"><span>Daily</span></label><label class="chip"><input type="radio" name="sg-sch" checked><span>Set days</span></label><label class="chip"><input type="radio" name="sg-sch"><span>As needed</span></label></div></fieldset>
         <fieldset class="med-field"><legend class="field-label">Days</legend><div class="choice-chips med-chips med-chips-days"><label class="chip"><input type="checkbox" aria-label="Monday" checked><span>Mon</span></label><label class="chip"><input type="checkbox" aria-label="Tuesday"><span>Tue</span></label><label class="chip"><input type="checkbox" aria-label="Wednesday" checked><span>Wed</span></label><label class="chip"><input type="checkbox" aria-label="Thursday"><span>Thu</span></label><label class="chip"><input type="checkbox" aria-label="Friday" checked><span>Fri</span></label><label class="chip"><input type="checkbox" aria-label="Saturday"><span>Sat</span></label><label class="chip"><input type="checkbox" aria-label="Sunday"><span>Sun</span></label></div></fieldset>
         <fieldset class="med-field"><legend class="field-label">Time of day</legend><div class="choice-chips med-chips"><label class="chip"><input type="checkbox" checked><span>AM</span></label><label class="chip"><input type="checkbox" checked><span>PM</span></label></div></fieldset>
       </div>
       <div class="med-group"><h3 class="med-group-title" id="sg-med-am">AM</h3><div class="check-list" role="group" aria-labelledby="sg-med-am"><label class="check-row"><input type="checkbox" checked><span class="med-name"><span>Estradiol patch</span><span class="muted med-dose">50 mcg</span><span class="visually-hidden">, AM</span></span></label></div></div>
-      <p class="small muted" style="margin-top:var(--space-5)">Update banner (small, above every screen, when a new version is waiting):</p>
+      <p class="sg-mt5 small muted">Update banner (small, above every screen, when a new version is waiting):</p>
       <section class="banner banner-compact" aria-label="Update banner sample"><p class="banner-text">A new version of PlumAge is ready.</p><div class="banner-actions"><button class="btn btn-primary" type="button">Refresh</button><button class="btn btn-quiet" type="button">Not now</button></div></section>
       <p class="app-version">Version 1.0.0 · Released December 3, 2026</p>
-      <p class="small muted" style="margin-top:var(--space-5)">QR code (computers: the public address from <code>APP_URL</code>; always dark on a light plate so cameras read it, in both modes):</p>
+      <p class="sg-mt5 small muted">QR code (computers: the public address from <code>APP_URL</code>; always dark on a light plate so cameras read it, in both modes):</p>
       <figure class="install-qr"><div class="install-qr-code" id="sg-qr"></div><figcaption class="small muted">Point your phone's camera here to open PlumAge.</figcaption></figure>
-      <script type="module">
-        import { qrSvg } from './js/qr.js';
-        import { APP_URL } from './js/config.js';
-        document.getElementById('sg-qr').innerHTML = qrSvg(APP_URL, { label: 'QR code linking to PlumAge' });
-      </script>
-      <p class="small muted" style="margin-top:var(--space-5)">Help button (phones and tablets, top right of every screen):</p>
-      <div style="position:relative;height:48px"><a class="help-btn" href="#help" aria-label="Help" style="position:static;display:grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/></svg></a></div>
-      <p class="small muted" style="margin-top:var(--space-5)">Send feedback (Help, bottom of Settings, under Help in the rail): a link row with an "opens elsewhere" mark, then this note before the form opens:</p>
-      <div class="card" style="max-width:420px"><ul class="list">
+      <p class="sg-mt5 small muted">Help button (phones and tablets, top right of every screen):</p>
+      <div class="sg-rel48"><a class="sg-static-grid help-btn" href="#help" aria-label="Help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/></svg></a></div>
+      <p class="sg-mt5 small muted">Send feedback (Help, bottom of Settings, under Help in the rail): a link row with an "opens elsewhere" mark, then this note before the form opens:</p>
+      <div class="sg-w420 card"><ul class="list">
         <li><button class="link-row" type="button"><span>Send feedback</span><span class="link-row-arrow link-row-ext" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span></button></li>
       </ul></div>
-  <div class="dialog" role="group" style="display:block;position:static;max-width:420px;margin-top:var(--space-3)">
+  <div class="sg-dialog-sample dialog" role="group">
     <div>
       <h2 class="dialog-title" >Send feedback</h2>
       <p >This opens a Google Form. Nothing from your entries is sent. Please don't include personal health details.</p>
@@ -425,28 +404,11 @@
       </div>
     </div>
   </div>
-      <div class="welcome-dots" aria-hidden="true" style="margin-top:var(--space-5)"><span></span><span class="is-current"></span><span></span><span></span></div>
+      <div class="sg-mt5 welcome-dots" aria-hidden="true"><span></span><span class="is-current"></span><span></span><span></span></div>
     </div>
   </section>
 
 </main>
-<script type="module">
-  import { ratingBar } from './js/rating-bar.js';
-  document.querySelectorAll('[data-bar]').forEach((slot, i) => {
-    const v = slot.dataset.value ? Number(slot.dataset.value) : null;
-    slot.replaceWith(ratingBar({ id: `demo-${i}`, name: slot.dataset.name, value: v }));
-  });
-</script>
-<script>
-  document.querySelectorAll('.toggle-chip').forEach(function (b) { b.addEventListener('click', function () { var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.querySelector('.toggle-chip-icon').innerHTML = on ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'; }); });
-  // Preview-only theme switch; the app itself follows prefers-color-scheme.
-  document.querySelectorAll('[data-theme-set]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var t = b.getAttribute('data-theme-set');
-      if (t) document.documentElement.setAttribute('data-theme', t);
-      else document.documentElement.removeAttribute('data-theme');
-    });
-  });
-</script>
+<script type="module" src="js/styleguide.js"></script>
 </body>
 </html>

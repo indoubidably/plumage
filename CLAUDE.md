@@ -21,6 +21,14 @@ calendar and trend charts, for example to bring to a doctor.
   requests, no CDNs, no web fonts. The app must make zero network requests beyond its own files.
   (The one exception is a user-tapped link out, such as findahelpline.com on the support card and Help page, or the
   "Send feedback" Google Form. That's a navigation the person chooses, not a request the app makes.)
+- **Strict Content Security Policy** (a `<meta http-equiv>` first in the head of index.html, style.html and every test
+  page): `default-src 'none'`; scripts, styles, images, fonts, manifest, worker and `connect-src` from `'self'` only;
+  no frames, objects, `base-uri` or form posts. So: **no inline `<script>`, `<style>`, `style="…"` or `on…=` attributes**
+  (put code in a .js file, rules in a stylesheet), no `eval`, no `data:` images. Set styles from JS through the CSSOM
+  (`el.style.x = …`, `style.setProperty`, the `h()` helpers' `style` key, which uses `cssText`), never
+  `setAttribute('style', …)`; runtime stylesheets use a constructed `CSSStyleSheet` in `document.adoptedStyleSheets`
+  (the Doctor summary's print footer does). Links the person taps (the Google Form, findahelpline.com) are navigations
+  and still open. `frame-ancestors` can't be set from a meta tag, and GitHub Pages doesn't allow headers.
 - **Fully offline.** The service worker precaches the app shell. Every new file the app needs must be
   added to `SHELL` in `sw.js`, and **`VERSION` in `sw.js` must be bumped on every change to a
   cached file**, or installed copies keep serving the old one.
@@ -54,6 +62,7 @@ calendar and trend charts, for example to bring to a doctor.
 og-image.png            Link-preview image (1200×630, logo in the middle 50% on --bg); not cached, not loaded by the app
 index.html              App shell: welcome, four tab screens + Help, About, Notes and Doctor summary sub-pages, import dialogs (<section data-screen>), tab bar
 style.html              Living style guide: colours, type, buttons, chips, cards. Review looks here first.
+css/styleguide.css, js/styleguide.js  The style guide's own page styles and live samples (files, for the CSP)
 css/style.css           The only stylesheet: tokens, components, app shell, breakpoints
 js/app.js               Boot: first-run welcome, hash router (#today #calendar #trends #summary #notes #settings #help #about), SW registration
 js/db.js                IndexedDB data layer (the only code that touches storage)
@@ -92,6 +101,7 @@ tests/trends.html       Trends calculations: ranges, medians, default symptoms, 
 tests/backup.html       Backup/CSV/merge/validation/reminder rules, notes search, a real backup round trip (throwaway DB)
 tests/summary.html      Doctor summary model and PDF structure (pages, footer, xref, encoding)
 tests/config.html       Settings-list, migration, symptom library and support-card rule tests (same throwaway DB)
+                        Each test page's code is in tests/<name>.js beside it, styles in tests/tests.css (CSP)
 ```
 
 ## Rating scale (use this everywhere)

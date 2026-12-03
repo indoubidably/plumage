@@ -31,6 +31,8 @@ function h(tag, attrs = {}, ...children) {
     if (v == null || v === false) continue;
     if (k === 'class') el.className = v;
     else if (k === 'text') el.textContent = v;
+    // CSSOM, not setAttribute: the CSP (style-src 'self') blocks style attributes but allows el.style.
+    else if (k === 'style') el.style.cssText = v;
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else el.setAttribute(k, v === true ? '' : v);
   }
@@ -388,16 +390,22 @@ async function download() {
   }
 }
 
+let printSheet = null;
+
 function print() {
   const m = model();
   if (!m) return;
   // Footer on every printed page where the browser supports page margin boxes (Chrome, Edge, Firefox).
   const css = (s) => `"${s.replace(/["\\]/g, '\\$&')}"`;
-  let style = $('#sum-print-style');
-  if (!style) { style = h('style', { id: 'sum-print-style' }); document.head.append(style); }
-  style.textContent = `@page { size: letter; margin: 16mm 16mm 20mm;
+  // A constructed stylesheet, not a <style> element: the page's CSP (style-src 'self') blocks inline <style>,
+  // but stylesheets built through the CSSOM are allowed.
+  if (!printSheet) {
+    printSheet = new CSSStyleSheet();
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, printSheet];
+  }
+  printSheet.replaceSync(`@page { size: letter; margin: 16mm 16mm 20mm;
     @bottom-left { content: ${css(`${footerText(m)}  ·  ${DISCLAIMER}`)}; font: 7.5pt Helvetica, Arial, sans-serif; color: #5E4D56; }
-    @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 7.5pt Helvetica, Arial, sans-serif; color: #5E4D56; } }`;
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 7.5pt Helvetica, Arial, sans-serif; color: #5E4D56; } }`);
   document.documentElement.classList.add('printing-summary');
   window.print();
   setTimeout(() => document.documentElement.classList.remove('printing-summary'), 500);

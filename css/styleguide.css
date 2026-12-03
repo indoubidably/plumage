@@ -1,0 +1,53 @@
+/* PlumAge style guide (style.html) only: page helpers, not part of the app. */
+/* Page-only helpers for the style guide; not part of the app. */
+.sg { max-width: 56rem; margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-7); }
+.sg section { margin-bottom: var(--space-7); }
+.sg-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-6); }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr)); gap: var(--space-3); }
+.swatch { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+.swatch-chip { height: 72px; border-bottom: 1px solid var(--line); }
+.swatch-meta { padding: var(--space-3); font-size: var(--text-sm); line-height: 1.35; }
+.swatch-meta strong { display: block; font-size: var(--text-base); }
+.type-row { display: grid; gap: var(--space-1); padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
+.type-row:last-child { border-bottom: 0; }
+.type-row code { font-size: var(--text-sm); color: var(--ink-muted); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-bottom: var(--space-4); }
+.grid-2 { display: grid; gap: var(--space-4); }
+@media (min-width: 768px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+.note { font-size: var(--text-sm); color: var(--ink-muted); }
+
+/* Former inline style="…" attributes (the page has a strict CSP). !important keeps their old priority. */
+.sg-mt5 { margin-top:var(--space-5) !important; }
+.sg-w36 { max-width:36rem !important; }
+.sg-m0 { margin:0 !important; }
+.sg-w32 { max-width:32rem !important; }
+.sg-mt4 { margin-top:var(--space-4) !important; }
+.sg-m0-strong { margin:0 !important; font:600 var(--text-base)/1.35 var(--font-sans) !important; }
+.sg-mt3 { margin-top:var(--space-3) !important; }
+.sg-mi0 { margin-inline:0 !important; }
+.sg-static-flex { position:static !important; transform:none !important; display:inline-flex !important; margin-top:var(--space-4) !important; }
+.sg-static-inline { position:static !important; transform:none !important; display:inline-block !important; box-shadow:none !important; }
+.sg-static-grid { position:static !important; display:grid !important; }
+.sg-static-block5 { position:static !important; display:block !important; margin:var(--space-5) 0 !important; }
+.sg-static-block4 { position:static !important; display:block !important; margin:var(--space-4) 0 !important; }
+.sg-rel48 { position:relative !important; height:48px !important; }
+.sg-pb4 { padding-bottom:4px !important; }
+.sg-w420 { max-width:420px !important; }
+.sg-w26 { max-width:26rem !important; }
+.sg-w22 { max-width:22rem !important; }
+.sg-mt6 { margin-top:var(--space-6) !important; }
+.sg-mb4 { margin-bottom:var(--space-4) !important; }
+.sg-lg { font-size:var(--text-lg) !important; }
+.sg-dialog-sample { display:block !important; position:static !important; max-width:420px !important; margin-top:var(--space-3) !important; }
+.sg-bt0 { border-top:0 !important; }
+.sg-bg-surface { background:var(--surface) !important; }
+.sg-bg-plum { background:var(--plum) !important; }
+.sg-bg-line { background:var(--line) !important; }
+.sg-bg-ink-muted { background:var(--ink-muted) !important; }
+.sg-bg-ink { background:var(--ink) !important; }
+.sg-bg-heading { background:var(--heading) !important; }
+.sg-bg-feather-soft { background:var(--feather-soft) !important; }
+.sg-bg-feather { background:var(--feather) !important; }
+.sg-bg-coral-text { background:var(--coral-text) !important; }
+.sg-bg-coral { background:var(--coral) !important; }
+.sg-bg-bg { background:var(--bg) !important; }
