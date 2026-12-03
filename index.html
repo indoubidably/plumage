@@ -120,9 +120,11 @@
           <span class="eyebrow">Patterns</span>
           <h1 id="h-trends" tabindex="-1">Trends</h1>
         </header>
-        <div class="placeholder">
-          <p>Charts of how symptoms change over weeks and months, to bring to your doctor.</p>
-        </div>
+        <div class="trend-controls" id="trend-controls"></div>
+        <p class="trend-range-label muted" id="trend-range-label"></p>
+        <div class="trend-chart" id="trend-chart"></div>
+        <section class="trend-compare" id="trend-compare" aria-labelledby="cmp-title"></section>
+        <p class="visually-hidden" id="trend-live" role="status" aria-live="polite"></p>
       </section>
 
       <section class="screen" data-screen="settings" aria-labelledby="h-settings" hidden>

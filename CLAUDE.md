@@ -46,6 +46,7 @@ js/today-screen.js      Today: daily entry form for any date (#today or #today/Y
 js/rating-bar.js        The rating bar: the one control for editing any 1–6 rating (slider semantics)
 js/cycles.js            Cycle logic (pure): start detection, manual overrides, lengths, min/max/median
 js/calendar-screen.js   Calendar: cycle summary, cycle-history bars, month view (#calendar or #calendar/YYYY-MM)
+js/trends-screen.js     Trends: range picker, line chart / heatmap (hand-built SVG + table), comparison table
 sw.js                   Service worker (cache-first app shell)
 manifest.webmanifest    PWA manifest, name "PlumAge"
 icons/                  App icons generated from icon.png (any + maskable), favicon, apple-touch-icon
@@ -53,6 +54,7 @@ img/logo-800.png        Web-sized wordmark generated from logo.png
 logo.png, icon.png      Original brand artwork (sources; not loaded by the app)
 tests/db.html           Data-layer tests; open in a browser (uses a throwaway "plumage-test" DB)
 tests/cycles.html       Cycle logic tests (pure functions, no storage)
+tests/trends.html       Trends calculations: ranges, medians, default symptoms, change words, by-cycle availability
 tests/config.html       Settings-list, migration, symptom library and support-card rule tests (same throwaway DB)
 ```
 
@@ -187,6 +189,33 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
   already recorded are pre-filled and tagged "Already logged" (a changed one says "Was light"). Save writes only days
   whose value changed (only `bleeding`; other fields untouched), recalculates cycles at once and shows Undo for about
   8 seconds (it waits while focused). Undo restores each day exactly, deleting days that had no entry before.
+
+## Trends screen (`js/trends-screen.js`)
+
+- No chart library: hand-built SVG for lines, an HTML `<table role="grid">` for the heatmap, so it all works offline.
+- **Range:** 2 weeks (14 days), 1 month (30), 3 months (91), 6 months (182), Custom (From/To, max today, ≤ 366 days).
+  Every range ends on or before today. **View:** Lines or Heatmap.
+- **Lines:** up to 4 symptoms (`MAX_SERIES`), chosen with toggle chips (only symptoms rated in the range are offered).
+  Default: the 3 with the highest typical level (median). Each slot keeps its colour and dash style while others are
+  toggled: plum solid, coral dashed, teal dotted, amber dash-dot (`--series-1..4`; dark mode uses lighter tints
+  validated for colour-blind separation). Y axis 1–6 numbers with a text key of the six level names. Unrated days are
+  gaps. Dots on every day only when days are ≥ 24px apart (otherwise they hide the dashes); isolated days always get one.
+  Bleeding days (spotting or more) shaded `--trend-bleed`. Note days: coral dots along the top (real buttons, one tab
+  stop, arrows between them) whose tip shows date, note and tags. Tap a point: tip with the date and each shown
+  symptom's "N · Level". The plot is focusable; arrows read day by day into a live region. The legend under the chart
+  is also the text summary ("Hot flashes · typically 4, Moderate, highest 6, Extreme on Nov 12. Rated on 9 of 30 days.").
+- **Heatmap:** days across, all active symptoms (plus archived ones with data) down in Body/Feelings groups, a bleeding
+  row on top (marker size by flow). Cells use `--bar-1..6` with the number inside (`--heat-ink` on 1–3, cream on 4–6);
+  unrated cells are empty with a faint outline. Names are sticky; the table scrolls sideways and opens on the latest
+  days. The key (six levels, Not rated, four bleeding markers) is always directly above. Cells are 32px wide (above the
+  24px WCAG minimum; 44px-wide cells would make two weeks unreadable on a phone) and 44px tall; arrows move, Enter or
+  tap shows the day with an "Open this day" link.
+- **Compare:** a real table. Typical = median of rated days, shown as number + level name (a .5 median reads
+  "Mild to Moderate"). Change: "↑ Worse", "↓ Better", "→ Same" (higher is always more severe), "—" if one side is
+  unrated. By cycle (default when available): last completed cycle vs the current one ("Last cycle (N days)",
+  "This cycle (day N so far)"); needs 2+ cycle starts with the latest within 60 days, otherwise By time with
+  "Not enough recent cycles to compare. Showing by time instead." By time: the range vs the same length before it
+  ("Last month" / "This month", "Previous 2 weeks" / "Last 2 weeks", …), with the exact dates underneath.
 
 ## Doctor summary (not built yet)
 

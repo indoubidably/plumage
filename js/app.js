@@ -4,6 +4,7 @@ import { showSettings } from './settings-screen.js';
 import { crisisResources } from './support.js';
 import { showToday, leaveToday } from './today-screen.js';
 import { showCalendar } from './calendar-screen.js';
+import { showTrends } from './trends-screen.js';
 
 const SCREENS = ['today', 'calendar', 'trends', 'settings', 'help', 'about'];
 const DEFAULT_SCREEN = 'today';
@@ -25,6 +26,9 @@ const onEnter = {
   },
   calendar(from, param) {
     showCalendar(param).catch((err) => console.error('PlumAge: could not load the calendar', err));
+  },
+  trends() {
+    showTrends().catch((err) => console.error('PlumAge: could not load trends', err));
   },
   help() {
     const slot = $('#help-resources');
