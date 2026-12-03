@@ -38,7 +38,7 @@
     ok(body.length === 19 && body[0].name === 'Hot flashes' && body[0].id === 'hot-flashes', 'body defaults seeded with stable ids');
     ok(names(body).includes('Trouble falling or staying asleep') && !names(body).includes('Poor sleep') && names(body).includes('Brain fog'), 'new users: renamed sleep item, Brain fog separate');
     ok(names(body).slice(15).join() === 'Difficulty concentrating,Increased appetite,Food cravings,Sleeping more than usual', 'new users: 4 new body defaults at the end');
-    const NEW_FEELINGS = "Depression,Thoughts of self-harm,Feeling hopeless,Lost joy or interest (anhedonia),Don't know who I am,Depersonalization";
+    const NEW_FEELINGS = "Depression,Thoughts of self-harm,Feeling hopeless,Lost joy or interest (anhedonia),Loss of sense of self,Depersonalization";
     ok(names(await cfg.getList('feelings')).join() === 'Anxious,Low mood,Irritable,Mood swings,Overwhelmed,' + NEW_FEELINGS + ',Worthless or guilty,Sensitive to rejection,Conflicts with people,Out of control', 'feelings defaults (15, sentence case)');
     ok(JSON.stringify(await cfg.getSupportItemIds()) === '["thoughts-of-self-harm"]', 'new users: self-harm item flagged for support');
     ok((await cfg.getList('impacts')).length === 4, 'impacts defaults');
@@ -117,7 +117,7 @@
     ok(JSON.stringify(await cfg.getSupportItemIds()) === '["u-aaa2"]', 'migration: user\'s self-harm item flagged');
     const logged = await db.getEntry('2026-11-20');
     ok(logged.note === 'kept' && !('ratings' in logged), 'migration: old 0–10 ratings cleared (v4), other data kept');
-    ok((await db.getSetting('configVersion')) === 4, 'migration: version recorded');
+    ok((await db.getSetting('configVersion')) === 5, 'migration: version recorded');
     await cfg.renameItem('feelings', 'u-aaa1', 'Deep Depression');
     ok(names(await cfg.getList('feelings')).includes('Deep Depression'), 'migration runs only once (later renames stick)');
 
@@ -148,7 +148,7 @@
     ok(b3.find((i) => i.id === 'u-c1').name === 'Clumsy', 'v3: own "clumsy" adopted and sentence-cased, same id');
     ok(b3.filter((i) => i.name === 'Clumsy').length === 1, 'v3: no duplicate Clumsy');
     ok(names(b3).join() === 'Hot flashes,Clumsy,Lightheaded or floaty,Moving slowly,Ear pressure or tinnitus,Ocular migraine (aura),Trouble falling or staying asleep,Difficulty concentrating,Increased appetite,Food cravings,Sleeping more than usual', 'v3 then v4: missing defaults appended');
-    ok((await db.getSetting('configVersion')) === 4, 'v3: version recorded');
+    ok((await db.getSetting('configVersion')) === 5, 'v3: version recorded');
 
     // ---- v4: sleep rename, new defaults, ratings cleared for the 1–6 scale ----
     await db.clearAllData();
@@ -178,11 +178,44 @@
       && JSON.stringify(d2.bleedingDetails) === '{"clots":true}', 'v4: ratings, cramp pain and card state cleared; the rest kept');
     const d3 = await db.getEntry('2026-11-03');
     ok(d3.bleeding === 'medium' && !('bleedingDetails' in d3), 'v4: empty bleeding details removed');
-    ok((await db.getSetting('configVersion')) === 4, 'v4: version recorded');
+    ok((await db.getSetting('configVersion')) === 5, 'v4: version recorded');
     await db.saveEntry('2026-11-04', { ratings: { 'poor-sleep': 3 } });
     await cfg.ensureMigrated();
     await cfg.getList('body');
     ok((await db.getEntry('2026-11-04'))?.ratings['poor-sleep'] === 3, 'v4: runs once; new ratings are never cleared'); 
+
+    // ---- v5: "Don't know who I am" renamed "Loss of sense of self" (same id, data kept) ----
+    await db.clearAllData();
+    await db.setSetting('configVersion', 4);
+    await db.setSetting('list.feelings', [
+      { id: 'anxious', name: 'Anxious', archived: false },
+      { id: 'don-t-know-who-i-am', name: "Don't know who I am", archived: false },
+      { id: 'depersonalization', name: 'Depersonalization', archived: false },
+    ]);
+    await db.saveEntry('2026-11-10', { ratings: { 'don-t-know-who-i-am': 4, anxious: 2 }, note: 'kept' });
+    const f5 = await cfg.getList('feelings');
+    ok(f5[1].id === 'don-t-know-who-i-am' && f5[1].name === 'Loss of sense of self' && f5.length === 3, 'v5: renamed in place, same id and position, nothing added');
+    const e5 = await db.getEntry('2026-11-10');
+    ok(e5.ratings['don-t-know-who-i-am'] === 4 && e5.ratings.anxious === 2 && e5.note === 'kept', 'v5: logged ratings stay attached');
+    ok((await db.getSetting('configVersion')) === 5, 'v5: version recorded');
+    // archived, curly apostrophe: renamed, stays archived
+    await db.clearAllData();
+    await db.setSetting('configVersion', 4);
+    await db.setSetting('list.feelings', [{ id: 'u-x', name: 'Don\u2019t Know Who I Am', archived: true }]);
+    const f5b = (await cfg.getList('feelings'))[0];
+    ok(f5b.name === 'Loss of sense of self' && f5b.archived && f5b.id === 'u-x', 'v5: archived item renamed, stays archived');
+    // user's own wording, or the new name already taken: left alone
+    await db.clearAllData();
+    await db.setSetting('configVersion', 4);
+    await db.setSetting('list.feelings', [{ id: 'u-y', name: 'Not myself', archived: false }]);
+    ok(names(await cfg.getList('feelings')).join() === 'Not myself', 'v5: a reworded item is left alone, nothing added');
+    await db.clearAllData();
+    await db.setSetting('configVersion', 4);
+    await db.setSetting('list.feelings', [{ id: 'a', name: "Don't know who I am", archived: false }, { id: 'b', name: 'loss of sense of self', archived: false }]);
+    ok(names(await cfg.getList('feelings')).join() === "Don't know who I am,loss of sense of self", 'v5: no rename when the new name is already used');
+    // new users get the new default
+    await db.clearAllData();
+    ok((await cfg.getList('feelings')).some((i) => i.name === 'Loss of sense of self' && i.id === 'loss-of-sense-of-self') && !names(await cfg.getList('feelings')).includes("Don't know who I am"), 'new users: "Loss of sense of self" default');
 
     // ---- Symptom library ----
     await db.clearAllData();

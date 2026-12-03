@@ -32,7 +32,7 @@ export const LISTS = Object.freeze([
     hint: 'Emotions and moods you want to keep an eye on.',
     defaults: ['Anxious', 'Low mood', 'Irritable', 'Mood swings', 'Overwhelmed',
       'Depression', 'Thoughts of self-harm', 'Feeling hopeless', 'Lost joy or interest (anhedonia)',
-      "Don't know who I am", 'Depersonalization',
+      'Loss of sense of self', 'Depersonalization',
       'Worthless or guilty', 'Sensitive to rejection', 'Conflicts with people', 'Out of control'],
     supportItem: 'Thoughts of self-harm',
   },
@@ -166,6 +166,23 @@ const BODY_V4 = [
 const FEELINGS_V4 = ['Worthless or guilty', 'Sensitive to rejection', 'Conflicts with people', 'Out of control']
   .map((name) => ({ name, was: [] }));
 
+/**
+ * v5: plain renames of saved items (same id, so logged data stays attached). Only an item still using the old
+ * wording is renamed: one the user has reworded is left alone, nothing is added, and if the new name is
+ * already taken by another item, both stay as they are. Archived items are renamed too and stay archived.
+ */
+const FEELINGS_V5 = [{ from: "Don't know who I am", to: 'Loss of sense of self' }];
+function renameOnly(items, renames) {
+  const out = items.map((i) => ({ ...i }));
+  for (const { from, to } of renames) {
+    const clash = out.some((i) => same(i.name, to));
+    if (clash) continue;
+    for (const i of out) if (matchKey(i.name) === matchKey(from)) i.name = to;
+  }
+  return out;
+}
+export const renameFeelingsV5 = (items) => renameOnly(items, FEELINGS_V5);
+
 export const mergeFeelingsV2 = (items) => mergeDefaults(items, FEELINGS_V2);
 export const mergeBodyV3 = (items) => mergeDefaults(items, BODY_V3);
 export const mergeBodyV4 = (items) => mergeDefaults(items, BODY_V4);
@@ -223,6 +240,7 @@ const MIGRATIONS = [
     await listStep('feelings', mergeFeelingsV4)();
     await clearOldRatings();
   } },
+  { version: 5, run: listStep('feelings', renameFeelingsV5) },
 ];
 const CONFIG_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
 

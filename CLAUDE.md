@@ -108,7 +108,8 @@ Database `plumage`, version 1:
   - `bleedingFields`: `{ clots, flooding, crampPain }`, which optional bleeding questions are on (all off by default).
   - `configVersion`: which one-time updates have run (2: new feelings; 3: five new body symptoms; 4: "Poor sleep" renamed
     "Trouble falling or staying asleep" (same id), four new body and four new feelings defaults, and all old 0–10
-    ratings, cramp pain and support-card states cleared for the 1–6 scale). To change saved data for existing users, add an entry to
+    ratings, cramp pain and support-card states cleared for the 1–6 scale; 5: "Don't know who I am" renamed "Loss of sense of self"
+    (same id; only if still the old wording)). To change saved data for existing users, add an entry to
     `MIGRATIONS` in `js/config.js`; each step's version is saved as it finishes. Read entries only after `ensureMigrated()`
     (Today does). **Rename in place (keep the id) rather than adding a new item**, so logged data stays attached.
 
