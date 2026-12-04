@@ -26,7 +26,7 @@ export const APP_URL = 'https://indoubidably.github.io/plumage/';
  * This release: shown at the bottom of Settings ("Version 1.0.0 · Released December 3, 2026").
  * Bump `version` and set `date` (YYYY-MM-DD) with every release, together with VERSION in sw.js.
  */
-export const RELEASE = Object.freeze({ version: '1.3.0', date: '2026-12-03' });
+export const RELEASE = Object.freeze({ version: '1.3.1', date: '2026-12-03' });
 
 export const LISTS = Object.freeze([
   {

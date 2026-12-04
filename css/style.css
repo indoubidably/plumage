@@ -1989,6 +1989,10 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
 
 /* Version and release date at the foot of Settings. */
 .app-version { margin: var(--space-6) 0 0; text-align: center; color: var(--ink-muted); font-size: var(--text-sm); }
+/* "Check for updates" under the version line: centred, with a polite status and (when ready) Refresh. */
+.update-check { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); margin-top: var(--space-2); }
+.update-check-status { margin: 0; color: var(--ink-muted); text-align: center; }
+.update-check-status:empty { display: none; }
 
 /* ---------- Help on every screen ---------- */
 /* Phones and tablets: a ? button at the top right of each screen (after the heading in reading order). */

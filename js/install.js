@@ -135,7 +135,7 @@ export function shareCard() {
   let timer = 0;
   return h('div', { class: 'share-box' },
     // Break opportunities after each "/", so a narrow screen wraps "…github.io/" + "plumage/", not a lone "/".
-    h('p', { class: 'install-url' }, h('a', { href: url }, url.split(/(?<=\/)/).flatMap((part, i) => (i ? [document.createElement('wbr'), part] : [part])))),
+    h('p', { class: 'install-url' }, h('a', { href: url }, url.split('/').map((part, i, all) => (i < all.length - 1 ? `${part}/` : part)).filter(Boolean).flatMap((part, i) => (i ? [document.createElement('wbr'), part] : [part])))),
     h('div', { class: 'share-copy' },
       h('button', {
         class: 'btn btn-secondary', type: 'button',

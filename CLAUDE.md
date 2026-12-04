@@ -36,7 +36,13 @@ calendar and trend charts, for example to bring to a doctor.
   shows a small banner above every screen, "A new version of PlumAge is ready.", with **Refresh** (saves anything
   pending via `flushSaves()`, posts `SKIP_WAITING`, reloads once the new version takes over) and **Not now** (hidden
   for the rest of the visit, sessionStorage). Untouched, the new version starts the next time PlumAge is fully closed.
-  The first install shows no banner. App re-checks for updates when it comes back into view. Never lose typed text to
+  The first install shows no banner. **PlumAge asks for update checks itself** (`reg.update()`): on every start,
+  whenever it comes back into view (visibilitychange, pageshow, focus) or online, and every 30 minutes while open,
+  at most once a minute (`UPDATE_CHECK_GAP`), and offers an already-waiting version each time. iPhones only check on
+  their own about once a day and may not tell the page, so never rely on the browser's own checks (that left an
+  iPhone stuck on 1.2.2). Settings has **Check for updates** under the version line: "Checking…", "You're up to
+  date.", "Downloading the new version…", or "A new version is ready." with its own Refresh (even after "Not now");
+  "Couldn't check. Are you online?" offline. Avoid JS newer than iOS 15.4 (e.g. regex lookbehind `(?<=…)`). Never lose typed text to
   an update reload: save as you go, and flush before reloading.
 - **Releases:** `RELEASE` in `js/config.js` (`{ version, date }`) is the one place the app version lives; Settings
   shows it at the bottom ("Version 1.0.0 · Released December 3, 2026"). **Bump it with every release** (semver:

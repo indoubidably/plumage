@@ -146,8 +146,44 @@ async function maybeShowWelcome() {
 
 /* ---------- Service worker ---------- */
 
+const UPDATE_CHECK_GAP = 60 * 1000;
+
+/**
+ * Settings › "Check for updates" (under the version line). Says "You're up to date.", "Downloading the new
+ * version…" or "A new version is ready." with its own Refresh (shown even after "Not now" on the banner).
+ */
+function wireUpdateCheck({ check, apply, onReady }) {
+  const btn = $('#check-updates');
+  const status = $('#update-check-status');
+  const refresh = $('#update-check-refresh');
+  if (!btn) return;
+  let asked = false;
+  const ready = () => {
+    if (!asked) return;
+    status.textContent = 'A new version is ready.';
+    refresh.hidden = false;
+  };
+  onReady.add(ready);
+  refresh.addEventListener('click', () => { refresh.disabled = true; refresh.textContent = 'Refreshing…'; apply(); });
+  btn.addEventListener('click', async () => {
+    asked = true;
+    btn.disabled = true;
+    refresh.hidden = true;
+    status.textContent = 'Checking…';
+    const result = await check();
+    btn.disabled = false;
+    if (result === 'ready') ready();
+    else status.textContent = {
+      current: "You're up to date.",
+      downloading: 'Downloading the new version…',
+      offline: "Couldn't check. Are you online?",
+      unavailable: "Updates can't be checked in this browser.",
+    }[result];
+  });
+}
+
 function registerServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
+  if (!('serviceWorker' in navigator)) { $('#update-check').hidden = true; return; }
 
   // A new version installs in the background and waits (sw.js). We offer it with the update banner;
   // "Refresh" saves anything pending, asks it to take over, and the page reloads once it has.
@@ -171,21 +207,49 @@ function registerServiceWorker() {
     worker.postMessage({ type: 'SKIP_WAITING' });
     setTimeout(reload, 5000); // in case the takeover is never reported
   };
-  const offer = (worker) => {
-    if (worker && navigator.serviceWorker.controller) showUpdateBanner(() => applyUpdate(worker));
+  // iPhones only look for a new version on their own about once a day, and may not tell the page when one
+  // has arrived. So PlumAge asks itself: on every start, whenever it comes back into view or online, and every
+  // half hour while open (at most once a minute), and offers whatever is already waiting each time.
+  let reg = null;
+  let lastCheck = 0;
+  const watched = new WeakSet();
+  const onReady = new Set(); // Settings' "Check for updates" listens here
+  const offer = () => {
+    const worker = reg?.waiting;
+    if (!worker || !navigator.serviceWorker.controller) return;
+    showUpdateBanner(() => applyUpdate(worker));
+    onReady.forEach((fn) => fn());
   };
+  const watchInstalling = () => {
+    const worker = reg?.installing;
+    if (!worker || watched.has(worker)) return;
+    watched.add(worker);
+    worker.addEventListener('statechange', () => { if (worker.state === 'installed') offer(); });
+  };
+  /** 'current' | 'downloading' | 'ready' | 'offline' | 'unavailable' */
+  const checkForUpdate = async ({ force = false } = {}) => {
+    if (!reg) return 'unavailable';
+    if (force || Date.now() - lastCheck >= UPDATE_CHECK_GAP) {
+      lastCheck = Date.now();
+      try { await reg.update(); } catch { offer(); return 'offline'; }
+    }
+    watchInstalling();
+    offer();
+    return reg.waiting ? 'ready' : reg.installing ? 'downloading' : 'current';
+  };
+  wireUpdateCheck({ check: () => checkForUpdate({ force: true }), apply: () => reg?.waiting && applyUpdate(reg.waiting), onReady });
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').then((reg) => {
-      offer(reg.waiting);
-      reg.addEventListener('updatefound', () => {
-        const worker = reg.installing;
-        worker?.addEventListener('statechange', () => { if (worker.state === 'installed') offer(worker); });
-      });
-      // An installed app can stay open for days: check again whenever it comes back into view.
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') reg.update().catch(() => {});
-      });
+    navigator.serviceWorker.register('sw.js').then((registration) => {
+      reg = registration;
+      reg.addEventListener('updatefound', watchInstalling);
+      checkForUpdate({ force: true });
+      const again = () => { if (document.visibilityState === 'visible') checkForUpdate(); };
+      document.addEventListener('visibilitychange', again);
+      window.addEventListener('pageshow', again);
+      window.addEventListener('focus', again);
+      window.addEventListener('online', again);
+      setInterval(again, 30 * 60 * 1000);
     }).catch((err) => {
       console.warn('PlumAge: offline support unavailable', err);
     });
