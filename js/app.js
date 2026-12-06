@@ -18,7 +18,8 @@ import { SCALE } from './entry.js';
 // Before anything else: the browser may offer installing at any moment.
 captureInstallPrompt();
 
-const SCREENS = ['today', 'calendar', 'trends', 'summary', 'notes', 'settings', 'help', 'about'];
+const SCREENS = ['today', 'calendar', 'trends', 'summary', 'notes', 'settings', 'help', 'about',
+  'symptoms', 'medications', 'tags', 'bleeding', 'your-data', 'settings-info'];
 const DEFAULT_SCREEN = 'today';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -80,15 +81,32 @@ const onEnter = {
     }
   },
   about(from) {
-    // Back goes to wherever the person came from: Help or (by default) Settings.
-    const back = from === 'help' ? 'help' : 'settings';
+    // Back goes to wherever the person came from: Help, Help-and-about, or (by default) Settings.
+    const back = from === 'help' ? 'help' : from === 'settings-info' ? 'settings-info' : 'settings';
+    const backLabels = { help: 'Help', 'settings-info': 'Help and about', settings: 'Settings' };
     $('#about-back').setAttribute('href', `#${back}`);
-    $('#about-back-label').textContent = capitalize(back);
+    $('#about-back-label').textContent = backLabels[back] || capitalize(back);
   },
-  settings(from, param) {
+  settings() {
+    showSettings().catch((err) => console.error('PlumAge: could not load settings', err));
+  },
+  symptoms() {
+    showSettings().catch((err) => console.error('PlumAge: could not load symptoms', err));
+  },
+  medications() {
+    showSettings().catch((err) => console.error('PlumAge: could not load medications', err));
+  },
+  tags() {
+    showSettings().catch((err) => console.error('PlumAge: could not load tags', err));
+  },
+  bleeding() {
+    showSettings().catch((err) => console.error('PlumAge: could not load bleeding options', err));
+  },
+  'your-data'(from, param) {
     showSettings().catch((err) => console.error('PlumAge: could not load settings', err));
     showDataCard(param).catch((err) => console.error('PlumAge: could not load your data', err));
   },
+  'settings-info'() {},
 };
 
 let previousRoute = null;

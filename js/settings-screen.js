@@ -1,13 +1,14 @@
 /* PlumAge — Settings screen: editable lists (medications grouped by schedule), symptom library, tags and
  * bleeding-field switches. Reordering (drag, keyboard, Edit-menu moves) stays within an item's group. */
 import {
-  LISTS, LIBRARY, BLEEDING_FIELDS, MAX_NAME_LENGTH, ConfigError,
+  LISTS, LIBRARY, BLEEDING_FIELDS, MAX_NAME_LENGTH, ConfigError, RELEASE,
   getList, addItem, renameItem, moveItemTo, archiveItem, restoreItem,
   getLibraryOn, setLibraryItem,
   getBleedingFields, setBleedingField, cleanName, updateMed,
 } from './config.js';
 import { SCHEDULES, WEEK, TIMES, MAX_DOSE_LENGTH, DEFAULT_SCHEDULE, scheduleOf, itemSummary, scheduleLong } from './meds.js';
 import { dataChanged } from './data-screen.js';
+import { lastBackup } from './backup.js';
 
 /* ---------- Tiny DOM helper ---------- */
 function h(tag, attrs = {}, ...children) {
@@ -680,27 +681,55 @@ class BleedingCard {
 
 /* ---------- Screen ---------- */
 let cards = null;
+let listCards = [];
+
+const fmtNavDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+
+async function refreshSettingsNav() {
+  if (!cards) return;
+  const setHint = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+
+  const symCount = ['body', 'feelings', 'impacts']
+    .reduce((n, k) => n + (listCards.find((c) => c.def.key === k)?.active.length || 0), 0);
+  setHint('nav-symptoms-hint', symCount ? `${symCount} active` : '—');
+
+  const medsCount = listCards.find((c) => c.def.key === 'meds')?.active.length || 0;
+  setHint('nav-medications-hint', medsCount ? `${medsCount} active` : 'None added');
+
+  const tagsCount = listCards.find((c) => c.def.key === 'tags')?.active.length || 0;
+  setHint('nav-tags-hint', tagsCount ? `${tagsCount} active` : 'None added');
+
+  const fields = await getBleedingFields();
+  const bleedingOn = Object.values(fields).filter(Boolean).length;
+  setHint('nav-bleeding-hint', bleedingOn === 1 ? '1 question on' : bleedingOn > 1 ? `${bleedingOn} questions on` : 'No extras');
+
+  const at = await lastBackup();
+  setHint('nav-your-data-hint', at ? `Last backup ${fmtNavDate(at)}` : 'Never backed up');
+
+  setHint('nav-settings-info-hint', `Version ${RELEASE.version}`);
+}
 
 /** Builds the Settings cards on first visit, then refreshes their data on every visit. */
 export async function showSettings() {
   if (!cards) {
     let library = null;
-    let listCards = [];
     const libraryLists = new Set(LIBRARY.map((g) => g.list));
-    // Keep the library and its target lists in step when either changes.
-    const onListChange = (key) => { if (libraryLists.has(key)) library.load(); dataChanged(); };
-    const onLibraryChange = (key) => { listCards.find((c) => c.def.key === key)?.load(); dataChanged(); };
+    const onListChange = (key) => { if (libraryLists.has(key)) library.load(); dataChanged(); refreshSettingsNav(); };
+    const onLibraryChange = (key) => { listCards.find((c) => c.def.key === key)?.load(); dataChanged(); refreshSettingsNav(); };
 
     listCards = LISTS.map((def) => new (def.key === 'meds' ? MedsCard : ListCard)(def, onListChange));
     library = new LibraryCard(onLibraryChange);
     const bleeding = new BleedingCard();
-    document.getElementById('settings-lists')
-      .append(...listCards.filter((c) => c.def.key !== 'tags').map((c) => c.el));
-    document.getElementById('settings-library').append(library.el);
-    document.getElementById('settings-tags')
+    document.getElementById('symptoms-lists')
+      .append(...listCards.filter((c) => c.def.key !== 'tags' && c.def.key !== 'meds').map((c) => c.el));
+    document.getElementById('symptoms-library').append(library.el);
+    document.getElementById('medications-list')
+      .append(listCards.find((c) => c.def.key === 'meds').el);
+    document.getElementById('tags-list')
       .append(listCards.find((c) => c.def.key === 'tags').el);
-    document.getElementById('settings-bleeding').append(bleeding.el);
+    document.getElementById('bleeding-switches').append(bleeding.el);
     cards = [...listCards, library, bleeding];
   }
   await Promise.all(cards.map((c) => c.load()));
+  await refreshSettingsNav();
 }

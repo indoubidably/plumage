@@ -45,7 +45,7 @@ function backupBanner(onDismiss) {
   const banner = h('section', { class: 'banner', id: 'backup-banner', 'aria-labelledby': 'backup-banner-text' },
     h('p', { class: 'banner-text', id: 'backup-banner-text', text: BACKUP_MESSAGE }),
     h('div', { class: 'banner-actions' },
-      h('a', { class: 'btn btn-primary', href: '#settings/backup', text: 'Back up now' }),
+      h('a', { class: 'btn btn-primary', href: '#your-data/backup', text: 'Back up now' }),
       h('button', {
         class: 'btn btn-quiet', type: 'button', 'aria-describedby': 'backup-banner-text',
         onclick: async () => {

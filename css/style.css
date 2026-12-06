@@ -862,6 +862,8 @@ hr, .rule {
 button.link-row { padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 .link-row-ext { display: inline-flex; }
 .link-row-arrow { color: var(--heading); font-size: var(--text-h3); line-height: 1; }
+.link-row-label { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.link-row-hint { font-size: var(--text-sm); }
 .back-link {
   display: inline-flex;
   align-items: center;

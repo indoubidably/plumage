@@ -310,79 +310,140 @@
           <span class="eyebrow">Your notebook</span>
           <h1 id="h-settings" tabindex="-1">Settings</h1>
         </header>
-        <div class="settings-group">
-          <span class="eyebrow">What you track</span>
+        <div class="card">
+          <ul class="list">
+            <li>
+              <a class="link-row" href="#symptoms">
+                <span class="link-row-label"><span>Symptoms and feelings</span><span class="link-row-hint muted" id="nav-symptoms-hint">—</span></span>
+                <span class="link-row-arrow" aria-hidden="true">›</span>
+              </a>
+            </li>
+            <li>
+              <a class="link-row" href="#medications">
+                <span class="link-row-label"><span>Medications</span><span class="link-row-hint muted" id="nav-medications-hint">—</span></span>
+                <span class="link-row-arrow" aria-hidden="true">›</span>
+              </a>
+            </li>
+            <li>
+              <a class="link-row" href="#tags">
+                <span class="link-row-label"><span>Tags</span><span class="link-row-hint muted" id="nav-tags-hint">—</span></span>
+                <span class="link-row-arrow" aria-hidden="true">›</span>
+              </a>
+            </li>
+            <li>
+              <a class="link-row" href="#bleeding">
+                <span class="link-row-label"><span>Bleeding options</span><span class="link-row-hint muted" id="nav-bleeding-hint">—</span></span>
+                <span class="link-row-arrow" aria-hidden="true">›</span>
+              </a>
+            </li>
+            <li>
+              <a class="link-row" href="#your-data">
+                <span class="link-row-label"><span>Your data</span><span class="link-row-hint muted" id="nav-your-data-hint">—</span></span>
+                <span class="link-row-arrow" aria-hidden="true">›</span>
+              </a>
+            </li>
+            <li>
+              <a class="link-row" href="#settings-info">
+                <span class="link-row-label"><span>Help and about</span><span class="link-row-hint muted" id="nav-settings-info-hint">—</span></span>
+                <span class="link-row-arrow" aria-hidden="true">›</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Settings sub-screens -->
+
+      <section class="screen" data-screen="symptoms" data-parent="settings" data-title="Symptoms and feelings" aria-labelledby="h-symptoms" hidden>
+        <header class="screen-header">
+          <a class="back-link" href="#settings"><span aria-hidden="true">‹</span> Settings</a>
+          <h1 id="h-symptoms" tabindex="-1">Symptoms and feelings</h1>
           <p class="muted">Change these lists any time. Archiving takes an item out of your daily check-in but keeps everything you've already recorded.</p>
-          <div id="settings-lists"></div>
-        </div>
+        </header>
+        <div id="symptoms-lists"></div>
+        <div id="symptoms-library"></div>
+      </section>
 
-        <div class="settings-group">
-          <span class="eyebrow">More symptoms</span>
-          <div id="settings-library"></div>
-        </div>
+      <section class="screen" data-screen="medications" data-parent="settings" data-title="Medications" aria-labelledby="h-medications" hidden>
+        <header class="screen-header">
+          <a class="back-link" href="#settings"><span aria-hidden="true">‹</span> Settings</a>
+          <h1 id="h-medications" tabindex="-1">Medications</h1>
+        </header>
+        <div id="medications-list"></div>
+      </section>
 
-        <div class="settings-group">
-          <span class="eyebrow">Day labels</span>
-          <div id="settings-tags"></div>
-        </div>
+      <section class="screen" data-screen="tags" data-parent="settings" data-title="Tags" aria-labelledby="h-tags" hidden>
+        <header class="screen-header">
+          <a class="back-link" href="#settings"><span aria-hidden="true">‹</span> Settings</a>
+          <h1 id="h-tags" tabindex="-1">Tags</h1>
+        </header>
+        <div id="tags-list"></div>
+      </section>
 
-        <div class="settings-group">
-          <span class="eyebrow">Bleeding</span>
-          <div id="settings-bleeding"></div>
-        </div>
+      <section class="screen" data-screen="bleeding" data-parent="settings" data-title="Bleeding options" aria-labelledby="h-bleeding" hidden>
+        <header class="screen-header">
+          <a class="back-link" href="#settings"><span aria-hidden="true">‹</span> Settings</a>
+          <h1 id="h-bleeding" tabindex="-1">Bleeding options</h1>
+        </header>
+        <div id="bleeding-switches"></div>
+      </section>
 
-        <div class="settings-group">
-          <span class="eyebrow">Privacy</span>
-          <section class="card data-card" aria-labelledby="data-title">
-            <h2 class="card-title" id="data-title">Your data</h2>
-            <ul class="list">
-              <li><span>Days recorded</span><span class="muted" id="stat-entries">—</span></li>
-              <li><span>Stored</span><span class="muted">On this device only</span></li>
-              <li><span>Protected from clean-up</span><span class="muted" id="stat-persist">—</span></li>
-              <li><span>Works offline</span><span class="muted" id="stat-offline">—</span></li>
-              <li><span>Last backup</span><span class="muted" id="stat-backup">—</span></li>
-            </ul>
-            <p class="small muted data-help" id="persist-help" tabindex="-1"></p>
-            <button class="btn btn-secondary" id="persist-ask" type="button" hidden>Turn on protection</button>
-          </section>
+      <section class="screen" data-screen="your-data" data-parent="settings" data-title="Your data" aria-labelledby="h-your-data" hidden>
+        <header class="screen-header">
+          <a class="back-link" href="#settings"><span aria-hidden="true">‹</span> Settings</a>
+          <h1 id="h-your-data" tabindex="-1">Your data</h1>
+        </header>
+        <section class="card data-card" aria-labelledby="data-title">
+          <h2 class="card-title" id="data-title">Your data</h2>
+          <ul class="list">
+            <li><span>Days recorded</span><span class="muted" id="stat-entries">—</span></li>
+            <li><span>Stored</span><span class="muted">On this device only</span></li>
+            <li><span>Protected from clean-up</span><span class="muted" id="stat-persist">—</span></li>
+            <li><span>Works offline</span><span class="muted" id="stat-offline">—</span></li>
+            <li><span>Last backup</span><span class="muted" id="stat-backup">—</span></li>
+          </ul>
+          <p class="small muted data-help" id="persist-help" tabindex="-1"></p>
+          <button class="btn btn-secondary" id="persist-ask" type="button" hidden>Turn on protection</button>
+        </section>
 
-          <section class="card data-card" aria-labelledby="export-title">
-            <h2 class="card-title" id="export-title">Export</h2>
-            <p class="muted">Your data lives only on this device. Save a copy somewhere safe<span id="export-share-note">, such as Files, iCloud Drive or an email to yourself</span>.</p>
-            <div class="data-actions">
-              <div class="data-action">
-                <button class="btn btn-primary" id="export-backup" type="button" aria-describedby="export-backup-hint">Backup file (for restoring)</button>
-                <p class="small muted" id="export-backup-hint">Everything, in one file PlumAge can restore from: every day, your lists (archived items too) and settings.</p>
-              </div>
-              <div class="data-action">
-                <button class="btn btn-secondary" id="export-csv" type="button" aria-describedby="export-csv-hint">Spreadsheet (for viewing)</button>
-                <p class="small muted" id="export-csv-hint">One row per day, one column per symptom (1–6; blank means not rated). Opens in Numbers, Excel or Google Sheets. Can't be restored from.</p>
-              </div>
+        <section class="card data-card" aria-labelledby="export-title">
+          <h2 class="card-title" id="export-title">Export</h2>
+          <p class="muted">Your data lives only on this device. Save a copy somewhere safe<span id="export-share-note">, such as Files, iCloud Drive or an email to yourself</span>.</p>
+          <div class="data-actions">
+            <div class="data-action">
+              <button class="btn btn-primary" id="export-backup" type="button" aria-describedby="export-backup-hint">Backup file (for restoring)</button>
+              <p class="small muted" id="export-backup-hint">Everything, in one file PlumAge can restore from: every day, your lists (archived items too) and settings.</p>
             </div>
-            <p class="small data-status" id="export-status" role="status"></p>
-          </section>
-
-          <section class="card data-card" aria-labelledby="import-title">
-            <h2 class="card-title" id="import-title">Import</h2>
-            <p class="muted">Restore from a PlumAge backup file, for example on a new phone. You'll see what's in it before anything changes.</p>
-            <label class="btn btn-secondary file-btn" for="import-file">Choose a backup file</label>
-            <input class="visually-hidden" id="import-file" type="file" accept=".json,application/json">
-            <p class="small data-status" id="import-status" role="status"></p>
-          </section>
-        </div>
-
-        <div class="settings-group">
-          <span class="eyebrow">Help</span>
-          <div class="card">
-            <ul class="list">
-              <li><a class="link-row" href="#help"><span>Help and support</span><span class="link-row-arrow" aria-hidden="true">›</span></a></li>
-              <li><a class="link-row" href="#about"><span>Why PlumAge</span><span class="link-row-arrow" aria-hidden="true">›</span></a></li>
-              <li><a class="link-row" href="#help/share"><span>Share PlumAge</span><span class="link-row-arrow" aria-hidden="true">›</span></a></li>
-              <li><button class="link-row" type="button" data-feedback><span>Send feedback</span><span class="link-row-arrow link-row-ext" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span></button></li>
-            </ul>
+            <div class="data-action">
+              <button class="btn btn-secondary" id="export-csv" type="button" aria-describedby="export-csv-hint">Spreadsheet (for viewing)</button>
+              <p class="small muted" id="export-csv-hint">One row per day, one column per symptom (1–6; blank means not rated). Opens in Numbers, Excel or Google Sheets. Can't be restored from.</p>
+            </div>
           </div>
-        </div>
+          <p class="small data-status" id="export-status" role="status"></p>
+        </section>
 
+        <section class="card data-card" aria-labelledby="import-title">
+          <h2 class="card-title" id="import-title">Import</h2>
+          <p class="muted">Restore from a PlumAge backup file, for example on a new phone. You'll see what's in it before anything changes.</p>
+          <label class="btn btn-secondary file-btn" for="import-file">Choose a backup file</label>
+          <input class="visually-hidden" id="import-file" type="file" accept=".json,application/json">
+          <p class="small data-status" id="import-status" role="status"></p>
+        </section>
+      </section>
+
+      <section class="screen" data-screen="settings-info" data-parent="settings" data-title="Help and about" aria-labelledby="h-settings-info" hidden>
+        <header class="screen-header">
+          <a class="back-link" href="#settings"><span aria-hidden="true">‹</span> Settings</a>
+          <h1 id="h-settings-info" tabindex="-1">Help and about</h1>
+        </header>
+        <div class="card">
+          <ul class="list">
+            <li><a class="link-row" href="#help"><span>Help and support</span><span class="link-row-arrow" aria-hidden="true">›</span></a></li>
+            <li><a class="link-row" href="#about"><span>Why PlumAge</span><span class="link-row-arrow" aria-hidden="true">›</span></a></li>
+            <li><a class="link-row" href="#help/share"><span>Share PlumAge</span><span class="link-row-arrow" aria-hidden="true">›</span></a></li>
+            <li><button class="link-row" type="button" data-feedback><span>Send feedback</span><span class="link-row-arrow link-row-ext" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span></button></li>
+          </ul>
+        </div>
         <p class="app-version" id="app-version"></p>
         <div class="update-check" id="update-check">
           <button class="btn btn-quiet" id="check-updates" type="button">Check for updates</button>
