@@ -88,6 +88,19 @@
     </form>
   </dialog>
 
+  <!-- Support PlumAge: Ko-fi tip link (js/support-link.js). -->
+  <dialog class="dialog" id="support-dialog" aria-labelledby="support-dialog-title">
+    <form method="dialog">
+      <h2 class="dialog-title" id="support-dialog-title">Support PlumAge?</h2>
+      <p>PlumAge is a one-person project. If it's been useful to you, a tip genuinely helps me keep working on it. No pressure at all. Everything works whether or not you ever leave one.</p>
+      <p class="small muted">Continuing opens Ko-fi, a separate site. Nothing from your entries is shared.</p>
+      <div class="dialog-actions">
+        <button class="btn btn-secondary" value="cancel" autofocus>Maybe later</button>
+        <a class="btn btn-primary" id="support-continue" href="" target="_blank" rel="noopener noreferrer">Continue to Ko-fi<span class="visually-hidden"> (opens in a new tab)</span></a>
+      </div>
+    </form>
+  </dialog>
+
   <div class="app" id="app">
     <nav class="tabbar" aria-label="Main">
       <div class="rail-logo"><img src="img/logo-800.png" alt="PlumAge" width="800" height="400"></div>
@@ -115,6 +128,10 @@
         <button class="tab tab-feedback" type="button" data-feedback>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 9h7"/><path d="M8.5 12h4.5"/></svg>
           <span>Send feedback</span>
+        </button>
+        <button class="tab tab-support" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>
+          <span>Support PlumAge</span>
         </button>
       </div>
     </nav>

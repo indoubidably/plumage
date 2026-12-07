@@ -1601,7 +1601,7 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
 .report-foot p { margin: 0; }
 
 @media print {
-  .tabbar, .splash, .app-banners, .help-btn, .save-toast, .undo-toast, .sum-setup, .sum-header, .sum-actions, .sum-filename, .sum-charset,
+  .tabbar, .splash, .app-banners, .help-btn, .support-link-btn, .save-toast, .undo-toast, .sum-setup, .sum-header, .sum-actions, .sum-filename, .sum-charset,
   .sum-status, #sum-preview-title, .sum-confirm, [data-screen]:not([data-screen="summary"]) { display: none !important; }
   html, body, .app { background: #FFFFFF !important; padding: 0 !important; margin: 0 !important; }
   .screen { max-width: none !important; padding: 0 !important; }
@@ -2011,11 +2011,29 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
 }
 .help-btn svg { width: 26px; height: 26px; }
 .help-btn:hover { background: var(--feather-soft); }
-.screen > .screen-header { padding-right: calc(var(--tap) - 4px); }
-/* Wide screens: Help sits at the foot of the side rail, below a hairline, apart from the main tabs. */
+/* Support PlumAge button: same shape as the help button, to its left. */
+.support-link-btn {
+  position: absolute;
+  top: calc(var(--screen-top) - 8px);
+  right: calc(var(--gutter) - 10px + var(--tap));
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  color: var(--heading);
+}
+.support-link-btn svg { width: 26px; height: 26px; }
+.support-link-btn:hover { background: var(--feather-soft); }
+.screen > .screen-header { padding-right: calc(2 * var(--tap) - 4px); }
+/* Wide screens: Help and Support sit at the foot of the side rail, below a hairline, apart from the main tabs. */
 .rail-foot { display: none; }
 @media (min-width: 1024px) {
   .help-btn { display: none; }
+  .support-link-btn { display: none; }
   .screen > .screen-header { padding-right: 0; }
   .rail-foot {
     display: block;
@@ -2024,7 +2042,7 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
     border-top: 1px solid var(--line);
   }
   .rail-foot .tab { width: 100%; }
-  /* Send feedback sits under Help: a <button> styled like the rail's links. */
+  /* Send feedback and Support PlumAge sit under Help: buttons styled like the rail's links. */
   .rail-foot button.tab { border: 0; background: none; font-family: inherit; cursor: pointer; text-align: left; }
   .rail-foot button.tab:hover { background: var(--feather-soft); }
 }

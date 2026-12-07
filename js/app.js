@@ -11,6 +11,7 @@ import { showDataCard } from './data-screen.js';
 import { syncTodayBanners, syncInstallBanner, showUpdateBanner } from './today-banners.js';
 import { RELEASE } from './config.js';
 import { wireFeedback } from './feedback.js';
+import { wireSupportLink } from './support-link.js';
 import { runWelcome } from './welcome.js';
 import { captureInstallPrompt, installSteps, isInstalled, shareCard } from './install.js';
 import { SCALE } from './entry.js';
@@ -306,6 +307,7 @@ function showVersion() {
 
 function start() {
   addHelpButtons();
+  wireSupportLink();
   wireFeedback();
   showVersion();
   const go = (opts) => { const r = currentRoute(); show(r.name, { ...opts, param: r.param }); };

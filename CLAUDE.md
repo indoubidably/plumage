@@ -20,7 +20,11 @@ calendar and trend charts, for example to bring to a doctor.
 - **No backend. All data stays on the device**, in IndexedDB. No analytics, no third-party
   requests, no CDNs, no web fonts. The app must make zero network requests beyond its own files.
   (The one exception is a user-tapped link out, such as findahelpline.com on the support card and Help page, or the
-  "Send feedback" Google Form. That's a navigation the person chooses, not a request the app makes.)
+  "Send feedback" Google Form, or Ko-fi via "Continue to Ko-fi". That's a navigation the person chooses, not a request the app makes.)
+- **No third-party scripts or widgets ever.** External links are allowed only as navigations the person explicitly
+  taps — a plain `<a href="…" target="_blank" rel="noopener noreferrer">` or the Ko-fi dialog pattern.
+  Never embed snippets, pixels, tracking tags, or any script from an external domain. `KOFI_URL` in `js/config.js`
+  is the one place the Ko-fi address lives; every other external address lives in a similarly named constant.
 - **Strict Content Security Policy** (a `<meta http-equiv>` first in the head of index.html, style.html and every test
   page): `default-src 'none'`; scripts, styles, images, fonts, manifest, worker and `connect-src` from `'self'` only;
   no frames, objects, `base-uri` or form posts. So: **no inline `<script>`, `<style>`, `style="…"` or `on…=` attributes**
