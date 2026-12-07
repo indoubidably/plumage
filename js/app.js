@@ -12,6 +12,7 @@ import { syncTodayBanners, syncInstallBanner, showUpdateBanner } from './today-b
 import { RELEASE } from './config.js';
 import { wireFeedback } from './feedback.js';
 import { wireSupportLink } from './support-link.js';
+import { maybeCountInstall } from './install-counter.js';
 import { runWelcome } from './welcome.js';
 import { captureInstallPrompt, installSteps, isInstalled, shareCard } from './install.js';
 import { SCALE } from './entry.js';
@@ -309,6 +310,7 @@ function start() {
   addHelpButtons();
   wireSupportLink();
   wireFeedback();
+  maybeCountInstall();
   showVersion();
   const go = (opts) => { const r = currentRoute(); show(r.name, { ...opts, param: r.param }); };
   window.addEventListener('hashchange', () => go());

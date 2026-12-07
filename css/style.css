@@ -1892,6 +1892,8 @@ h2.eyebrow, legend.eyebrow { padding: 0; }
 .welcome-dots .is-current { background: var(--plum); width: 20px; border-radius: 4px; }
 :root[data-theme="dark"] .welcome-dots .is-current { background: var(--heading); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .welcome-dots .is-current { background: var(--heading); } }
+.welcome-optout { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; min-height: var(--tap); text-align: left; }
+.welcome-optout input[type="checkbox"] { flex-shrink: 0; }
 .welcome-nav { display: flex; gap: var(--space-2); }
 .welcome-nav .btn { flex: 1; }
 .welcome-nav .btn[hidden] { display: none; }

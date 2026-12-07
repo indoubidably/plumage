@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <!-- Strict CSP: only this site's own files; no inline scripts, styles or handlers; no frames or plugins.
        (frame-ancestors can't be set from a meta tag; GitHub Pages doesn't allow custom headers.) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://plumagetracker.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>PlumAge: a private perimenopause symptom tracker</title>
   <meta name="description" content="Track symptoms, cycles, and notes. Free, works offline, and your entries stay on your phone.">
@@ -568,12 +568,13 @@
                 <p>New phone: open PlumAge there, go to Settings › Your data › Import, and choose your latest backup file. You'll see what's in it first, then choose to merge it with what's on the phone or replace everything.</p>
               </div>
             </details>
-            <details class="help-topic">
+            <details class=”help-topic”>
               <summary><h2>Privacy</h2></summary>
-              <div class="help-body">
-                <p>PlumAge has no account, no server, no analytics and no ads. What you record is stored only on this device and never sent anywhere. Once loaded, it works without an internet connection.</p>
+              <div class=”help-body”>
+                <p>Your entries stay on this phone. There's no account, and I never see what you log. When you install PlumAge, a simple install counter I keep goes up by one, so I know how many people it's reaching. It doesn't include your name or anything you've entered, and nothing else is sent after that. The counter is run by GoatCounter, a privacy-focused service that doesn't use cookies or store IP addresses. You can choose not to be counted on the welcome screen.</p>
+                <p>Once loaded, PlumAge works without an internet connection.</p>
                 <p>A file leaves the device only when you share or save one yourself: a backup, a spreadsheet or a Doctor summary. After you send it, it's no longer only on your phone.</p>
-                <p>“Send feedback” opens a Google Form in your browser. Only the PlumAge version number is filled in for you; nothing from your entries is sent. Google's own privacy terms apply to that form.</p>
+                <p>”Send feedback” opens a Google Form in your browser. Only the PlumAge version number is filled in for you; nothing from your entries is sent. Google's own privacy terms apply to that form.</p>
                 <p>Deleting PlumAge or clearing this browser's website data deletes everything in it, so keep a backup.</p>
               </div>
             </details>

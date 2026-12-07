@@ -6,6 +6,7 @@
  * prefers-reduced-motion (CSS). Illustrations have text alternatives.
  */
 import { art, installSteps } from './install.js';
+import { getSetting, setSetting, deleteSetting } from './db.js';
 
 function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -35,6 +36,8 @@ function barPicture() {
     </svg>` });
 }
 
+const counterState = { alreadyCounted: false, optOut: false };
+
 const STEPS = [
   {
     title: 'Welcome to PlumAge',
@@ -47,10 +50,26 @@ const STEPS = [
   {
     title: 'Your data stays on this device',
     picture: () => art('lock', 'welcome-art'),
-    body: () => [
-      h('p', { text: 'No account, no cloud, no tracking. Nothing you record leaves this device unless you choose to share it.' }),
-      h('p', { text: 'That also means if this phone is lost or reset, your notes go with it. Save a backup now and then from Settings › Your data. PlumAge will remind you.' }),
-    ],
+    body: () => {
+      const nodes = [
+        h('p', { text: 'Your entries stay on this phone. There\'s no account, and I never see what you log.' }),
+        h('p', { text: 'That also means if this phone is lost or reset, your notes go with it. Save a backup now and then from Settings › Your data. PlumAge will remind you.' }),
+      ];
+      if (!counterState.alreadyCounted) {
+        const checkbox = h('input', { type: 'checkbox' });
+        checkbox.checked = counterState.optOut;
+        checkbox.addEventListener('change', () => {
+          counterState.optOut = checkbox.checked;
+          if (checkbox.checked) setSetting('installCountOptOut', true);
+          else deleteSetting('installCountOptOut');
+        });
+        nodes.push(
+          h('p', { text: 'When you install PlumAge, my install counter goes up by one, so I know how many people it\'s reaching. It doesn\'t tell me who you are or anything you log.' }),
+          h('p', {}, h('label', { class: 'welcome-optout' }, checkbox, ' Please don\'t count my install.'))
+        );
+      }
+      return nodes;
+    },
   },
   {
     title: 'Logging a day',
@@ -74,7 +93,14 @@ const STEPS = [
  * Shows the welcome in #splash and resolves when it's finished or skipped.
  * `again` (opened from Help): the last button says "Done" instead of "Start using PlumAge".
  */
-export function runWelcome({ again = false } = {}) {
+export async function runWelcome({ again = false } = {}) {
+  const [storedOptOut, countedAt] = await Promise.all([
+    getSetting('installCountOptOut', false),
+    getSetting('installCountedAt', null),
+  ]);
+  counterState.alreadyCounted = !!countedAt;
+  counterState.optOut = !!storedOptOut;
+
   const splash = document.getElementById('splash');
   const app = document.getElementById('app');
   const root = document.getElementById('welcome');
@@ -91,8 +117,10 @@ export function runWelcome({ again = false } = {}) {
       resolve();
     };
     const go = (i, { focus = true } = {}) => {
+      const prev = index;
       const dir = i > index ? 'next' : i < index ? 'back' : '';
       index = Math.max(0, Math.min(STEPS.length - 1, i));
+      if (prev === 1 && index > 1) setSetting('installCountSeen', true);
       render(dir);
       if (focus) root.querySelector('.welcome-title').focus();
     };

@@ -18,13 +18,19 @@ calendar and trend charts, for example to bring to a doctor.
 - **Plain HTML, CSS and JavaScript.** No framework, no build step, no bundler, no npm. ES modules
   (`<script type="module">`) loaded straight by the browser.
 - **No backend. All data stays on the device**, in IndexedDB. No analytics, no third-party
-  requests, no CDNs, no web fonts. The app must make zero network requests beyond its own files.
-  (The one exception is a user-tapped link out, such as findahelpline.com on the support card and Help page, or the
-  "Send feedback" Google Form, or Ko-fi via "Continue to Ko-fi". That's a navigation the person chooses, not a request the app makes.)
-- **No third-party scripts or widgets ever.** External links are allowed only as navigations the person explicitly
-  taps — a plain `<a href="…" target="_blank" rel="noopener noreferrer">` or the Ko-fi dialog pattern.
-  Never embed snippets, pixels, tracking tags, or any script from an external domain. `KOFI_URL` in `js/config.js`
-  is the one place the Ko-fi address lives; every other external address lives in a similarly named constant.
+  requests, no CDNs, no web fonts. The app makes zero network requests beyond its own files and one
+  specific exception: a single anonymous install-count pixel sent once per device via `COUNTER_URL`
+  (`js/config.js`) to GoatCounter, only after the user passes the welcome privacy screen and only if
+  they did not opt out (no cookie, no IP stored, no page path beyond the event name `install`).
+  No other outbound requests, ever.
+  (User-tapped navigations — findahelpline.com, the "Send feedback" Google Form, Ko-fi — are links the
+  person chooses, not requests the app makes.)
+- **No third-party scripts or widgets ever.** External links are allowed only as navigations the person
+  explicitly taps — a plain `<a href="…" target="_blank" rel="noopener noreferrer">` or the Ko-fi dialog
+  pattern. The only allowed programmatic outbound request is the GoatCounter install pixel described above;
+  never add any other snippets, pixels, tracking tags, or scripts from an external domain.
+  `KOFI_URL` and `COUNTER_URL` in `js/config.js` are the only places external addresses live; any new
+  external address belongs in a similarly named constant.
 - **Strict Content Security Policy** (a `<meta http-equiv>` first in the head of index.html, style.html and every test
   page): `default-src 'none'`; scripts, styles, images, fonts, manifest, worker and `connect-src` from `'self'` only;
   no frames, objects, `base-uri` or form posts. So: **no inline `<script>`, `<style>`, `style="…"` or `on…=` attributes**

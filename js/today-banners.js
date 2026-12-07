@@ -76,7 +76,7 @@ function openInstallDialog() {
 function installBanner(onDismiss) {
   const banner = h('section', { class: 'banner', id: 'install-banner', 'aria-labelledby': 'install-banner-title' },
     h('h2', { class: 'banner-title', id: 'install-banner-title', text: INSTALL_TITLE }),
-    h('p', { class: 'banner-text', text: 'It opens like an app, works offline, and keeps your data better protected.' }),
+    h('p', { class: 'banner-text', text: 'Your entries never leave your phone. Unless you opt out, my install counter goes up by one when you add PlumAge to your home screen.' }),
     h('div', { class: 'banner-actions' },
       h('button', { class: 'btn btn-primary', type: 'button', onclick: openInstallDialog }, 'Show me how'),
       h('button', {
