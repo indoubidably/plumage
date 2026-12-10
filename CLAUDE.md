@@ -432,7 +432,7 @@ Heading "Trends" (no eyebrow). A simple summary on top, collapsed details below.
   offline."), Share PlumAge (every device, installed or not: `shareCard()` in install.js shows the public address from
   `APP_URL`, a Copy link button with a brief "Link copied" status, and the QR code captioned "Have someone point their
   phone's camera here to open PlumAge."; copy only, never a share sheet; Settings has a "Share PlumAge" row linking
-  to `#help/share`), Logging a day and editing past days, The 1–6 scale (table
+  to `#help/share`), Logging a day and editing past days, Notes and tags (what tags are best for), The 1–6 scale (table
   from `SCALE`), Logging a period across several days, Unknown days, Cycle starts and overriding them, Trends and the
   heatmap, Doctor summary, Backups/export/new phone, Privacy; then a link to About and "Send feedback".
 - **Send feedback** (`js/feedback.js`): a row on Help (with About), at the bottom of Settings (above the version line), and

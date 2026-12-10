@@ -29,7 +29,7 @@ try {
   ok(JSON.stringify(await cfg.getSupportItemIds()) === '["thoughts-of-self-harm"]', 'new users: self-harm item flagged for support');
   ok((await cfg.getList('impacts')).length === 4, 'impacts defaults');
   ok((await cfg.getList('meds')).length === 0, 'medications start empty');
-  ok((await cfg.getList('tags')).length === 8, 'tag defaults');
+  ok(names(await cfg.getList('tags')).join() === 'Alcohol,Stress,Exercise,Poor sleep,Travel,Sick,New med', 'tag defaults (7, no Caffeine for new users)');
   ok((await cfg.getList('body'))[0].id === 'hot-flashes', 'seeding happens once');
   const concurrent = await Promise.all([cfg.getList('impacts'), cfg.addItem('impacts', 'Missed work')]);
   ok(concurrent[1].item.name === 'Missed work' && (await cfg.getList('impacts')).length === 5, 'reads and writes queue without deadlock');

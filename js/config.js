@@ -33,7 +33,7 @@ export const COUNTER_URL = 'https://plumagetracker.goatcounter.com/count';
  * This release: shown at the bottom of Settings ("Version 1.0.0 · Released December 3, 2026").
  * Bump `version` and set `date` (YYYY-MM-DD) with every release, together with VERSION in sw.js.
  */
-export const RELEASE = Object.freeze({ version: '1.4.0', date: '2026-12-10' });
+export const RELEASE = Object.freeze({ version: '1.4.1', date: '2026-12-10' });
 
 export const LISTS = Object.freeze([
   {
@@ -77,7 +77,7 @@ export const LISTS = Object.freeze([
     title: 'Tags',
     noun: 'tag',
     hint: 'Quick labels for things that might affect how you feel on a given day.',
-    defaults: ['Alcohol', 'Caffeine', 'Stress', 'Exercise', 'Poor sleep', 'Travel', 'Sick', 'New med'],
+    defaults: ['Alcohol', 'Stress', 'Exercise', 'Poor sleep', 'Travel', 'Sick', 'New med'],
   },
 ]);
 
