@@ -1,19 +1,22 @@
 /*
- * PlumAge — Trends: how symptoms change over a range of days.
+ * PlumAge — Trends: a short summary on top, details below.
  *
- * - Range: 2 weeks, 1 month, 3 months, 6 months or custom (always ends on or before today).
- * - Lines: up to 4 chosen symptoms on the 1–6 scale (hand-built SVG). Unrated days are gaps, never 1 or 0.
- *   Bleeding days are shaded; days with a note have a coral marker along the top.
- * - Heatmap: days across, symptoms down, cells in the rating-bar colours with the number inside;
- *   a bleeding row on top, marker size by flow.
- * - Comparison table: typical level (median of rated days) by cycle (this vs last) or by time
- *   (this range vs the one before). Never averages.
- * Read-only: nothing here writes data.
+ * - Range: This cycle (default; "Last 30 days" when no period started in the last 60 days), Last 3 cycles,
+ *   3 months or Custom. Always ends on or before today.
+ * - At a glance: the top 3 symptoms by typical level (median of rated days) with a sparkline and a change
+ *   label against the previous period of the same kind; this cycle's day and the last cycle's length; the
+ *   clearest cycle pattern (js/patterns.js). Then the Doctor summary button.
+ * - Details, collapsed (open ones remembered on this device, setting `trendsSections`): Cycle patterns,
+ *   Symptom lines (up to 4, hand-built SVG), Heatmap (every symptom, every day), Compared with last cycle
+ *   (median table, by cycle or by time), Cycle history, Notes and tags.
+ * Unrated days are gaps, never 1 or 0. Medians, never averages. No predictions.
+ * Read-only: nothing here writes entries (only the open/closed state of the sections).
  */
-import { getEntries, toDateKey } from './db.js';
+import { getEntries, toDateKey, getSetting, setSetting } from './db.js';
 import { ensureMigrated, getList } from './config.js';
 import { SCALE, isRating, scaleLabel, IS_BLEEDING } from './entry.js';
-import { summarizeCycles, addDays, daysBetween, median } from './cycles.js';
+import { summarizeCycles, addDays, daysBetween, median, isFlow } from './cycles.js';
+import { MODES, WINDOW, MIN_CYCLES, patternCycles, findPatterns, clearestSentence, cycleDayGrid } from './patterns.js';
 
 /* ---------- Helpers ---------- */
 function h(tag, attrs = {}, ...children) {
@@ -54,18 +57,22 @@ function levelParts(v) {
   if (Number.isInteger(v)) return [String(v), scaleLabel(v)];
   return [String(v), `${scaleLabel(Math.floor(v))} to ${scaleLabel(Math.ceil(v))}`];
 }
+/** Level name only: "Moderate"; a half reads "Mild to Moderate". */
+export const levelName = (v) => levelParts(v)[1];
 
 /* ---------- Constants ---------- */
 export const RANGES = [
-  { id: '2w', label: '2 weeks', days: 14, prev: 'Previous 2 weeks', cur: 'Last 2 weeks' },
-  { id: '1m', label: '1 month', days: 30, prev: 'Last month', cur: 'This month' },
-  { id: '3m', label: '3 months', days: 91, prev: 'Previous 3 months', cur: 'Last 3 months' },
-  { id: '6m', label: '6 months', days: 182, prev: 'Previous 6 months', cur: 'Last 6 months' },
+  { id: 'cycle', label: 'This cycle' },
+  { id: 'cycle3', label: 'Last 3 cycles' },
+  { id: '3m', label: '3 months', days: 91 },
   { id: 'custom', label: 'Custom' },
 ];
+export const FALLBACK_DAYS = 30;     // "This cycle" without a recent period start
+export const GLANCE_MIN_DAYS = 5;    // fewer logged days in the range: the summary waits
+export const TOP_COUNT = 3;
 export const MAX_SERIES = 4;
 export const MAX_CUSTOM_DAYS = 366;
-export const RECENT_START_DAYS = 60; // "By cycle" needs a cycle start within this many days
+export const RECENT_START_DAYS = 60; // "This cycle" and "By cycle" need a cycle start within this many days
 /** Line styles: one per slot, so lines differ without colour. Colours are tokens (--series-1..4). */
 const SERIES = [
   { name: 'solid', dash: null },
@@ -78,18 +85,64 @@ const BLEED_KEY = [
   { value: 'medium', label: 'Medium' }, { value: 'heavy', label: 'Heavy' },
 ];
 const BLEED_WORDS = { none: 'no bleeding', spotting: 'spotting', light: 'light bleeding', medium: 'medium bleeding', heavy: 'heavy bleeding' };
+/** The collapsed details, in order. */
+export const SECTIONS = [
+  { id: 'patterns', title: 'Cycle patterns', desc: 'What tends to happen at different points in your cycle' },
+  { id: 'lines', title: 'Symptom lines', desc: 'Pick up to 4 symptoms over time' },
+  { id: 'heatmap', title: 'Heatmap', desc: 'Every symptom, every day' },
+  { id: 'compare', title: 'Compared with last cycle', desc: 'The full table, every symptom' },
+  { id: 'history', title: 'Cycle history', desc: 'Lengths, gaps, period days' },
+  { id: 'notes', title: 'Notes and tags', desc: 'Days in this range with a note or tags' },
+];
 
 /* ---------- Pure calculations (exported for tests) ---------- */
 
-/** { from, to, days } for a preset id or a custom { from, to }, ending today at the latest. */
-export function rangeFor(id, today, custom) {
-  const preset = RANGES.find((r) => r.id === id && r.days);
-  if (preset) return { from: addDays(today, -(preset.days - 1)), to: today, days: preset.days };
-  let { from, to } = custom || {};
-  if (!from || !to) { to = today; from = addDays(today, -29); }
-  if (to > today) to = today;
-  if (from > to) [from, to] = [to, from];
-  return { from, to, days: daysBetween(from, to) + 1 };
+const span = (from, to) => ({ from, to, days: daysBetween(from, to) + 1 });
+
+/** Is there a period start within RECENT_START_DAYS days? */
+export const hasRecentCycle = (summary) => !!summary.current && summary.current.daysSince < RECENT_START_DAYS;
+
+/**
+ * The range for a choice: { id, from, to, days, label, note?, prev: { from, to, label } }.
+ * `prev` is the previous period of the same kind (last cycle, the 3 cycles before, or the same number
+ * of days just before), used for the At a glance change labels. Always ends today at the latest.
+ */
+export function rangeFor(id, today, summary, custom) {
+  let r;
+  const full = summary.cycles;
+  if (id === 'cycle') {
+    if (hasRecentCycle(summary)) {
+      const last = full.at(-1); // ends the day before the current start
+      r = { ...span(summary.current.start, today), label: 'This cycle',
+        prev: last ? { from: last.start, to: last.end, label: 'last cycle' } : null };
+    } else {
+      r = { ...span(addDays(today, -(FALLBACK_DAYS - 1)), today), label: `Last ${FALLBACK_DAYS} days` };
+    }
+  } else if (id === 'cycle3') {
+    if (full.length >= 3) {
+      r = { ...span(full.at(-3).start, today), label: 'Last 3 cycles', note: 'Your last 3 full cycles and the current one so far.',
+        prev: full.length >= 6 ? { from: full.at(-6).start, to: full.at(-4).end, label: 'the 3 cycles before' } : null };
+    } else if (summary.starts.length) {
+      r = { ...span(summary.starts[0].date, today), label: 'Last 3 cycles',
+        note: `Only ${plural(full.length, 'full cycle')} recorded so far, so this shows everything since your first recorded period start.` };
+    } else {
+      r = { ...span(addDays(today, -90), today), label: 'Last 3 cycles', note: 'No period starts recorded yet, so this shows the last 3 months.' };
+    }
+  } else if (id === '3m') {
+    r = { ...span(addDays(today, -90), today), label: '3 months' };
+  } else {
+    let { from, to } = custom || {};
+    if (!from || !to) { to = today; from = addDays(today, -29); }
+    if (to > today) to = today;
+    if (from > to) [from, to] = [to, from];
+    r = { ...span(from, to), label: 'Custom' };
+  }
+  r.id = id;
+  if (!r.prev) {
+    const p = previousRange(r);
+    r.prev = { ...p, label: id === '3m' ? 'the previous 3 months' : `the previous ${plural(r.days, 'day')}` };
+  }
+  return r;
 }
 
 /** The range of the same length just before `r`. */
@@ -155,25 +208,51 @@ export function summaryDetail(st, days) {
   return `typically ${levelText(st.median)}, highest ${levelText(st.max)} ${when}. Rated on ${st.count} of ${days} days.`;
 }
 
+/**
+ * At a glance rows: the top TOP_COUNT symptoms by typical level in `r`, each with its daily ratings and
+ * a change against `r.prev` (null when either side is unrated). Same rules as the comparison table.
+ */
+export function glanceRows(byDate, items, r) {
+  const stats = new Map(items.map((i) => [i.id, itemStats(byDate, i.id, r.from, r.to)]));
+  return defaultSelection(items, stats, TOP_COUNT).map((id) => {
+    const item = items.find((i) => i.id === id), st = stats.get(id);
+    const before = itemStats(byDate, id, r.prev.from, r.prev.to)?.median ?? null;
+    return { item, st, before, change: changeWord(before, st.median) };
+  });
+}
+
+/** "Fatigue, typically Moderate, better than last cycle." (the sparkline's text equivalent) */
+export function glanceSentence({ item, st, change }, prevLabel) {
+  const vs = !change ? `not rated in ${prevLabel}, so no comparison`
+    : change.word === 'Same' ? `about the same as ${prevLabel}` : `${change.word.toLowerCase()} than ${prevLabel}`;
+  return `${item.name}, typically ${levelName(st.median)}, ${vs}.`;
+}
+
+/** Days with anything recorded between from and to (entries only exist for days with data). */
+export const daysLogged = (byDate, from, to) => [...byDate.keys()].filter((d) => d >= from && d <= to).length;
+
 /* ---------- State ---------- */
 const state = {
-  range: '1m',
+  range: 'cycle',
   custom: null,           // { from, to } for Custom
-  view: 'lines',
   slots: null,            // [id|null × 4]: chosen symptoms; null = use the default top 3
   picked: false,          // true once the person has toggled a chip (keep their choice across ranges)
   compare: null,          // 'cycle' | 'time' | null (automatic)
+  patternMode: 'before',  // Cycle patterns: 'before' | 'after'
   focusDay: null,         // keyboard cursor in the line chart
   heatFocus: null,        // [row, col] keyboard cursor in the heatmap
 };
 let data = null;          // loaded per visit
 let wired = false;
 let lastWidth = 0;
+let openSections = null;  // Set of section ids, from setting `trendsSections`
 
 /* ---------- Load ---------- */
 async function load() {
   await ensureMigrated();
-  const [body, feelings, tags, entries] = await Promise.all([getList('body'), getList('feelings'), getList('tags'), getEntries()]);
+  const [body, feelings, tags, entries, open] = await Promise.all([
+    getList('body'), getList('feelings'), getList('tags'), getEntries(), getSetting('trendsSections', []),
+  ]);
   const today = toDateKey(new Date());
   data = {
     today,
@@ -182,6 +261,11 @@ async function load() {
     byDate: new Map(entries.map((e) => [e.date, e])),
     summary: summarizeCycles(entries, today),
   };
+  const cycles = patternCycles(data.summary);
+  data.patternCycles = cycles;
+  data.patterns = cycles.length >= MIN_CYCLES
+    ? findPatterns(data.byDate, itemsFor(cycles[0].start, cycles.at(-1).end), cycles) : [];
+  openSections = new Set(Array.isArray(open) ? open.filter((id) => SECTIONS.some((x) => x.id === id)) : []);
 }
 
 /** Body then Feelings, in list order: active items, plus archived ones with ratings between from and to. */
@@ -233,9 +317,10 @@ function renderControls() {
     state.custom = { from, to };
     renderBody();
   });
-
+  // "This cycle" reads "Last 30 days" when no period started recently.
+  const options = RANGES.map((o) => (o.id === 'cycle' ? { ...o, label: rangeFor('cycle', data.today, data.summary).label } : o));
   $('#trend-controls').replaceChildren(
-    radioGroup('trend-range', 'Range', RANGES, state.range, (id) => {
+    radioGroup('trend-range', 'Range', options, state.range, (id) => {
       state.range = id;
       if (id === 'custom' && !state.custom) state.custom = { from: addDays(data.today, -29), to: data.today };
       renderControls();
@@ -243,34 +328,262 @@ function renderControls() {
       if (id === 'custom') $('#trend-from').focus();
       else $(`input[name="trend-range"][value="${id}"]`).focus();
     }, 'trend-range'),
-    custom,
-    radioGroup('trend-view', 'View', [{ id: 'lines', label: 'Lines' }, { id: 'heatmap', label: 'Heatmap' }], state.view, (id) => {
-      state.view = id;
-      renderChart();
-    }, 'trend-view'));
+    custom);
 }
 
-function currentRange() { return rangeFor(state.range, data.today, state.custom); }
+function currentRange() { return rangeFor(state.range, data.today, data.summary, state.custom); }
 
 /* ---------- Render: everything below the controls ---------- */
-function renderBody() {
-  const r = currentRange();
-  $('#trend-range-label').textContent = r.days === 1
+function rangeText(r) {
+  return r.days === 1
     ? fmt(r.from, { month: 'long', day: 'numeric', year: 'numeric' })
     : `${fmt(r.from, { month: 'short', day: 'numeric', year: r.from.slice(0, 4) !== r.to.slice(0, 4) ? 'numeric' : undefined })} to ${fmt(r.to, { month: 'short', day: 'numeric', year: 'numeric' })} · ${r.days} days`;
-  renderChart();
-  renderCompare();
 }
 
-function renderChart() {
+function renderBody() {
   hideTip();
   const r = currentRange();
-  const items = itemsFor(r.from, r.to);
-  const stats = new Map(items.map((i) => [i.id, itemStats(data.byDate, i.id, r.from, r.to)]));
-  const root = $('#trend-chart');
-  lastWidth = root.clientWidth;
-  if (state.view === 'heatmap') root.replaceChildren(heatmap(r, items, stats));
-  else root.replaceChildren(...lineView(r, items, stats));
+  $('#trend-range-label').textContent = rangeText(r) + (r.note ? `. ${r.note}` : '');
+  renderGlance(r);
+  for (const sec of SECTIONS) if (openSections.has(sec.id)) renderSection(sec.id);
+}
+
+/* ---------- At a glance ---------- */
+function sparkline(r, st) {
+  const W = 96, H = 32, pad = 3;
+  const x = (i) => (r.days === 1 ? W / 2 : pad + (i * (W - 2 * pad)) / (r.days - 1));
+  const y = (v) => pad + ((6 - v) / 5) * (H - 2 * pad);
+  const idx = new Map(st.rated.map((p) => [daysBetween(r.from, p.date), p.value]));
+  let d = '';
+  const dots = [];
+  for (let i = 0; i < r.days; i++) {
+    if (!idx.has(i)) continue;
+    const startRun = !idx.has(i - 1);
+    d += `${startRun ? 'M' : 'L'}${x(i).toFixed(1)} ${y(idx.get(i)).toFixed(1)} `;
+    if (startRun && !idx.has(i + 1)) dots.push(s('circle', { class: 'glance-dot', cx: x(i).toFixed(1), cy: y(idx.get(i)).toFixed(1), r: 2 }));
+  }
+  return s('svg', { class: 'glance-spark', width: W, height: H, viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true', focusable: 'false' },
+    s('line', { class: 'glance-spark-base', x1: pad, x2: W - pad, y1: y(1), y2: y(1) }),
+    d ? s('path', { class: 'glance-spark-line', d }) : null, dots);
+}
+
+function glanceTiles() {
+  const { current, cycles } = data.summary;
+  const tile = (big, label) => h('div', { class: 'glance-tile' },
+    h('dt', { class: 'glance-tile-label', text: label }), h('dd', { class: 'glance-tile-value', text: big }));
+  const tiles = [];
+  if (hasRecentCycle(data.summary)) tiles.push(tile(`Day ${current.cycleDay}`, 'of this cycle'));
+  else if (current) tiles.push(tile(plural(current.daysSince, 'day'), 'since your last period started'));
+  else tiles.push(tile('Not yet', 'no period start recorded'));
+  const last = cycles.at(-1);
+  tiles.push(last ? tile(plural(last.length, 'day'), `last cycle length${last.uncertain ? ' (uncertain)' : ''}`)
+    : tile('Not yet', 'last cycle length, after a second period start'));
+  // Visually the number leads; in the DOM the label comes first so it reads "Of this cycle: Day 12".
+  return h('dl', { class: 'glance-tiles' }, tiles);
+}
+
+function renderGlance(r) {
+  const root = $('#trend-glance');
+  const logged = daysLogged(data.byDate, r.from, r.to);
+  let top;
+  if (logged < GLANCE_MIN_DAYS) {
+    top = h('p', { class: 'glance-empty', text: 'Log a few more days and your summary will show up here.' });
+  } else {
+    const rows = glanceRows(data.byDate, itemsFor(r.from, r.to), r);
+    top = rows.length ? h('ul', { class: 'glance-list' }, rows.map((row) => {
+      const ch = row.change;
+      return h('li', { class: 'glance-row' },
+        h('span', { class: 'visually-hidden', text: glanceSentence(row, r.prev.label) }),
+        h('span', { class: 'glance-name', 'aria-hidden': 'true' },
+          h('span', { class: 'glance-item', text: row.item.name + (row.item.archived ? ' (archived)' : '') }),
+          h('span', { class: 'glance-typical muted', text: `Typically ${levelName(row.st.median)}` })),
+        sparkline(r, row.st),
+        ch ? h('span', { class: `glance-change cmp-change is-${ch.word.toLowerCase()}`, 'aria-hidden': 'true' },
+          h('span', { class: 'cmp-arrow', text: ch.arrow }), ` ${ch.word}`)
+          : h('span', { class: 'glance-change is-none muted', 'aria-hidden': 'true', text: '—' }));
+    })) : h('p', { class: 'glance-empty', text: 'Nothing rated in this range yet. Ratings you add on Today will show here.' });
+  }
+  root.replaceChildren(
+    h('h2', { class: 'glance-title', id: 'glance-title', text: 'At a glance' }),
+    top,
+    logged >= GLANCE_MIN_DAYS ? h('p', { class: 'small muted glance-vs', text: `Change compared with ${r.prev.label} (${shortDate(r.prev.from)} to ${shortDate(r.prev.to)}).` }) : null,
+    glanceTiles(),
+    h('p', { class: 'glance-pattern', text: clearestSentence(data.patterns, data.patternCycles) }));
+}
+
+/* ---------- Details: collapsible sections ---------- */
+function renderSections() {
+  $('#trend-sections').replaceChildren(...SECTIONS.map((sec) => {
+    const open = openSections.has(sec.id);
+    const btn = h('button', {
+      type: 'button', class: 'tsec-btn', id: `tsec-${sec.id}-btn`,
+      'aria-expanded': String(open), 'aria-controls': `tsec-${sec.id}`,
+      onclick: () => toggleSection(sec.id),
+    },
+    h('span', { class: 'tsec-label' },
+      h('span', { class: 'tsec-title', text: sec.title }),
+      h('span', { class: 'tsec-desc', text: sec.desc })),
+    h('span', { class: 'tsec-chevron', 'aria-hidden': 'true' }));
+    return h('div', { class: 'tsec', 'data-section': sec.id },
+      h('h3', { class: 'tsec-head' }, btn),
+      h('div', { class: 'tsec-panel', id: `tsec-${sec.id}`, role: 'region', 'aria-labelledby': `tsec-${sec.id}-btn`, hidden: !open }));
+  }));
+}
+
+function toggleSection(id) {
+  const open = !openSections.has(id);
+  if (open) openSections.add(id); else openSections.delete(id);
+  setSetting('trendsSections', SECTIONS.map((x) => x.id).filter((x) => openSections.has(x))).catch(() => {});
+  $(`#tsec-${id}-btn`).setAttribute('aria-expanded', String(open));
+  const panel = $(`#tsec-${id}`);
+  panel.hidden = !open;
+  hideTip();
+  if (open) renderSection(id);
+  else panel.replaceChildren();
+}
+
+function renderSection(id) {
+  const panel = $(`#tsec-${id}`);
+  if (!panel || panel.hidden) return;
+  const r = currentRange();
+  if (id === 'patterns') renderPatterns(panel);
+  else if (id === 'lines' || id === 'heatmap') {
+    const items = itemsFor(r.from, r.to);
+    const stats = new Map(items.map((i) => [i.id, itemStats(data.byDate, i.id, r.from, r.to)]));
+    if (id === 'lines') { lastWidth = panel.clientWidth; panel.replaceChildren(...lineView(r, items, stats)); }
+    else panel.replaceChildren(heatmap(r, items, stats));
+  } else if (id === 'compare') renderCompare(panel);
+  else if (id === 'history') renderHistory(panel);
+  else if (id === 'notes') renderNotes(panel, r);
+}
+const renderChart = () => renderSection('lines');
+
+/* ---------- Cycle patterns ---------- */
+const PATTERN_FOOT = 'These are patterns in your own entries, not a diagnosis. They can be useful to bring to your doctor.';
+
+function renderPatterns(panel) {
+  const cycles = data.patternCycles;
+  const foot = h('p', { class: 'small muted pat-foot', text: PATTERN_FOOT });
+  if (cycles.length < MIN_CYCLES) {
+    panel.replaceChildren(h('p', { class: 'trend-empty', text: "Patterns will appear after you've logged at least two full cycles." }), foot);
+    return;
+  }
+  const mode = state.patternMode;
+  const toggle = radioGroup('trend-pattern-mode', 'Show', MODES, mode, (id) => {
+    state.patternMode = id;
+    renderPatterns(panel);
+    $(`input[name="trend-pattern-mode"][value="${id}"]`)?.focus();
+  }, 'pat-toggle');
+  const list = data.patterns.filter((p) => p.mode === mode);
+  const statements = list.length
+    ? h('ul', { class: 'pat-list' }, list.map((p) => h('li', { class: 'pat-card' },
+      h('span', { class: `pat-badge is-${p.strength}`, text: p.strength === 'strong' ? 'Strong pattern' : 'Possible pattern' }),
+      h('p', { class: 'pat-text', text: p.text }),
+      h('p', { class: 'small muted pat-seen', text: p.seenText }))))
+    : h('p', { class: 'trend-empty', text: `No clear pattern ${mode === 'before' ? `in the ${WINDOW} days before your period` : `in the first ${WINDOW} days of your period`} yet.` });
+  panel.replaceChildren(
+    toggle,
+    h('p', { class: 'small muted pat-intro', text: `From your last ${plural(cycles.length, 'full cycle')}. A pattern means a symptom's typical level in those ${WINDOW} days was at least one whole level different from the rest of the same cycle.` }),
+    statements,
+    cycleDayTable(cycles, mode),
+    foot);
+}
+
+function cycleDayTable(cycles, mode) {
+  const items = itemsFor(cycles[0].start, cycles.at(-1).end);
+  const grid = cycleDayGrid(data.byDate, items, cycles, mode);
+  const caption = mode === 'before'
+    ? 'Typical level on each of the 14 days before a period started (−1 is the day before).'
+    : 'Typical level on each of the first 14 days of a cycle (day 1 is the day the period started).';
+  const head = h('tr', {},
+    h('th', { scope: 'col', class: 'heat-corner' }, h('span', { class: 'visually-hidden', text: 'Symptom' })),
+    grid.columns.map((c) => h('th', { scope: 'col', class: 'heat-day cd-day', abbr: c.long },
+      h('span', { 'aria-hidden': 'true', text: c.label }), h('span', { class: 'visually-hidden', text: c.long }))));
+  const rows = grid.rows.map(({ item, cells }) => h('tr', {},
+    h('th', { scope: 'row', class: 'heat-name' }, item.name + (item.archived ? ' (archived)' : '')),
+    cells.map((c) => h('td', { class: 'cd-cell' },
+      c ? [h('span', { class: `heat-swatch l${Math.round(c.value)}`, 'aria-hidden': 'true', text: String(c.value) }),
+        h('span', { class: 'visually-hidden', text: `${levelText(c.value)}, from ${plural(c.count, 'cycle')}` })]
+        : [h('span', { class: 'heat-swatch is-empty', 'aria-hidden': 'true' }), h('span', { class: 'visually-hidden', text: 'not rated' })]))));
+  return h('section', { class: 'cd-section', 'aria-labelledby': 'cd-title' },
+    h('h4', { class: 'cd-title', id: 'cd-title', text: 'By cycle day' }),
+    h('p', { class: 'small muted cd-sub', text: `${caption} The middle value across your last ${plural(cycles.length, 'full cycle')}.` }),
+    heatKey({ bleeding: false }),
+    grid.rows.length
+      ? h('div', { class: 'heat-scroll', tabindex: '0', role: 'region', 'aria-label': 'By cycle day table. Scrolls sideways.' },
+        h('table', { class: 'heat cd-table' },
+          h('caption', { class: 'visually-hidden', text: caption }),
+          h('thead', {}, head), h('tbody', {}, rows)))
+      : h('p', { class: 'trend-empty', text: 'Nothing rated on these days yet.' }));
+}
+
+/* ---------- Cycle history ---------- */
+function renderHistory(panel) {
+  const { cycles, current, recent, stats } = data.summary;
+  if (!current) {
+    panel.replaceChildren(h('p', { class: 'trend-empty' }, 'No period start yet. A period start is counted on the first day of light, medium or heavy bleeding after 2 or more days without. You can also mark any day as a period start on ',
+      h('a', { href: '#today', text: 'Today' }), '.'));
+    return;
+  }
+  const flowDays = (from, to) => {
+    let n = 0;
+    for (let k = from; k <= to; k = addDays(k, 1)) if (isFlow(data.byDate.get(k)?.bleeding)) n++;
+    return n;
+  };
+  const unrecorded = (from, to) => {
+    let n = 0;
+    for (let k = from; k <= to; k = addDays(k, 1)) if (!data.byDate.has(k)) n++;
+    return n;
+  };
+  const year = (k) => k.slice(0, 4);
+  const multiYear = year(cycles[0]?.start || current.start) !== year(data.today);
+  const dateCell = (k) => fmt(k, multiYear ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' });
+  const rows = [
+    { start: current.start, length: `Day ${current.cycleDay} so far`, period: flowDays(current.start, data.today), gaps: unrecorded(current.start, data.today) },
+    ...[...cycles].reverse().map((c) => ({ start: c.start, length: plural(c.length, 'day') + (c.uncertain ? ' (uncertain)' : ''), period: flowDays(c.start, c.end), gaps: c.unknownDays })),
+  ];
+  const statsLine = stats
+    ? `Last ${plural(recent.length, 'full cycle')}: shortest ${plural(stats.min, 'day')}, longest ${plural(stats.max, 'day')}, median ${plural(stats.median, 'day')}.`
+    : 'Cycle lengths appear here once a second period start is recorded.';
+  panel.replaceChildren(
+    h('p', { class: 'hist-stats', text: statsLine }),
+    h('div', { class: 'cmp-scroll' }, h('table', { class: 'cmp-table hist-table' },
+      h('caption', { class: 'visually-hidden', text: 'Every cycle, newest first' }),
+      h('thead', {}, h('tr', {},
+        h('th', { scope: 'col', text: 'Started' }), h('th', { scope: 'col', text: 'Length' }),
+        h('th', { scope: 'col', text: 'Period days' }), h('th', { scope: 'col', text: 'Not recorded' }))),
+      h('tbody', {}, rows.map((row) => h('tr', {},
+        h('th', { scope: 'row', text: dateCell(row.start) }),
+        h('td', { text: row.length }),
+        h('td', { text: String(row.period) }),
+        h('td', { text: row.gaps ? plural(row.gaps, 'day') : 'None' })))))),
+    h('p', { class: 'small muted cmp-spans', text: 'Period days: days with light, medium or heavy bleeding. Not recorded: days with no entry, so a cycle with any is marked uncertain.' }),
+    h('p', { class: 'small' }, h('a', { href: '#calendar', text: 'See the cycle chart on Calendar' })));
+}
+
+/* ---------- Notes and tags ---------- */
+function renderNotes(panel, r) {
+  const days = [];
+  for (let k = r.to; k >= r.from; k = addDays(k, -1)) {
+    const e = data.byDate.get(k);
+    const note = typeof e?.note === 'string' ? e.note.trim() : '';
+    const tags = (e?.tags || []).map((t) => data.tagNames.get(t)).filter(Boolean);
+    if (note || tags.length) days.push({ date: k, note, tags });
+  }
+  const link = h('p', {}, h('a', { class: 'btn btn-secondary', href: '#notes' }, 'Search all notes'));
+  if (!days.length) {
+    panel.replaceChildren(h('p', { class: 'trend-empty', text: 'No notes or tags in this range.' }), link);
+    return;
+  }
+  panel.replaceChildren(
+    h('p', { class: 'small muted', text: `${plural(days.length, 'day')} with a note or tags, newest first.` }),
+    h('ul', { class: 'notes-list' }, days.map((d) => h('li', {},
+      h('a', { class: 'note-item', href: d.date === data.today ? '#today' : `#today/${d.date}` },
+        h('span', { class: 'note-date', text: longDate(d.date) }),
+        d.note ? h('span', { class: 'note-text', text: d.note }) : h('span', { class: 'note-text note-none', text: 'No note' }),
+        d.tags.length ? h('span', { class: 'note-tags' }, h('span', { class: 'visually-hidden', text: 'Tags: ' }),
+          d.tags.map((t) => h('span', { class: 'note-tag', text: t }))) : null)))),
+    link);
 }
 
 /* ---------- Lines ---------- */
@@ -342,7 +655,7 @@ function toggleSeries(id, items, stats) {
 }
 
 function lineChart(r, series) {
-  const root = $('#trend-chart');
+  const root = $('#tsec-lines');
   const W = Math.max(280, root.clientWidth || 320);
   const H = W >= 600 ? 300 : 250;
   const m = { top: 12, right: 12, bottom: 34, left: 30 };
@@ -505,21 +818,21 @@ function lineChart(r, series) {
       h('li', {}, h('span', { class: 'trend-note-dot', 'aria-hidden': 'true' }), h('span', { text: `Coral dot: has a note${noteDays.length ? ` (${noteDays.length})` : ''}. Tap to read.` })),
       h('li', { class: 'muted' }, h('span', { text: 'Gaps: days not rated.' }))));
   return h('figure', { class: 'trend-figure', 'aria-labelledby': 'trend-fig-title', 'aria-describedby': 'trend-summary' },
-    h('h2', { class: 'visually-hidden', id: 'trend-fig-title', text: `Symptom levels, ${shortDate(r.from)} to ${shortDate(r.to)}` }),
+    h('h4', { class: 'visually-hidden', id: 'trend-fig-title', text: `Symptom levels, ${shortDate(r.from)} to ${shortDate(r.to)}` }),
     plot, legend, key);
 }
 
 /* ---------- Heatmap ---------- */
-function heatKey() {
+function heatKey({ bleeding = true } = {}) {
   return h('div', { class: 'heat-key' },
-    h('h3', { class: 'visually-hidden', text: 'Colour key' }),
+    h('h5', { class: 'visually-hidden', text: 'Colour key' }),
     h('ul', { class: 'heat-key-row' },
       SCALE.map((sc) => h('li', {}, h('span', { class: `heat-swatch l${sc.value}`, 'aria-hidden': 'true', text: String(sc.value) }),
         h('span', {}, h('span', { class: 'visually-hidden', text: `${sc.value} ` }), sc.label))),
       h('li', {}, h('span', { class: 'heat-swatch is-empty', 'aria-hidden': 'true' }), h('span', { text: 'Not rated' }))),
-    h('ul', { class: 'heat-key-row' },
+    bleeding ? h('ul', { class: 'heat-key-row' },
       BLEED_KEY.map((b) => h('li', {}, h('span', { class: 'heat-key-bleed', 'aria-hidden': 'true' }, h('span', { class: `heat-bleed b-${b.value}` })),
-        h('span', { text: b.label })))));
+        h('span', { text: b.label })))) : null);
 }
 
 function heatmap(r, items, stats) {
@@ -625,7 +938,7 @@ function heatmap(r, items, stats) {
 
   requestAnimationFrame(() => { scroller.scrollLeft = scroller.scrollWidth; }); // most recent days in view
   return h('figure', { class: 'heat-figure' },
-    h('h2', { class: 'visually-hidden', id: 'heat-title', text: `Heatmap, ${shortDate(r.from)} to ${shortDate(r.to)}` }),
+    h('h4', { class: 'visually-hidden', id: 'heat-title', text: `Heatmap, ${shortDate(r.from)} to ${shortDate(r.to)}` }),
     heatKey(),
     ratedItems.length ? null : h('p', { class: 'trend-empty', text: 'Nothing rated in this range yet.' }),
     summary,
@@ -652,7 +965,7 @@ function showTip(host, content, x, y, { below = false } = {}) {
 function hideTip() { document.getElementById('trend-tip')?.remove(); }
 
 /* ---------- Comparison table ---------- */
-function renderCompare() {
+function renderCompare(panel) {
   const avail = cycleComparison(data.summary);
   const mode = state.compare ?? (avail ? 'cycle' : 'time');
   const effective = mode === 'cycle' && !avail ? 'time' : mode;
@@ -666,9 +979,8 @@ function renderCompare() {
     ];
   } else {
     const p = previousRange(r);
-    const preset = RANGES.find((x) => x.id === state.range && x.days);
-    const prevHead = preset ? preset.prev : `Previous ${plural(r.days, 'day')}`;
-    const curHead = preset ? preset.cur : `Selected ${plural(r.days, 'day')}`;
+    const prevHead = r.id === '3m' ? 'Previous 3 months' : `Previous ${plural(r.days, 'day')}`;
+    const curHead = r.id === 'custom' ? `Selected ${plural(r.days, 'day')}` : r.id === 'cycle' && r.label === 'This cycle' ? `This cycle (${plural(r.days, 'day')})` : r.label;
     periods = [
       { from: p.from, to: p.to, head: prevHead, span: `${prevHead}: ${shortDate(p.from)} to ${shortDate(p.to)}` },
       { from: r.from, to: r.to, head: curHead, span: `${curHead}: ${shortDate(r.from)} to ${shortDate(r.to)}` },
@@ -699,15 +1011,14 @@ function renderCompare() {
 
   const toggle = radioGroup('trend-compare', 'Compare', [{ id: 'cycle', label: 'By cycle' }, { id: 'time', label: 'By time' }], effective, (id) => {
     state.compare = id;
-    renderCompare();
+    renderCompare(panel);
     $(`input[name="trend-compare"][value="${$('input[name="trend-compare"]:checked')?.value || id}"]`)?.focus();
     if (id === 'cycle' && !avail) announce('Not enough recent cycles to compare. Showing by time instead.');
   }, 'cmp-toggle');
   const notice = !avail && state.compare !== 'time'
     ? h('p', { class: 'cmp-notice', id: 'cmp-notice', text: 'Not enough recent cycles to compare. Showing by time instead.' }) : null;
 
-  $('#trend-compare').replaceChildren(...[
-    h('h2', { class: 'trend-h2', id: 'cmp-title', text: 'Compare' }),
+  panel.replaceChildren(...[
     h('p', { class: 'muted cmp-sub', text: 'Typical level on days you rated each symptom.' }),
     toggle,
     notice,
@@ -728,11 +1039,11 @@ function wire() {
   new ResizeObserver(() => {
     clearTimeout(t);
     t = setTimeout(() => {
-      const root = $('#trend-chart');
+      const root = $('#tsec-lines');
       if (!data || !root || root.closest('[hidden]') || root.clientWidth === lastWidth) return;
-      if (state.view === 'lines') renderChart();
+      renderChart();
     }, 120);
-  }).observe($('#trend-chart'));
+  }).observe($('#trend-sections'));
 }
 
 /** Called by the router each time Trends opens; reloads data so it reflects the latest entries. */
@@ -740,5 +1051,6 @@ export async function showTrends() {
   wire();
   await load();
   renderControls();
+  renderSections();
   renderBody();
 }

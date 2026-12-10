@@ -9,7 +9,7 @@
  * when the new version takes over. If the person never taps it, the new version starts the next time
  * PlumAge is fully closed and reopened. (The very first install has nothing to replace and starts at once.)
  */
-const VERSION = 'plumage-v37';
+const VERSION = 'plumage-v38';
 
 const SHELL = [
   './',
@@ -26,6 +26,7 @@ const SHELL = [
   './js/cycles.js',
   './js/calendar-screen.js',
   './js/trends-screen.js',
+  './js/patterns.js',
   './js/summary-screen.js',
   './js/summary-data.js',
   './js/summary-draw.js',

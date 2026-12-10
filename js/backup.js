@@ -23,7 +23,7 @@ export const SNOOZE_DAYS = 7;          // "Not now" hides the reminder this long
 export const MAX_IMPORT_BYTES = 50 * 1024 * 1024;
 
 /** Settings that describe this device, not the notebook: never carried in a backup or merged. */
-export const DEVICE_ONLY = Object.freeze(['lastBackupAt', 'backupReminderSnoozedUntil', 'installBannerDismissedAt']);
+export const DEVICE_ONLY = Object.freeze(['lastBackupAt', 'backupReminderSnoozedUntil', 'installBannerDismissedAt', 'trendsSections']);
 
 export const NOT_A_BACKUP = "This isn't a PlumAge backup file, so nothing was changed. Choose a file named like “PlumAge backup 2026-12-02.json”.";
 export const TOO_NEW = 'This backup was made by a newer version of PlumAge. Open PlumAge while you\'re online so it updates, then try again. Nothing was changed.';

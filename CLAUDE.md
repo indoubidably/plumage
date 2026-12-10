@@ -91,7 +91,8 @@ js/today-screen.js      Today: daily entry form for any date (#today or #today/Y
 js/rating-bar.js        The rating bar: the one control for editing any 1–6 rating (slider semantics)
 js/cycles.js            Cycle logic (pure): start detection, manual overrides, lengths, min/max/median
 js/calendar-screen.js   Calendar: cycle summary, cycle-history bars, month view (#calendar or #calendar/YYYY-MM)
-js/trends-screen.js     Trends: range picker, line chart / heatmap (hand-built SVG + table), comparison table
+js/trends-screen.js     Trends: range picker, At a glance card, collapsible Details (patterns, lines, heatmap, compare, history, notes)
+js/patterns.js          Cycle patterns (pure): before/after-period windows vs the rest of each cycle, by-cycle-day medians
 js/notes-screen.js      Notes (#notes, from Calendar and Trends): search notes and tags, filter by tag, open a day
 js/backup.js            Backup file (JSON) and spreadsheet (CSV) export, import validation + merge, backup reminder rule, share-or-download
 js/data-screen.js       Settings › Your data: storage protection, last backup, Export and Import cards (dialogs)
@@ -113,7 +114,7 @@ img/logo-800.png        Web-sized wordmark generated from logo.png
 logo.png, icon.png      Original brand artwork (sources; not loaded by the app)
 tests/db.html           Data-layer tests; open in a browser (uses a throwaway "plumage-test" DB)
 tests/cycles.html       Cycle logic tests (pure functions, no storage)
-tests/trends.html       Trends calculations: ranges, medians, default symptoms, change words, by-cycle availability
+tests/trends.html       Trends calculations: ranges, medians, default symptoms, change words, by-cycle availability, glance rows, cycle patterns
 tests/backup.html       Backup/CSV/merge/validation/reminder rules, notes search, a real backup round trip (throwaway DB)
 tests/summary.html      Doctor summary model and PDF structure (pages, footer, xref, encoding)
 tests/config.html       Settings-list, migration, symptom library and support-card rule tests (same throwaway DB)
@@ -162,7 +163,8 @@ Database `plumage`, version 1:
     archived, and `id` never changes**, so daily entries must store item *ids*, not names.
     `support: true` marks the feelings item that triggers the support card ("Thoughts of self-harm"); it follows the id through renames.
     `library: <key>` marks an item that came from the Symptom library (see below).
-  - `todaySections`: which Today sections are open. `todayGuideShown`: ISO time the first-use rating guide played.
+  - `todaySections`: which Today sections are open. `trendsSections`: which Trends Details sections are open
+    (device-only, never in a backup). `todayGuideShown`: ISO time the first-use rating guide played.
   - `bleedingFields`: `{ clots, flooding, crampPain }`, which optional bleeding questions are on (all off by default).
   - `configVersion`: which one-time updates have run (2: new feelings; 3: five new body symptoms; 4: "Poor sleep" renamed
     "Trouble falling or staying asleep" (same id), four new body and four new feelings defaults, and all old 0–10
@@ -287,9 +289,32 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
 
 ## Trends screen (`js/trends-screen.js`)
 
-- No chart library: hand-built SVG for lines, an HTML `<table role="grid">` for the heatmap, so it all works offline.
-- **Range:** 2 weeks (14 days), 1 month (30), 3 months (91), 6 months (182), Custom (From/To, max today, ≤ 366 days).
-  Every range ends on or before today. **View:** Lines or Heatmap.
+Heading "Trends" (no eyebrow). A simple summary on top, collapsed details below.
+
+- **Range:** This cycle (default: latest period start to today; reads "Last 30 days" and covers 30 days when no period
+  started in the last 60), Last 3 cycles (start of the 3rd-last full cycle to today; with fewer, everything since the
+  first start, with a note), 3 months (91 days), Custom (From/To, max today, ≤ 366 days). Every range ends on or before today.
+  Each range has a "previous period of the same kind" for change labels: last cycle, the 3 full cycles before, or the
+  same number of days just before.
+- **At a glance** card (always visible): top 3 symptoms by typical level (median of rated days; ties as `defaultSelection`),
+  each with "Typically <level name>", a plum sparkline (no axes, `aria-hidden`, gaps for unrated days) and "↓ Better" /
+  "→ Same" / "↑ Worse" vs the previous period (same rules as the table; "—" if unrated there). Each row has a hidden
+  sentence ("Fatigue, typically Moderate, better than last cycle."). Two tiles: "Day N / of this cycle" (or "N days /
+  since your last period started" without a recent start) and "N days / last cycle length". One line with the clearest
+  pattern ("Your clearest pattern: …"), or "Patterns will appear after you've logged at least two full cycles."
+  Fewer than 5 logged days in the range: "Log a few more days and your summary will show up here." in place of the rows.
+- **"Make a doctor summary"**: full-width plum button right under the card (`#summary`).
+- **Details**: one card, a grouped list of sections, each header an `h3 > button[aria-expanded]` (≥ 44px) with a
+  one-line description; panels are rendered when opened (and re-rendered on range change). Open ones are saved in
+  `trendsSections`. Order: Cycle patterns, Symptom lines, Heatmap, Compared with last cycle, Cycle history, Notes and tags.
+- **Cycle patterns** (`js/patterns.js`, last 6 full cycles): for each symptom and window (the 5 days before a period start,
+  or the first 5 days after), compare the window's median with the rest of the same cycle (needs 2+ rated window days and
+  3+ rated rest days). A whole level or more = seen in that cycle. Possible pattern: seen in 2+ cycles and ≥ 60% of
+  those checked; Strong: 3+ cycles, ≥ 75%, never the opposite way. Statements ("Fatigue: higher in the 5 days before your
+  period starts than in the rest of the cycle." + "Seen in 3 of 4 cycles.") come first, under the "Days before period" /
+  "Days after period starts" toggle; then "By cycle day" (median per cycle day, 14 columns, plain table with the colour
+  key); then "These are patterns in your own entries, not a diagnosis. They can be useful to bring to your doctor."
+  Never predictions, never "abnormal".
 - **Lines:** up to 4 symptoms (`MAX_SERIES`), chosen with toggle chips (only symptoms rated in the range are offered).
   Default: the 3 with the highest typical level (median). Each slot keeps its colour and dash style while others are
   toggled: plum solid, coral dashed, teal dotted, amber dash-dot (`--series-1..4`; dark mode uses lighter tints
@@ -305,14 +330,17 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
   days. The key (six levels, Not rated, four bleeding markers) is always directly above. Cells are 32px wide (above the
   24px WCAG minimum; 44px-wide cells would make two weeks unreadable on a phone) and 44px tall; arrows move, Enter or
   tap shows the day with an "Open this day" link.
-- **Compare:** a real table. Typical = median of rated days, shown as number + level name (a .5 median reads
+- **Compared with last cycle:** a real table. Typical = median of rated days, shown as number + level name (a .5 median reads
   "Mild to Moderate"). Change: "↑ Worse", "↓ Better", "→ Same" (higher is always more severe), "—" if one side is
   unrated. By cycle (default when available): last completed cycle vs the current one ("Last cycle (N days)",
   "This cycle (day N so far)"); needs 2+ cycle starts with the latest within 60 days, otherwise By time with
-  "Not enough recent cycles to compare. Showing by time instead." By time: the range vs the same length before it
-  ("Last month" / "This month", "Previous 2 weeks" / "Last 2 weeks", …), with the exact dates underneath.
+  "Not enough recent cycles to compare. Showing by time instead." By time: the range vs the same length before it,
+  with the exact dates underneath.
+- **Cycle history:** shortest / longest / median of the last 6 full cycles, then a table newest first: Started, Length
+  ("Day N so far" for the current one; "(uncertain)" when days are unrecorded), Period days (light or heavier), Not recorded.
+- **Notes and tags:** days in the range with a note or tags, newest first, each a link to that day; "Search all notes" (`#notes`).
 
-## Doctor summary (`#summary`, from the "Doctor summary" button on Trends)
+## Doctor summary (`#summary`, from the "Make a doctor summary" button on Trends)
 
 - **Setup:** optional "Your name", "Date of birth", "Prepared for" (visible labels; placeholder "Dr. Lee, Women's Health
   Clinic"). "Remember on this device" saves name + DOB (setting `summaryProfile`); unchecking deletes it. "Prepared for"
@@ -340,7 +368,7 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
   uses the preview with print CSS; page footers there come from `@page` margin boxes (Chrome/Edge/Firefox; Safari prints
   without them; the PDF always has them).
 
-## Notes (`#notes`, linked from Calendar and Trends)
+## Notes (`#notes`, linked from Calendar and Trends' Notes and tags section)
 
 - Every day with a note or tags, newest first: date, note (line breaks kept), tags; a tags-only day says "No note".
   Each row is a link to `#today/YYYY-MM-DD`. Back goes to whichever screen the link was on (Calendar or Trends).

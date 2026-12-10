@@ -212,20 +212,19 @@
 
       <section class="screen" data-screen="trends" aria-labelledby="h-trends" hidden>
         <header class="screen-header">
-          <span class="eyebrow">Patterns</span>
           <h1 id="h-trends" tabindex="-1">Trends</h1>
         </header>
-        <div class="screen-links">
-        <a class="btn btn-secondary trend-summary-link" href="#summary">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M10 12h5"/><path d="M10 16h5"/><path d="M14 3v4h4"/></svg>
-          Doctor summary
-        </a>
-        <a class="btn btn-secondary" href="#notes"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M9 9h6"/><path d="M9 13h6"/><path d="M9 17h3"/></svg> Notes</a>
-        </div>
         <div class="trend-controls" id="trend-controls"></div>
         <p class="trend-range-label muted" id="trend-range-label"></p>
-        <div class="trend-chart" id="trend-chart"></div>
-        <section class="trend-compare" id="trend-compare" aria-labelledby="cmp-title"></section>
+        <section class="card glance" id="trend-glance" aria-labelledby="glance-title"></section>
+        <a class="btn btn-primary btn-block trend-summary-link" href="#summary">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M10 12h5"/><path d="M10 16h5"/><path d="M14 3v4h4"/></svg>
+          Make a doctor summary
+        </a>
+        <section class="trend-details" aria-labelledby="trend-details-title">
+          <h2 class="eyebrow" id="trend-details-title">Details</h2>
+          <div class="card trend-sections" id="trend-sections"></div>
+        </section>
         <p class="visually-hidden" id="trend-live" role="status" aria-live="polite"></p>
       </section>
 
@@ -548,15 +547,17 @@
             <details class="help-topic">
               <summary><h2>Reading Trends and the heatmap</h2></summary>
               <div class="help-body">
-                <p>Choose a range, then Lines or Heatmap. Lines shows up to four symptoms over time; gaps are days not rated, and shaded columns are days with bleeding. Tap a point to see the exact rating.</p>
+                <p>Choose a range: this cycle (or the last 30 days, if no period has started in the last 60), the last 3 cycles, 3 months, or your own dates. “At a glance” shows your three highest symptoms with their typical level, a small line of their daily ratings and whether they're better, the same or worse than the period before. It also shows your cycle day, your last cycle's length and your clearest cycle pattern.</p>
+                <p>Tap any section under Details to open it; PlumAge remembers which ones you keep open on this device. Cycle patterns shows symptoms that were higher or lower just before or just after a period started, in at least two full cycles, and how often. They're patterns in your own entries, not a diagnosis and not predictions.</p>
+                <p>Symptom lines shows up to four symptoms over time; gaps are days not rated, and shaded columns are days with bleeding. Tap a point to see the exact rating.</p>
                 <p>The heatmap shows every symptom as a row of squares, one per day. Darker squares are more severe, and each one shows its number, so you don't need to tell colours apart. An empty outlined square means not rated. The key above the heatmap lists the six levels and the bleeding marks.</p>
-                <p>The table at the bottom compares your typical level (the middle value of the days you rated) between this cycle and the last, or between this period and the one before.</p>
+                <p>The comparison table shows your typical level (the middle value of the days you rated) for every symptom, this cycle against the last, or this period against the one before.</p>
               </div>
             </details>
             <details class="help-topic">
               <summary><h2>Making a Doctor summary</h2></summary>
               <div class="help-body">
-                <p>On Trends, tap “Doctor summary”. Add your name and who it's for if you like (all optional), choose a range and what to include, and check the preview.</p>
+                <p>On Trends, tap “Make a doctor summary”. Add your name and who it's for if you like (all optional), choose a range and what to include, and check the preview.</p>
                 <p>Then Share (to send the PDF by email, Messages or AirDrop, or save it to Files), Download PDF or Print. Notes are left out unless you include them.</p>
               </div>
             </details>

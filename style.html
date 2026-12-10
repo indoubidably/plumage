@@ -307,6 +307,22 @@
         <tbody><tr><th scope="row">Hot flashes</th><td class="cmp-level"><span class="cmp-num">3</span> <span class="cmp-word">Mild</span></td><td class="cmp-level"><span class="cmp-num">4.5</span> <span class="cmp-word">Moderate to Severe</span></td><td class="cmp-change"><span class="cmp-arrow" aria-hidden="true">↑</span> Worse</td></tr>
         <tr><th scope="row">Low mood</th><td class="cmp-level"><span class="cmp-num">2</span> <span class="cmp-word">Minimal</span></td><td class="cmp-level"><span class="cmp-num">2</span> <span class="cmp-word">Minimal</span></td><td class="cmp-change"><span class="cmp-arrow" aria-hidden="true">→</span> Same</td></tr></tbody></table></div>
       <p class="sg-mt3 cmp-notice">Not enough recent cycles to compare. Showing by time instead.</p>
+      <h3 class="sg-mt5">At a glance, doctor summary button, Details</h3>
+      <p class="small muted">The top of Trends: the 3 highest symptoms (sparkline in series-1 plum, decorative; each row has a hidden sentence), two stat tiles, the clearest pattern. Then a full-width plum button, then the collapsed sections (each header a button with aria-expanded).</p>
+      <section class="card glance" aria-label="At a glance sample">
+        <h2 class="glance-title">At a glance</h2>
+        <ul class="glance-list"><li class="glance-row"><span class="visually-hidden">Fatigue, typically Moderate, better than last cycle.</span><span class="glance-name" aria-hidden="true"><span class="glance-item">Fatigue</span><span class="glance-typical muted">Typically Moderate</span></span><svg class="glance-spark" width="96" height="32" viewBox="0 0 96 32" aria-hidden="true"><line class="glance-spark-base" x1="3" x2="93" y1="29" y2="29"/><path class="glance-spark-line" d="M3 13 L16 8 L29 13 L42 18 M68 18 L81 23 L93 18"/></svg><span class="glance-change cmp-change is-better" aria-hidden="true"><span class="cmp-arrow">↓</span> Better</span></li>
+        <li class="glance-row"><span class="glance-name"><span class="glance-item">Hot flashes</span><span class="glance-typical muted">Typically Mild to Moderate</span></span><svg class="glance-spark" width="96" height="32" viewBox="0 0 96 32" aria-hidden="true"><line class="glance-spark-base" x1="3" x2="93" y1="29" y2="29"/><path class="glance-spark-line" d="M3 18 L19 13 L35 18 L51 13 L67 13 L83 18 L93 13"/></svg><span class="glance-change cmp-change is-same"><span class="cmp-arrow" aria-hidden="true">→</span> Same</span></li></ul>
+        <p class="small muted glance-vs">Change compared with last cycle (Oct 30 to Nov 26).</p>
+        <dl class="glance-tiles"><div class="glance-tile"><dt class="glance-tile-label">of this cycle</dt><dd class="glance-tile-value">Day 12</dd></div><div class="glance-tile"><dt class="glance-tile-label">last cycle length</dt><dd class="glance-tile-value">28 days</dd></div></dl>
+        <p class="glance-pattern">Your clearest pattern: Fatigue, higher in the 5 days before your period starts (seen in 3 of 4 cycles).</p>
+      </section>
+      <a class="btn btn-primary btn-block trend-summary-link" href="#">Make a doctor summary</a>
+      <div class="card trend-sections">
+        <div class="tsec"><h3 class="tsec-head"><button type="button" class="tsec-btn" aria-expanded="true"><span class="tsec-label"><span class="tsec-title">Cycle patterns</span><span class="tsec-desc">What tends to happen at different points in your cycle</span></span><span class="tsec-chevron" aria-hidden="true"></span></button></h3>
+          <div class="tsec-panel"><ul class="pat-list"><li class="pat-card"><span class="pat-badge is-strong">Strong pattern</span><p class="pat-text">Fatigue: higher in the 5 days before your period starts than in the rest of the cycle.</p><p class="small muted pat-seen">Seen in 3 of 4 cycles.</p></li><li class="pat-card"><span class="pat-badge is-possible">Possible pattern</span><p class="pat-text">Headache: lower in the first 5 days after your period starts than in the rest of the cycle.</p><p class="small muted pat-seen">Seen in 2 of 3 cycles.</p></li></ul></div></div>
+        <div class="tsec"><h3 class="tsec-head"><button type="button" class="tsec-btn" aria-expanded="false"><span class="tsec-label"><span class="tsec-title">Symptom lines</span><span class="tsec-desc">Pick up to 4 symptoms over time</span></span><span class="tsec-chevron" aria-hidden="true"></span></button></h3></div>
+      </div>
     </div>
   </section>
 
