@@ -6,7 +6,7 @@
 import { PdfDoc, wrap, textWidth } from './pdf.js';
 import {
   headerLines, SCALE_LINE, levelCell, topSentence, heatSentence, bleedSentences, cycleRows, medLine, medTitle, medTimesText,
-  footerText, DISCLAIMER, fmtDate, fmtShort, PRESENT_MIN, CYCLE_DAY_COLUMNS, balancedChunks,
+  footerText, DISCLAIMER, fmtDate, fmtShort, PRESENT_MIN, CYCLE_DAY_COLUMNS, balancedChunks, plural,
 } from './summary-data.js';
 import {
   PAPER, drawGrid, heatColumns, cycleDayColumns, drawHeatKey, drawLines, drawSample, drawBleedStrip, drawBleedLegend, CHART_FONT,
@@ -167,10 +167,10 @@ export function makeSummaryPdf(m, { logo } = {}) {
     for (const s of bleedSentences(m)) para(s, { size: 9 });
     const rows = cycleRows(m);
     if (rows.length) {
-      table([{ label: 'Cycle start', w: 0.22 }, { label: 'Ends', w: 0.2 }, { label: 'Length', w: 0.2 }, { label: 'Note', w: 0.38 }],
-        rows.map((r) => [r.start, r.end, r.length, r.note]));
+      table([{ label: 'Cycle start', w: 0.34 }, { label: 'Ends', w: 0.33 }, { label: 'Length', w: 0.33 }],
+        rows.map((r) => [r.start, r.end, r.length]));
     }
-    para('Cycle length counts from one period start to the next. A cycle is marked uncertain when some of its days have nothing recorded.', { size: CHART_FONT, color: PAPER.muted });
+    para('Cycle length counts from one period start to the next.', { size: CHART_FONT, color: PAPER.muted });
   }
 
   /* ---- By cycle day ---- */
@@ -180,7 +180,7 @@ export function makeSummaryPdf(m, { logo } = {}) {
     else {
       para('Rows are symptoms; columns are cycle days counted from each period start (day 1), with the date every 7 days. Numbers are ratings on the 1–6 scale; blank means not rated.', { size: 8.5, color: PAPER.muted });
       for (const t of m.cycleTables) {
-        subheading(`Cycle starting ${fmtDate(t.start)}${t.inProgress ? ` (in progress, day ${t.days.at(-1).cycleDay})` : ` (${t.length} days)`}${t.partial ? ', from the start of this range' : ''}`);
+        subheading(`Cycle starting ${fmtDate(t.start)}${t.inProgress ? ` (in progress, day ${t.days.at(-1).cycleDay})` : ` (${plural(t.length, 'day')})`}${t.partial ? ', from the start of this range' : ''}`);
         for (const [i, j] of balancedChunks(t.days.length)) {
           const days = t.days.slice(i, j);
           const args = {

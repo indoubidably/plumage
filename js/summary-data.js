@@ -41,7 +41,7 @@ const parseKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new
 export const fmtDate = (k, opts = { month: 'long', day: 'numeric', year: 'numeric' }) => parseKey(k).toLocaleDateString('en-US', opts);
 export const fmtShort = (k) => fmtDate(k, { month: 'short', day: 'numeric' });
 export const fmtMD = (k) => `${Number(k.slice(5, 7))}/${Number(k.slice(8))}`;
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** "4 Moderate"; a half (median between two levels) reads "3.5 Mild to Moderate". */
 export function levelWords(v) {
@@ -161,8 +161,8 @@ export function buildSummary({ entries, lists, today, range, include, profile = 
   let gap = null, run = null;
   days.forEach((d, i) => {
     if (isFlow(bleeding[i])) { run = null; return; }
-    if (!run) run = { from: d, to: d, days: 0, unknown: 0 };
-    run.to = d; run.days++; if (!byDate.has(d)) run.unknown++;
+    if (!run) run = { from: d, to: d, days: 0 };
+    run.to = d; run.days++;
     if (!gap || run.days > gap.days) gap = { ...run };
   });
   if (gap) gap.ongoing = gap.to === range.to && range.to === today;
@@ -233,7 +233,7 @@ export const levelCell = (v) => (v == null ? '' : `${v} ${levelWords(v)}`);
 
 export function topSentence(s, m) {
   const when = s.maxDates.length === 1 ? `on ${fmtShort(s.maxDates[0])}` : `on ${plural(s.maxDates.length, 'day')}, most recently ${fmtShort(s.maxDates.at(-1))}`;
-  return `${s.name}: typically ${s.median} ${levelWords(s.median)}, highest ${s.max} ${levelWords(s.max)} ${when}; rated on ${s.rated} of ${m.range.days} days.`;
+  return `${s.name}: typically ${s.median} ${levelWords(s.median)}, highest ${s.max} ${levelWords(s.max)} ${when}; rated on ${s.rated} of ${plural(m.range.days, 'day')}.`;
 }
 export function heatSentence(m) {
   if (!m.heat.rows.length) return 'Nothing was rated in this range.';
@@ -248,17 +248,15 @@ export function bleedSentences(m) {
   out.push(b.days ? `Bleeding (including spotting) recorded on ${plural(b.days, 'day')}.` : 'No bleeding recorded in this range.');
   out.push(b.starts.length ? `Period starts: ${b.starts.map((s) => fmtShort(s.date) + (s.source === 'manual' ? ' (marked manually)' : '')).join(', ')}.` : 'No period start in this range.');
   if (b.gap && b.gap.days >= 2) {
-    out.push(`Longest stretch without period bleeding: ${plural(b.gap.days, 'day')} (${fmtShort(b.gap.from)} to ${fmtShort(b.gap.to)}${b.gap.ongoing ? ', still going' : ''})`
-      + `${b.gap.unknown ? `, including ${plural(b.gap.unknown, 'day')} with nothing recorded` : ''}.`);
+    out.push(`Longest stretch without period bleeding: ${plural(b.gap.days, 'day')} (${fmtShort(b.gap.from)} to ${fmtShort(b.gap.to)}${b.gap.ongoing ? ', still going' : ''}).`);
   }
   return out;
 }
 export function cycleRows(m) {
   const rows = m.bleed.cycles.map((c) => ({
-    start: fmtShort(c.start), end: fmtShort(c.end), length: `${c.length} days`,
-    note: c.uncertain ? `uncertain: ${plural(c.unknownDays, 'day')} not recorded` : '',
+    start: fmtShort(c.start), end: fmtShort(c.end), length: plural(c.length, 'day'),
   }));
-  if (m.bleed.current) rows.push({ start: fmtShort(m.bleed.current.start), end: 'ongoing', length: `day ${m.bleed.current.cycleDay} so far`, note: '' });
+  if (m.bleed.current) rows.push({ start: fmtShort(m.bleed.current.start), end: 'ongoing', length: `day ${m.bleed.current.cycleDay} so far` });
   return rows;
 }
 export function medLine(med) { return `${plural(med.days, 'day')}: ${runsText(med.runs)}`; }

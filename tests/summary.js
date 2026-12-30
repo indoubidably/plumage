@@ -73,6 +73,7 @@ try {
   ok(S.fileName({ ...m, profile: { name: '' }, prepared: today }) === 'PlumAge summary 2026-12-02.pdf', 'file name without name');
   ok(S.fileName({ ...m, profile: { name: 'A/B: "C"' } }) === 'PlumAge summary AB C 2026-12-02.pdf', 'file name drops characters files cannot hold');
   ok(S.levelCell(3.5) === '3.5 Mild to Moderate' && S.levelCell(null) === '', 'level text, including halves');
+  ok(!/uncertain|not recorded|nothing recorded/i.test(JSON.stringify([S.bleedSentences(m6), S.cycleRows(m6)])) && S.cycleRows(m6)[0].length === '30 days', 'cycles: plain lengths, no uncertainty text');
   ok(!S.bleedSentences(m).join(' ').match(/predict|late|overdue|next period|average|abnormal/i), 'no predictions or judgements');
 
   // PDF basics

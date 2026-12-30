@@ -1,6 +1,6 @@
 /* PlumAge — Today: the daily entry form, for today or any past date. Autosaves every change. */
 import { getEntry, getEntries, saveEntry, deleteEntry, toDateKey, fromDateKey, getSetting, setSetting } from './db.js';
-import { isAutoStart, overrideFor, addDays } from './cycles.js';
+import { findStarts, isAutoStart, isFlow, overrideFor, addDays, MIN_START_GAP } from './cycles.js';
 import { getList, getBleedingFields, BLEEDING_FIELDS, ensureMigrated } from './config.js';
 import { syncSupportCard } from './support.js';
 import { BLEEDING_LEVELS, IS_BLEEDING, isEmptyEntry, isRating } from './entry.js';
@@ -281,12 +281,22 @@ function bleedingSection() {
 /* ---------- Cycle start (manual override of auto-detection) ---------- */
 const FLAG = '<path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/>';
 
-/** { auto, manual, isStart } for the open day. Auto needs this day's bleeding and the 2 days before. */
+/**
+ * { auto, manual, isStart, joined } for the open day, by the same rules as Calendar and Trends.
+ * auto: a start without any override. joined: the earlier start this day counts with, when it would have
+ * been a start of its own but is too close to that one (see MIN_START_GAP).
+ */
 function cycleState() {
-  const bleedingOn = (k) => (k === state.date ? state.entry?.bleeding : state.prevBleeding.get(k));
-  const auto = isAutoStart(state.date, bleedingOn);
-  const manual = typeof state.entry?.cycleStart === 'boolean' ? state.entry.cycleStart : null;
-  return { auto, manual, isStart: manual ?? auto };
+  const { date, entry, before } = state;
+  const bleeding = entry?.bleeding;
+  const manual = typeof entry?.cycleStart === 'boolean' ? entry.cycleStart : null;
+  const startsWith = (cycleStart) => findStarts([...before, { date, bleeding, cycleStart }]);
+  const starts = startsWith(manual ?? undefined);
+  const isStart = starts.at(-1)?.date === date;
+  const auto = startsWith(undefined).at(-1)?.date === date;
+  const bleedingOn = (k) => (k === date ? bleeding : before.find((e) => e.date === k)?.bleeding);
+  const wouldStart = manual ?? isAutoStart(date, bleedingOn);
+  return { auto, manual, isStart, joined: wouldStart && !isStart ? starts.at(-1).date : null };
 }
 
 function cycleControl() {
@@ -294,8 +304,8 @@ function cycleControl() {
   const btn = h('button', {
     class: 'btn btn-secondary', type: 'button', id: 'cycle-toggle', 'aria-describedby': 'cycle-status',
     onclick: () => {
-      const { auto, isStart } = cycleState();
-      commit({ cycleStart: overrideFor(!isStart, auto) });
+      const { auto, manual, isStart } = cycleState();
+      commit({ cycleStart: overrideFor(!(isStart || manual === true), auto), cycleStartConfirmed: undefined });
     },
   });
   state.refs.cycle = { status, btn };
@@ -305,15 +315,18 @@ function cycleControl() {
 function updateCycleControl() {
   const ref = state.refs.cycle;
   if (!ref) return;
-  const { auto, manual, isStart } = cycleState();
+  const { auto, manual, isStart, joined } = cycleState();
   let text = '';
   if (isStart && manual === true) text = 'You marked this day as a period start.';
   else if (isStart) text = 'Counted as a period start: bleeding after 2 or more days without.';
-  else if (manual === false && auto) text = "You marked this as not a new cycle.";
+  else if (joined) {
+    const day = fromDateKey(joined).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+    text = `${manual === true ? 'You marked this day as a period start, but it counts' : 'Counts'} as part of the cycle that started ${day}. Starts less than ${MIN_START_GAP} days apart are one cycle.`;
+  } else if (manual === false && auto) text = "You marked this as not a new cycle.";
   ref.status.replaceChildren(...(text ? [svg(FLAG, 18), h('span', { text })] : []));
   ref.status.hidden = !text;
   ref.status.classList.toggle('is-start', isStart);
-  ref.btn.textContent = isStart ? 'Not a new cycle' : 'Mark as period start';
+  ref.btn.textContent = isStart || manual === true ? 'Not a new cycle' : 'Mark as period start';
 }
 
 function checkSection(key, items, emptyText) {
@@ -517,12 +530,12 @@ async function render(date) {
   const [entry, body, feelings, impacts, meds, tags, bleedingFields, open, before] = await Promise.all([
     getEntry(date), getList('body'), getList('feelings'), getList('impacts'), getList('meds'), getList('tags'),
     getBleedingFields(), getSetting('todaySections', null),
-    getEntries(addDays(date, -2), addDays(date, -1)), // for cycle-start detection
+    getEntries(undefined, addDays(date, -1)), // for cycle-start detection
   ]);
   if (guideShown === null) guideShown = !!(await getSetting('todayGuideShown', null));
   state = {
     date, entry, bleedingFields,
-    prevBleeding: new Map(before.map((e) => [e.date, e.bleeding])),
+    before: before.filter((e) => isFlow(e.bleeding) || typeof e.cycleStart === 'boolean'), // all that cycle starts depend on
     open: { ...SECTION_DEFAULT_OPEN, ...(open || {}) },
     refs: { meta: {}, rows: {}, rated: {}, fill: null, note: null, support: null },
   };

@@ -47,9 +47,8 @@
   --bleed-heavy: #86304F;
   --bleed-on-fill: #2A1E24;
   --bleed-on-heavy: #FFFBF8;
-  /* Cycle history bars: plum; uncertain cycles lighter (and labelled). */
+  /* Cycle history bars. */
   --cycle-bar: var(--brand-plum);
-  --cycle-bar-uncertain: color-mix(in srgb, var(--brand-plum) 35%, var(--bg));
   --cal-selected: color-mix(in srgb, var(--brand-plum) 13%, var(--bg)); /* range highlight: a plum tint, distinct from every bleeding pink */
   /* Trends: line series (each also has its own dash style), bleeding shade, heat-cell number ink */
   --series-1: #5B1F4A;           /* plum, solid */
@@ -134,7 +133,6 @@
     --bar-notch: color-mix(in srgb, #F4ECEF 16%, transparent);
     --bar-shadow: color-mix(in srgb, #000 40%, transparent);
     --cycle-bar: #D9A6C9;            /* plum would vanish on the dark surface; 8.9:1 */
-    --cycle-bar-uncertain: color-mix(in srgb, #D9A6C9 40%, var(--bg));
     --cal-selected: color-mix(in srgb, #EBC3DD 20%, var(--bg));
     --series-1: #C08AE0;            /* dark set: validated for CVD and contrast on the dark surface */
     --series-2: #F07A6A;
@@ -167,7 +165,6 @@
   --bar-notch: color-mix(in srgb, #F4ECEF 16%, transparent);
   --bar-shadow: color-mix(in srgb, #000 40%, transparent);
   --cycle-bar: #D9A6C9;            /* plum would vanish on the dark surface; 8.9:1 */
-  --cycle-bar-uncertain: color-mix(in srgb, #D9A6C9 40%, var(--bg));
   --cal-selected: color-mix(in srgb, #EBC3DD 20%, var(--bg));
   --series-1: #C08AE0;            /* dark set: validated for CVD and contrast on the dark surface */
   --series-2: #F07A6A;
@@ -1140,9 +1137,15 @@ button.link-row { padding: 0; border: 0; background: none; font: inherit; text-a
   border-radius: 0 4px 4px 0;              /* rounded data end, square at the baseline */
   background: var(--cycle-bar);
 }
-.cycle-bar-row.is-uncertain .cycle-bar { background: var(--cycle-bar-uncertain); }
 .cycle-bar-value { display: flex; flex-direction: column; color: var(--ink); font-variant-numeric: tabular-nums; }
-.cycle-bar-flag { color: var(--ink-muted); }
+.cycle-review { display: inline-flex; align-items: center; min-width: var(--tap); min-height: var(--tap); }
+.hist-table .cycle-review { margin-left: var(--space-2); }
+.cycle-prompt { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--feather-soft); color: var(--ink); }
+.cycle-prompt p { margin: 0 0 var(--space-2); }
+.cycle-prompt-dates { font-weight: 600; }
+.cycle-prompt-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.cycle-prompt .cycle-prompt-status { margin: var(--space-2) 0 0; }
+.cycle-prompt .cycle-prompt-status:empty { display: none; }
 .cycle-empty p { margin-bottom: 0; }
 
 .cal { margin-top: var(--space-2); }

@@ -10,6 +10,8 @@
  *   note             string
  *   cycleStart       true | false         manual override of cycle-start detection (see js/cycles.js);
  *                                          absent = follow auto-detection
+ *   cycleStartConfirmed  "YYYY-MM-DD"    the earlier start this hand-marked start was confirmed against
+ *                                          ("Yes" in Cycle history; see js/cycle-review.js)
  *   supportCard      'shown' | 'dismissed'   (see js/support.js)
  *
  * UNKNOWN IS NOT NONE. A missing entry, or a missing field/key, means "not recorded".

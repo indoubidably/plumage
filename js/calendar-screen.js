@@ -2,6 +2,7 @@
 import { getEntries, getEntry, saveEntry, deleteEntry, toDateKey } from './db.js';
 import { summarizeCycles, addDays, daysBetween } from './cycles.js';
 import { isEmptyEntry } from './entry.js';
+import { closeStartPrompts, reviewLink } from './cycle-review.js';
 
 /* ---------- Helpers ---------- */
 function h(tag, attrs = {}, ...children) {
@@ -42,7 +43,6 @@ const parseKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new
 const fmt = (k, opts) => parseKey(k).toLocaleDateString(undefined, opts);
 const monthKey = (k) => k.slice(0, 7);
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
-const fmtLen = (n) => (Number.isInteger(n) ? days(n) : `${n} days`); // a median can end in .5
 function listJoin(items) {
   try { return new Intl.ListFormat(undefined, { type: 'conjunction' }).format(items); } catch { return items.join(', '); }
 }
@@ -89,35 +89,33 @@ function renderSummary() {
     blocks.push(h('p', { class: 'muted cycle-wait', text: 'Cycle lengths appear here once a second period start is recorded.' }));
   } else {
     const n = recent.length;
-    const lengths = recent.map((c) => `${c.length}${c.uncertain ? ' (uncertain)' : ''}`);
     blocks.push(h('section', { class: 'cycle-recent', 'aria-labelledby': 'cycle-recent-title' },
       h('h2', { class: 'cycle-subtitle', id: 'cycle-recent-title', text: n === 1 ? 'Last cycle' : `Last ${n} cycles` }),
       h('dl', { class: 'cycle-stats' },
-        stat('Shortest', fmtLen(stats.min)),
-        stat('Longest', fmtLen(stats.max)),
-        stat('Median', fmtLen(stats.median))),
-      h('p', { class: 'small muted cycle-lengths', text: `Oldest first: ${listJoin(lengths)} days.` })));
-    blocks.push(historyChart(cycles));
+        stat('Shortest', days(stats.min)),
+        stat('Longest', days(stats.max)),
+        stat('Median', days(stats.median))),
+      h('p', { class: 'small muted cycle-lengths', text: `Lengths in days, oldest first: ${listJoin(recent.map((c) => String(c.length)))}.` })));
+    blocks.push(historyChart(cycles, summary.closeStarts));
   }
   root.replaceChildren(...blocks);
 }
 const stat = (label, value) => h('div', { class: 'cycle-stat' }, h('dt', { text: label }), h('dd', { text: value }));
 
 /** One horizontal bar per completed cycle, oldest first. Plain list + text summary for screen readers. */
-function historyChart(cycles) {
+function historyChart(cycles, closeStarts) {
   const max = Math.max(...cycles.map((c) => c.length));
-  const uncertain = cycles.filter((c) => c.uncertain).length;
   const first = cycles[0].start;
   const lastEnd = cycles.at(-1).end;
   const summaryText = `${cycles.length === 1 ? '1 cycle' : `${cycles.length} cycles`}, ${fmt(first, { month: 'long', day: 'numeric', year: 'numeric' })} to ${fmt(lastEnd, { month: 'long', day: 'numeric', year: 'numeric' })}. `
-    + `Shortest ${days(Math.min(...cycles.map((c) => c.length)))}, longest ${days(max)}.`
-    + (uncertain ? ` ${uncertain === 1 ? '1 cycle has' : `${uncertain} cycles have`} days with nothing recorded, marked uncertain.` : '');
+    + `Shortest ${days(Math.min(...cycles.map((c) => c.length)))}, longest ${days(max)}.`;
   const year = (k) => k.slice(0, 4);
   const multiYear = year(first) !== year(lastEnd);
   return h('figure', { class: 'cycle-chart' },
-    h('h2', { class: 'cycle-subtitle', text: 'Cycle history' }),
+    h('h2', { class: 'cycle-subtitle', id: 'cycle-history-title', tabindex: '-1', text: 'Cycle history' }),
     h('figcaption', { class: 'small muted', text: summaryText }),
-    h('ol', { class: 'cycle-bars' }, cycles.map((c) => h('li', { class: `cycle-bar-row${c.uncertain ? ' is-uncertain' : ''}` },
+    closeStartPrompts(closeStarts, afterReview),
+    h('ol', { class: 'cycle-bars' }, cycles.map((c) => h('li', { class: 'cycle-bar-row' },
       h('span', { class: 'cycle-bar-date' },
         h('span', { class: 'visually-hidden', text: 'Started ' }),
         fmt(c.start, multiYear ? { month: 'short', day: 'numeric', year: '2-digit' } : { month: 'short', day: 'numeric' })),
@@ -125,9 +123,14 @@ function historyChart(cycles) {
         h('span', { class: 'cycle-bar', style: `--w: ${(c.length / max) * 100}%` })),
       h('span', { class: 'cycle-bar-value' },
         h('span', { text: days(c.length) }),
-        c.uncertain ? h('span', { class: 'cycle-bar-flag' },
-          h('span', { class: 'visually-hidden', text: ', ' }), 'uncertain',
-          h('span', { class: 'visually-hidden', text: ` (${days(c.unknownDays)} with nothing recorded)` })) : null)))));
+        reviewLink(c))))));
+}
+
+/** After an answer to a "These starts are only N days apart" prompt: recalculate, keep focus nearby. */
+async function afterReview(message) {
+  await loadData();
+  ($('#cycle-history-title') || $('#h-calendar'))?.focus();
+  announce(message);
 }
 
 /* ---------- Month grid ---------- */
@@ -425,11 +428,11 @@ function openPanel(a, b) {
   const setAll = h('div', { class: 'log-all', role: 'group', 'aria-labelledby': 'log-all-label' },
     h('span', { class: 'log-all-label', id: 'log-all-label', text: 'Set all to' }),
     h('div', { class: 'log-flow' }, FLOWS.map((f) => h('button', {
-      type: 'button', class: 'btn btn-secondary log-all-btn', 'aria-label': `Set all ${n === 1 ? '' : `${n} `}days to ${f.label.toLowerCase()}`,
+      type: 'button', class: 'btn btn-secondary log-all-btn', 'aria-label': `Set ${n === 1 ? '1 day' : `all ${n} days`} to ${f.label.toLowerCase()}`,
       onclick: () => {
         rows.forEach((r) => setRow(r, f.value));
         const changing = rows.filter((r) => r.logged && r.before !== f.value).length;
-        announce(`All ${n === 1 ? '' : `${n} `}days set to ${f.label.toLowerCase()}.${changing ? ` ${changing === 1 ? '1 day' : `${changing} days`} already logged will change when you save.` : ''}`);
+        announce(`${n === 1 ? '1 day' : `All ${n} days`} set to ${f.label.toLowerCase()}.${changing ? ` ${changing === 1 ? '1 day' : `${changing} days`} already logged will change when you save.` : ''}`);
       },
     }, f.label))));
 

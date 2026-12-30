@@ -6,14 +6,20 @@
  *   and spotting or unknown days don't break the 2-day gap (spotting often leads into a period).
  * - A manual override on the day wins: entry.cycleStart === true ("Mark as period start") or false
  *   ("Not a new cycle"). Store an override only when it differs from auto-detection (see overrideFor).
+ * - Two starts less than MIN_START_GAP days apart are one cycle, keeping the earlier, unless BOTH were
+ *   marked by hand. (Auto-detection only looks at bleeding, so a hand-marked start on a spotting day used
+ *   to be followed by a second, automatic start when the flow began the next day.) A hand-marked pair is
+ *   kept, and listed in `closeStarts` until the person answers (entry.cycleStartConfirmed).
  * - A cycle runs from one start to the day before the next; its length is the days between the starts.
  *   The current (open) cycle has no length yet.
- * - A cycle is UNCERTAIN when any day in it has no entry (unknown is not none).
+ * - Lengths depend only on the starts. A day with no entry counts as no bleeding here, nothing more.
  * - Deliberately absent: predictions, "late"/"overdue", averages, and any judgement of a cycle as abnormal.
  */
 
 export const START_GAP_DAYS = 2;
 export const HISTORY_COUNT = 6;
+export const MIN_START_GAP = 7;      // starts closer than this are one cycle, unless both were marked by hand
+export const SHORT_CYCLE_DAYS = 18;  // completed cycles under this get a "Review" link; never changed automatically
 
 /** Light-or-heavier bleeding: the only kind that can start a cycle. */
 export const isFlow = (bleeding) => bleeding === 'light' || bleeding === 'medium' || bleeding === 'heavy';
@@ -54,9 +60,15 @@ export function findStarts(entries) {
   const byDate = new Map(entries.map((e) => [e.date, e]));
   const bleedingOn = (k) => byDate.get(k)?.bleeding;
   const starts = [];
+  const add = (date, source) => {
+    const prev = starts.at(-1);
+    const close = prev && daysBetween(prev.date, date) < MIN_START_GAP;
+    if (close && !(prev.source === 'manual' && source === 'manual')) return; // same cycle: keep the earlier start
+    starts.push({ date, source });
+  };
   for (const e of [...entries].sort((a, b) => (a.date < b.date ? -1 : 1))) {
-    if (e.cycleStart === true) starts.push({ date: e.date, source: 'manual' });
-    else if (e.cycleStart !== false && isAutoStart(e.date, bleedingOn)) starts.push({ date: e.date, source: 'auto' });
+    if (e.cycleStart === true) add(e.date, 'manual');
+    else if (e.cycleStart !== false && isAutoStart(e.date, bleedingOn)) add(e.date, 'auto');
   }
   return starts;
 }
@@ -73,28 +85,30 @@ export function median(values) {
  * Everything the Calendar summary needs.
  * Returns {
  *   starts,                       // [{ date, source }]
- *   cycles,                       // completed cycles, oldest first: [{ start, end, length, unknownDays, uncertain }]
+ *   cycles,                       // completed cycles, oldest first: [{ start, end, length }]
  *   current,                      // { start, daysSince, cycleDay } or null
  *   recent,                       // the last HISTORY_COUNT completed cycles
  *   stats,                        // { min, max, median } of `recent` lengths, or null
+ *   closeStarts,                  // hand-marked starts under MIN_START_GAP apart, not yet confirmed: [{ first, second, days }]
  * }
  */
 export function summarizeCycles(entries, today) {
   const starts = findStarts(entries).filter((s) => s.date <= today);
-  const known = new Set(entries.map((e) => e.date));
+  const confirmed = new Map(entries.map((e) => [e.date, e.cycleStartConfirmed]));
   const cycles = [];
+  const closeStarts = [];
   for (let i = 0; i + 1 < starts.length; i++) {
     const start = starts[i].date;
     const end = addDays(starts[i + 1].date, -1);
     const length = daysBetween(start, starts[i + 1].date);
-    let unknownDays = 0;
-    for (let d = 0; d < length; d++) if (!known.has(addDays(start, d))) unknownDays++;
-    cycles.push({ start, end, length, unknownDays, uncertain: unknownDays > 0 });
+    cycles.push({ start, end, length });
+    const second = starts[i + 1].date;
+    if (length < MIN_START_GAP && confirmed.get(second) !== start) closeStarts.push({ first: start, second, days: length });
   }
   const last = starts.at(-1);
   const current = last ? { start: last.date, daysSince: daysBetween(last.date, today), cycleDay: daysBetween(last.date, today) + 1 } : null;
   const recent = cycles.slice(-HISTORY_COUNT);
   const lengths = recent.map((c) => c.length);
   const stats = lengths.length ? { min: Math.min(...lengths), max: Math.max(...lengths), median: median(lengths) } : null;
-  return { starts, cycles, current, recent, stats };
+  return { starts, cycles, current, recent, stats, closeStarts };
 }

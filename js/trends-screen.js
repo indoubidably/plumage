@@ -17,6 +17,7 @@ import { ensureMigrated, getList } from './config.js';
 import { SCALE, isRating, scaleLabel, IS_BLEEDING } from './entry.js';
 import { summarizeCycles, addDays, daysBetween, median, isFlow } from './cycles.js';
 import { MODES, WINDOW, MIN_CYCLES, patternCycles, findPatterns, clearestSentence, cycleDayGrid } from './patterns.js';
+import { closeStartPrompts, reviewLink } from './cycle-review.js';
 
 /* ---------- Helpers ---------- */
 function h(tag, attrs = {}, ...children) {
@@ -91,7 +92,7 @@ export const SECTIONS = [
   { id: 'lines', title: 'Symptom lines', desc: 'Pick up to 4 symptoms over time' },
   { id: 'heatmap', title: 'Heatmap', desc: 'Every symptom, every day' },
   { id: 'compare', title: 'Compared with last cycle', desc: 'The full table, every symptom' },
-  { id: 'history', title: 'Cycle history', desc: 'Lengths, gaps, period days' },
+  { id: 'history', title: 'Cycle history', desc: 'Lengths and period days' },
   { id: 'notes', title: 'Notes and tags', desc: 'Days in this range with a note or tags' },
 ];
 
@@ -205,7 +206,7 @@ export function summaryDetail(st, days) {
   const when = st.maxDates.length === 1
     ? `on ${shortDate(st.maxDates[0])}`
     : `on ${plural(st.maxDates.length, 'day')}, most recently ${shortDate(st.maxDates.at(-1))}`;
-  return `typically ${levelText(st.median)}, highest ${levelText(st.max)} ${when}. Rated on ${st.count} of ${days} days.`;
+  return `typically ${levelText(st.median)}, highest ${levelText(st.max)} ${when}. Rated on ${st.count} of ${plural(days, 'day')}.`;
 }
 
 /**
@@ -376,7 +377,7 @@ function glanceTiles() {
   else if (current) tiles.push(tile(plural(current.daysSince, 'day'), 'since your last period started'));
   else tiles.push(tile('Not yet', 'no period start recorded'));
   const last = cycles.at(-1);
-  tiles.push(last ? tile(plural(last.length, 'day'), `last cycle length${last.uncertain ? ' (uncertain)' : ''}`)
+  tiles.push(last ? tile(plural(last.length, 'day'), 'last cycle length')
     : tile('Not yet', 'last cycle length, after a second period start'));
   // Visually the number leads; in the DOM the label comes first so it reads "Of this cycle: Day 12".
   return h('dl', { class: 'glance-tiles' }, tiles);
@@ -403,12 +404,13 @@ function renderGlance(r) {
           : h('span', { class: 'glance-change is-none muted', 'aria-hidden': 'true', text: '—' }));
     })) : h('p', { class: 'glance-empty', text: 'Nothing rated in this range yet. Ratings you add on Today will show here.' });
   }
-  root.replaceChildren(
+  root.replaceChildren(...[
     h('h2', { class: 'glance-title', id: 'glance-title', text: 'At a glance' }),
     top,
     logged >= GLANCE_MIN_DAYS ? h('p', { class: 'small muted glance-vs', text: `Change compared with ${r.prev.label} (${shortDate(r.prev.from)} to ${shortDate(r.prev.to)}).` }) : null,
     glanceTiles(),
-    h('p', { class: 'glance-pattern', text: clearestSentence(data.patterns, data.patternCycles) }));
+    h('p', { class: 'glance-pattern', text: clearestSentence(data.patterns, data.patternCycles) }),
+  ].filter(Boolean));
 }
 
 /* ---------- Details: collapsible sections ---------- */
@@ -519,7 +521,7 @@ function cycleDayTable(cycles, mode) {
 
 /* ---------- Cycle history ---------- */
 function renderHistory(panel) {
-  const { cycles, current, recent, stats } = data.summary;
+  const { cycles, current, recent, stats, closeStarts } = data.summary;
   if (!current) {
     panel.replaceChildren(h('p', { class: 'trend-empty' }, 'No period start yet. A period start is counted on the first day of light, medium or heavy bleeding after 2 or more days without. You can also mark any day as a period start on ',
       h('a', { href: '#today', text: 'Today' }), '.'));
@@ -530,35 +532,37 @@ function renderHistory(panel) {
     for (let k = from; k <= to; k = addDays(k, 1)) if (isFlow(data.byDate.get(k)?.bleeding)) n++;
     return n;
   };
-  const unrecorded = (from, to) => {
-    let n = 0;
-    for (let k = from; k <= to; k = addDays(k, 1)) if (!data.byDate.has(k)) n++;
-    return n;
-  };
   const year = (k) => k.slice(0, 4);
   const multiYear = year(cycles[0]?.start || current.start) !== year(data.today);
   const dateCell = (k) => fmt(k, multiYear ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' });
   const rows = [
-    { start: current.start, length: `Day ${current.cycleDay} so far`, period: flowDays(current.start, data.today), gaps: unrecorded(current.start, data.today) },
-    ...[...cycles].reverse().map((c) => ({ start: c.start, length: plural(c.length, 'day') + (c.uncertain ? ' (uncertain)' : ''), period: flowDays(c.start, c.end), gaps: c.unknownDays })),
+    { start: current.start, length: `Day ${current.cycleDay} so far`, period: flowDays(current.start, data.today) },
+    ...[...cycles].reverse().map((c) => ({ start: c.start, length: plural(c.length, 'day'), period: flowDays(c.start, c.end), review: reviewLink(c) })),
   ];
   const statsLine = stats
     ? `Last ${plural(recent.length, 'full cycle')}: shortest ${plural(stats.min, 'day')}, longest ${plural(stats.max, 'day')}, median ${plural(stats.median, 'day')}.`
     : 'Cycle lengths appear here once a second period start is recorded.';
   panel.replaceChildren(
     h('p', { class: 'hist-stats', text: statsLine }),
+    ...closeStartPrompts(closeStarts, afterReview),
     h('div', { class: 'cmp-scroll' }, h('table', { class: 'cmp-table hist-table' },
       h('caption', { class: 'visually-hidden', text: 'Every cycle, newest first' }),
       h('thead', {}, h('tr', {},
         h('th', { scope: 'col', text: 'Started' }), h('th', { scope: 'col', text: 'Length' }),
-        h('th', { scope: 'col', text: 'Period days' }), h('th', { scope: 'col', text: 'Not recorded' }))),
+        h('th', { scope: 'col', text: 'Period days' }))),
       h('tbody', {}, rows.map((row) => h('tr', {},
         h('th', { scope: 'row', text: dateCell(row.start) }),
-        h('td', { text: row.length }),
-        h('td', { text: String(row.period) }),
-        h('td', { text: row.gaps ? plural(row.gaps, 'day') : 'None' })))))),
-    h('p', { class: 'small muted cmp-spans', text: 'Period days: days with light, medium or heavy bleeding. Not recorded: days with no entry, so a cycle with any is marked uncertain.' }),
+        h('td', {}, row.length, row.review ? [' ', row.review] : null),
+        h('td', { text: String(row.period) })))))),
+    h('p', { class: 'small muted cmp-spans', text: 'Cycle length counts from one period start to the next.' }),
     h('p', { class: 'small' }, h('a', { href: '#calendar', text: 'See the cycle chart on Calendar' })));
+}
+
+/** After an answer to a "These starts are only N days apart" prompt: recalculate everything on the screen. */
+async function afterReview(message) {
+  await showTrends();
+  $('#tsec-history-btn')?.focus();
+  announce(message);
 }
 
 /* ---------- Notes and tags ---------- */
@@ -974,7 +978,7 @@ function renderCompare(panel) {
   if (effective === 'cycle') {
     const { prev, cur } = avail;
     periods = [
-      { from: prev.start, to: prev.end, head: `Last cycle (${prev.length} days)`, span: `Last cycle: ${shortDate(prev.start)} to ${shortDate(prev.end)}` },
+      { from: prev.start, to: prev.end, head: `Last cycle (${plural(prev.length, 'day')})`, span: `Last cycle: ${shortDate(prev.start)} to ${shortDate(prev.end)}` },
       { from: cur.start, to: data.today, head: `This cycle (day ${cur.cycleDay} so far)`, span: `This cycle: started ${shortDate(cur.start)}` },
     ];
   } else {

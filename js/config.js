@@ -33,7 +33,7 @@ export const COUNTER_URL = 'https://plumagetracker.goatcounter.com/count';
  * This release: shown at the bottom of Settings ("Version 1.0.0 · Released December 3, 2026").
  * Bump `version` and set `date` (YYYY-MM-DD) with every release, together with VERSION in sw.js.
  */
-export const RELEASE = Object.freeze({ version: '1.4.1', date: '2026-12-10' });
+export const RELEASE = Object.freeze({ version: '1.5.0', date: '2026-12-30' });
 
 export const LISTS = Object.freeze([
   {

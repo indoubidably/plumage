@@ -15,7 +15,7 @@ import { ensureMigrated, getList } from './config.js';
 import { summarizeCycles, addDays } from './cycles.js';
 import {
   SUMMARY_RANGES, INCLUDE, buildSummary, summaryRange, headerLines, SCALE_LINE, levelCell, topSentence, heatSentence,
-  bleedSentences, cycleRows, medLine, medTitle, medTimesText, footerText, DISCLAIMER, fileName, fmtDate, fmtShort, fmtMD, PRESENT_MIN, balancedChunks,
+  bleedSentences, cycleRows, medLine, medTitle, medTimesText, footerText, DISCLAIMER, fileName, fmtDate, fmtShort, fmtMD, PRESENT_MIN, balancedChunks, plural,
 } from './summary-data.js';
 import {
   SvgPainter, NullPainter, drawGrid, heatColumns, drawLines, drawSample, drawBleedStrip,
@@ -233,14 +233,14 @@ function renderPreview() {
         h('li', {}, h('span', { class: 'report-start-mark', 'aria-hidden': 'true' }), h('span', { text: 'Period start' })),
         h('li', { class: 'visually-hidden' }, 'Taller bars mean heavier flow.')),
       sentences.map((s) => h('p', { class: 'report-p', text: s })),
-      rows.length ? table('Cycles in this range', ['Cycle start', 'Ends', 'Length', 'Note'], rows.map((r) => [r.start, r.end, r.length, r.note])) : null,
-      note('Cycle length counts from one period start to the next. A cycle is marked uncertain when some of its days have nothing recorded.')));
+      rows.length ? table('Cycles in this range', ['Cycle start', 'Ends', 'Length'], rows.map((r) => [r.start, r.end, r.length])) : null,
+      note('Cycle length counts from one period start to the next.')));
   }
   if (m.include.cycleDay) {
     parts.push(sec('By cycle day', m.cycleTables.length ? [
       note('Rows are symptoms; columns are cycle days counted from each period start (day 1). Numbers are ratings on the 1–6 scale; blank means not rated.'),
       m.cycleTables.map((t) => [
-        h('h5', { class: 'report-h2', text: `Cycle starting ${fmtDate(t.start)}${t.inProgress ? ` (in progress, day ${t.days.at(-1).cycleDay})` : ` (${t.length} days)`}${t.partial ? ', from the start of this range' : ''}` }),
+        h('h5', { class: 'report-h2', text: `Cycle starting ${fmtDate(t.start)}${t.inProgress ? ` (in progress, day ${t.days.at(-1).cycleDay})` : ` (${plural(t.length, 'day')})`}${t.partial ? ', from the start of this range' : ''}` }),
         balancedChunks(t.days.length).map(([a, b]) => cycleDayTable(t, a, b)),
       ]),
     ] : note('No period start is recorded for this range, so cycle days can’t be counted.')));

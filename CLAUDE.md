@@ -90,6 +90,7 @@ js/entry.js             Rating SCALE (1–6), daily entry shape, bleeding levels
 js/today-screen.js      Today: daily entry form for any date (#today or #today/YYYY-MM-DD), autosave
 js/rating-bar.js        The rating bar: the one control for editing any 1–6 rating (slider semantics)
 js/cycles.js            Cycle logic (pure): start detection, manual overrides, lengths, min/max/median
+js/cycle-review.js      Cycle history: "These starts are only N days apart" prompt and the Review link (Calendar, Trends)
 js/calendar-screen.js   Calendar: cycle summary, cycle-history bars, month view (#calendar or #calendar/YYYY-MM)
 js/trends-screen.js     Trends: range picker, At a glance card, collapsible Details (patterns, lines, heatmap, compare, history, notes)
 js/patterns.js          Cycle patterns (pure): before/after-period windows vs the rest of each cycle, by-cycle-day medians
@@ -148,7 +149,8 @@ Database `plumage`, version 1:
     (`none|spotting|light|medium|heavy`), `bleedingDetails` `{ clots?, flooding?, crampPain? }`, `impacts`,
     `tags` (arrays of item ids, in list order), `meds` (one token per logged dose, in list order then AM, PM:
     `"<id>@am"`, `"<id>@pm"`, or a bare `"<id>"` for an as-needed one; see `js/meds.js`), `note` (string), `cycleStart` (`true`/`false`: a manual override of
-    cycle-start detection; absent = automatic. Stored only when it differs from auto-detection; counts as recorded data).
+    cycle-start detection; absent = automatic. Stored only when it differs from auto-detection; counts as recorded data),
+    `cycleStartConfirmed` (the earlier start's date, once the person said "Yes" to two hand-marked starts close together).
   - **Unknown is not none.** A day with no entry, or a missing field/key, means "not recorded". Rating 1 (Not at all)
     and bleeding `'none'` are real answers. Viewing a day never creates an entry; an entry whose data is all cleared is
     deleted (`isEmptyEntry`). Calendar and Trends must show unknown days as gaps, never as 1 or zero.
@@ -256,16 +258,21 @@ Call 988 / Text 988 (Suicide & Crisis Lifeline, US), a link to findahelpline.com
 ## Cycles (`js/cycles.js`; written for very irregular perimenopause cycles)
 
 - **Auto start:** the first day of light, medium or heavy bleeding when neither of the 2 days before had
-  light-or-heavier bleeding. Spotting never starts a cycle; spotting, `'none'` and unknown days all count as
-  "without bleeding" for the gap.
+  light-or-heavier bleeding. Spotting never starts a cycle; spotting, `'none'` and days with no entry all count as
+  no bleeding for cycle purposes.
+- **Starts under 7 days apart** (`MIN_START_GAP`) are one cycle, keeping the earlier start, unless both were marked by
+  hand. A hand-marked pair is kept, and Cycle history (Calendar and Trends) asks "These starts are only N days apart. Was the
+  second one a new period?": "Yes" stores `cycleStartConfirmed`; "No, merge them" removes only the second start mark.
+  Today uses the same rules (`findStarts`) and says when a day counts with an earlier start.
+- **Cycles under 18 days** (`SHORT_CYCLE_DAYS`) get a small "Review" link to their start day in Today. Never changed automatically.
 - **Manual override** from Today's Bleeding section: "Mark as period start" / "Not a new cycle" set `entry.cycleStart`
   (via `overrideFor`, so choosing what auto would say removes the override). Works on any day, even one with no
   bleeding recorded. Calendar recalculates from all entries every time it opens.
-- A cycle runs from one start to the day before the next; length = days between starts. A cycle is **uncertain** when
-  any day in it has no entry (unknown is not none).
+- A cycle runs from one start to the day before the next; length = days between starts. Lengths come only from
+  the starts. There is no "uncertain" cycle and no "days not recorded" text about cycles, in the app or the Doctor summary.
 - Calendar summary: days since the last start (hero number) and cycle day; the last 6 completed cycle lengths with
-  **shortest, longest and median only**; a history bar chart of every completed cycle, oldest first, plum, uncertain
-  bars lighter and labelled "uncertain", with a text summary.
+  **shortest, longest and median only**; a history bar chart of every completed cycle, oldest first, plum,
+  with a text summary.
 - **Never:** predict a next period, say "late" or "overdue", show a mean or average, or call any cycle abnormal,
   irregular or long. Gaps of 60+ days are shown plainly like any other cycle.
 
@@ -337,7 +344,7 @@ Heading "Trends" (no eyebrow). A simple summary on top, collapsed details below.
   "Not enough recent cycles to compare. Showing by time instead." By time: the range vs the same length before it,
   with the exact dates underneath.
 - **Cycle history:** shortest / longest / median of the last 6 full cycles, then a table newest first: Started, Length
-  ("Day N so far" for the current one; "(uncertain)" when days are unrecorded), Period days (light or heavier), Not recorded.
+  ("Day N so far" for the current one; "Review" under 18 days), Period days (light or heavier). Below: "Cycle length counts from one period start to the next."
 - **Notes and tags:** days in the range with a note or tags, newest first, each a link to that day; "Search all notes" (`#notes`).
 
 ## Doctor summary (`#summary`, from the "Make a doctor summary" button on Trends)
